@@ -58,20 +58,48 @@ private val AppCell = 84.dp
 
 @Composable
 fun StartMenu(
-    apps: List<App>, prefs: SharedPreferences, version: Int, query: String, onQuery: (String) -> Unit,
-    focusSearch: Int, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit, openDetail: () -> Unit,
+    apps: List<App>, recent: List<App>, prefs: SharedPreferences, version: Int, query: String, onQuery: (String) -> Unit,
+    focusSearch: Int, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit,
+    openDetail: () -> Unit, openLayouts: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val layout = StartLayout.selected
     val focus = remember { FocusRequester() }
     var searching by remember { mutableStateOf(false) }
-    LaunchedEffect(focusSearch) { if (focusSearch > 0) focus.requestFocus() }
+    // layout ringkas berpindah ke daftar lengkap lewat tombol atau pencarian
+    var showAll by remember { mutableStateOf(false) }
+    var focused by remember { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
     val inSearch = searching || query.isNotEmpty()
-    fun closeSearch() { onQuery(""); focusManager.clearFocus() }
-    BackHandler(inSearch) { closeSearch() }
+    fun closeSearch() { onQuery(""); focusManager.clearFocus(); showAll = false }
+    BackHandler(inSearch || showAll) { closeSearch() }
     val pins = remember(version, apps) {
         prefs.getString("pins", "")!!.split(",").mapNotNull { p -> apps.find { it.pkg == p } }
     }
+    fun togglePin(app: App) {
+        val ids = pins.map { it.pkg }
+        if (app.pkg !in ids && ids.size >= MaxPins)
+            Toast.makeText(ctx, "Maksimal $MaxPins pin", Toast.LENGTH_SHORT).show()
+        else {
+            val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
+            prefs.edit().putString("pins", next.joinToString(",")).apply()
+            changed()
+        }
+    }
+    // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
+    val wx = rememberWx(prefs, version)
+    val sheet = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val state = MenuState(apps, recent, prefs, query, onQuery, pins, launch, ::togglePin, wx, openSettings, openDetail, openLayouts)
+    when (layout) {
+        4 -> { TabLayout(state, sheet, focusSearch); return }
+        5 -> { SidebarLayout(state, sheet, focusSearch); return }
+    }
+    LaunchedEffect(focusSearch) { if (focusSearch > 0 && layout != 0) showAll = true }
+    if (layout != 0 && !showAll && !inSearch) {
+        HomeLayout(layout, state, sheet) { showAll = true }
+        return
+    }
+    LaunchedEffect(focusSearch) { if (focusSearch > focused) { focused = focusSearch; focus.requestFocus() } }
     var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
     var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
     val found = remember(apps, query, sort) {
@@ -79,10 +107,8 @@ fun StartMenu(
     }
     val grid = rememberLazyGridState()
     LaunchedEffect(inSearch, query, sort, mode) { grid.scrollToItem(0) }
-    // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
-    val wx = rememberWx(prefs, version)
-    val sheet = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val colors = MaterialTheme.colorScheme
+    val closable = inSearch || showAll
     Column(
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
             .background(sheet).tap {}.padding(Gap),
@@ -96,10 +122,10 @@ fun StartMenu(
             trailingIcon = {
                 Box(
                     Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
-                        .clickable { if (inSearch) closeSearch() else openSettings() },
+                        .clickable { if (closable) closeSearch() else openSettings() },
                     Alignment.Center,
                 ) {
-                    Icon(if (inSearch) Ic.Close else Ic.Settings, if (inSearch) "Tutup pencarian" else "Pengaturan",
+                    Icon(if (closable) Ic.Close else Ic.Settings, if (closable) "Tutup" else "Pengaturan",
                         Modifier.size(20.dp), colors.onPrimaryContainer)
                 }
             },
@@ -116,7 +142,7 @@ fun StartMenu(
             item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
                 // nama lengkap supaya tidak tertukar dengan ColumnScope.AnimatedVisibility
                 androidx.compose.animation.AnimatedVisibility(
-                    !inSearch,
+                    !inSearch && layout == 0,
                     enter = expandVertically(tween(350)) + fadeIn(tween(300)),
                     exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
                 ) {
@@ -150,16 +176,7 @@ fun StartMenu(
                 val open = { launch(app.pkg) }
                 Box(if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
                     if (mode == 1) AppRow(app, { menu = true }, open) else AppItem(app, { menu = true }, open)
-                    AppMenu(app, menu, app in pins, {
-                        val ids = pins.map { it.pkg }
-                        if (app.pkg !in ids && ids.size >= 4)
-                            Toast.makeText(ctx, "Maksimal 4 pin", Toast.LENGTH_SHORT).show()
-                        else {
-                            val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
-                            prefs.edit().putString("pins", next.joinToString(",")).apply()
-                            changed()
-                        }
-                    }) { menu = false }
+                    AppMenu(app, menu, app in pins, { togglePin(app) }) { menu = false }
                 }
             }
             // sel menyambung jadi satu kartu di bawah judul; baris yang tidak penuh diisi supaya tetap utuh
@@ -182,6 +199,13 @@ fun StartMenu(
                     section(list, name)
                 }
             } else section(found, "all")
+            if (query.isNotEmpty()) item(key = "web", span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth().background(Tile).clickable { searchWeb(ctx, query) }.padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Ic.Search, null, Modifier.size(20.dp), Purple)
+                    Text("Cari \"$query\" di web", Modifier.padding(start = 12.dp), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
             }
@@ -191,7 +215,7 @@ fun StartMenu(
 
 /** Tombol ikon dengan menu pilihan, untuk sortir dan mode drawer. */
 @Composable
-private fun DrawerChoice(label: String, icon: ImageVector, selected: Int, options: List<Pair<String, ImageVector>>, pick: (Int) -> Unit) {
+fun DrawerChoice(label: String, icon: ImageVector, selected: Int, options: List<Pair<String, ImageVector>>, pick: (Int) -> Unit) {
     var show by remember { mutableStateOf(false) }
     Box {
         Box(
@@ -238,20 +262,25 @@ private fun Widgets(wx: Wx, openDetail: () -> Unit) {
     }
 }
 
-/** Empat slot aplikasi yang dipin. */
+/** Aplikasi yang dipin, empat per baris. */
 @Composable
 private fun Favorites(pins: List<App>, launch: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().height(88.dp).clip(Soft).background(Tile), Alignment.Center) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(Soft).background(Tile), Alignment.Center) {
         if (pins.isEmpty()) Text("Tahan aplikasi untuk pin ke favorit", color = Dark, fontSize = 13.sp)
-        else Row(Modifier.fillMaxWidth()) {
-            pins.forEach { a ->
-                Column(
-                    Modifier.weight(1f).clip(Soft).clickable { launch(a.pkg) }.padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(a.icon, null, Modifier.size(46.dp).appIcon())
-                    Text(a.label, Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = Dark)
+        else Column(Modifier.padding(vertical = 4.dp)) {
+            pins.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { a ->
+                        Column(
+                            Modifier.weight(1f).clip(Soft).clickable { launch(a.pkg) }.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Image(a.icon, null, Modifier.size(46.dp).appIcon())
+                            Text(a.label, Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, color = Dark)
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

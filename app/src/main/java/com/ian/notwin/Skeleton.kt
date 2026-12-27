@@ -1,0 +1,85 @@
+package com.ian.notwin
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+
+/** Balok pratinjau. [tone]: 0 kartu, 1 isi samar, 2 aksen. [r] sebesar separuh sisi membuat lingkaran. */
+class Bone(val x: Float, val y: Float, val w: Float, val h: Float, val r: Float = 6f, val tone: Int = 1)
+
+/** Pratinjau ringan: hanya kotak-kotak di satu Canvas, tanpa widget sungguhan. */
+@Composable
+fun Skeleton(width: Float, height: Float, bones: List<Bone>, modifier: Modifier = Modifier, background: Color = PageBg) {
+    val card = Tile
+    val soft = MaterialTheme.colorScheme.onSurface.copy(alpha = .16f)
+    val accent = Theme.accent
+    Canvas(modifier.fillMaxWidth().aspectRatio(width / height)) {
+        val k = size.width / width
+        drawRoundRect(background, cornerRadius = CornerRadius(14f * k))
+        bones.forEach {
+            drawRoundRect(
+                when (it.tone) { 0 -> card; 2 -> accent; else -> soft },
+                Offset(it.x * k, it.y * k), Size(it.w * k, it.h * k), CornerRadius(it.r * k),
+            )
+        }
+    }
+}
+
+/** Kerangka widget musik pada bidang 300 x 198, urutannya sama dengan [MusicStyles]. */
+fun musicBones(style: Int): List<Bone> {
+    fun art(x: Float, y: Float, s: Float) = Bone(x, y, s, s, 12f, 1)
+    fun titles(x: Float, y: Float, w: Float = 110f) = listOf(Bone(x, y, w, 12f), Bone(x, y + 19f, w * .7f, 9f))
+    fun dot(cx: Float, cy: Float, r: Float = 8f, tone: Int = 1) = Bone(cx - r, cy - r, r * 2, r * 2, r, tone)
+    fun five(cy: Float) = listOf(dot(30f, cy), dot(88f, cy), dot(150f, cy, 22f, 2), dot(212f, cy), dot(270f, cy))
+    fun three(x: Float, cy: Float, gap: Float = 38f) = listOf(dot(x, cy), dot(x + gap, cy, 14f, 2), dot(x + gap * 2, cy))
+    fun seek(x: Float, y: Float, w: Float) = listOf(Bone(x, y, w, 5f, 3f), Bone(x, y, w * .45f, 5f, 3f, 2), dot(x + w * .45f, y + 2.5f, 7f, 2))
+    return when (style) {
+        0 -> listOf(art(16f, 44f, 110f)) + titles(145f, 50f, 125f) + seek(145f, 105f, 135f) + three(164f, 145f, 48f)
+        1 -> listOf(art(16f, 14f, 52f), Bone(0f, 152f, 300f, 46f, 0f, 0), Bone(16f, 170f, 120f, 9f)) + titles(82f, 24f) + five(108f)
+        2 -> listOf(Bone(14f, 14f, 130f, 170f, 14f)) + titles(158f, 20f) + seek(158f, 80f, 128f) + three(176f, 125f, 46f) + dot(270f, 168f)
+        3 -> listOf(art(14f, 12f, 44f), dot(270f, 34f, 9f, 2), Bone(105f, 168f, 90f, 20f, 10f)) + titles(70f, 18f) + seek(14f, 76f, 272f) + five(132f)
+        4 -> listOf(art(14f, 14f, 124f), Bone(0f, 152f, 300f, 46f, 0f, 0), Bone(16f, 170f, 130f, 9f)) + titles(152f, 40f) + dot(168f, 112f, 14f, 2) + dot(208f, 112f)
+        5 -> listOf(Bone(160f, 0f, 140f, 198f, 0f, 0), art(40f, 14f, 80f), art(172f, 48f, 40f), art(172f, 120f, 40f), Bone(172f, 18f, 60f, 10f),
+            Bone(220f, 54f, 66f, 9f), Bone(220f, 126f, 66f, 9f)) + titles(30f, 108f, 100f) + three(42f, 170f)
+        6 -> listOf(art(14f, 14f, 50f)) + titles(78f, 24f) + seek(14f, 98f, 272f) + five(160f)
+        7 -> listOf(Bone(0f, 0f, 300f, 198f, 14f, 1), art(14f, 14f, 52f), Bone(14f, 164f, 120f, 20f, 10f, 0)) + titles(80f, 24f) + three(30f, 110f) +
+            List(14) { val h = 10f + (it * 17 % 31); Bone(150f + it * 10f, 110f - h / 2, 5f, h, 3f, 2) }
+        8 -> listOf(Bone(0f, 0f, 300f, 198f, 14f, 1), art(14f, 14f, 118f)) + titles(146f, 36f) + three(164f, 108f) + seek(14f, 170f, 240f)
+        9 -> listOf(art(14f, 12f, 44f), dot(240f, 34f, 9f, 2), dot(274f, 34f, 9f, 2), Bone(14f, 168f, 70f, 20f, 10f)) + titles(70f, 18f, 100f) +
+            seek(14f, 76f, 272f) + five(130f) + seek(200f, 176f, 80f)
+        else -> listOf(art(14f, 12f, 44f), Bone(0f, 66f, 300f, 1.5f, 0f), Bone(0f, 136f, 300f, 1.5f, 0f), Bone(14f, 152f, 110f, 9f), Bone(14f, 170f, 70f, 9f)) +
+            titles(70f, 18f, 90f) + three(202f, 34f) + seek(14f, 98f, 272f) + seek(190f, 164f, 80f)
+    }
+}
+
+/** Kerangka layout start menu pada bidang 200 x 300, urutannya sama dengan [StartLayoutNames]. */
+fun layoutBones(style: Int): List<Bone> {
+    fun card(x: Float, y: Float, w: Float, h: Float) = Bone(x, y, w, h, 12f, 0)
+    fun icons(y: Float, n: Int, x: Float = 18f, step: Float = 45f, s: Float = 28f) = List(n) { Bone(x + it * step, y, s, s, 9f) }
+    fun bottom(wide: Boolean = true) = listOf(Bone(10f, 270f, 22f, 22f, 11f), Bone(168f, 270f, 22f, 22f, 11f),
+        if (wide) Bone(48f, 270f, 104f, 22f, 11f, 2) else Bone(70f, 272f, 60f, 18f, 9f))
+    return when (style) {
+        0 -> listOf(card(10f, 10f, 180f, 22f), card(10f, 40f, 86f, 70f), card(104f, 40f, 86f, 70f), card(10f, 118f, 180f, 40f),
+            card(10f, 166f, 180f, 36f), Bone(10f, 210f, 180f, 18f, 9f, 2), card(10f, 236f, 180f, 54f)) + icons(172f, 4) + icons(250f, 4)
+        1 -> listOf(card(10f, 10f, 86f, 40f), card(104f, 10f, 86f, 40f), card(10f, 56f, 180f, 108f), card(10f, 170f, 180f, 60f),
+            card(10f, 236f, 180f, 34f), Bone(60f, 276f, 80f, 16f, 8f)) + icons(84f, 4) + icons(124f, 4) +
+            Bone(18f, 245f, 16f, 16f, 8f) + Bone(18f, 200f, 110f, 16f, 8f)
+        2 -> listOf(card(10f, 10f, 116f, 80f), card(134f, 10f, 56f, 80f), Bone(28f, 30f, 80f, 30f, 6f, 2), card(10f, 98f, 180f, 72f),
+            Bone(20f, 110f, 46f, 46f, 10f), card(10f, 178f, 180f, 82f), Bone(92f, 140f, 26f, 18f, 9f, 2), Bone(122f, 140f, 26f, 18f, 9f, 2),
+            Bone(152f, 140f, 26f, 18f, 9f, 2), Bone(80f, 120f, 100f, 6f, 3f)) + icons(212f, 4) + bottom()
+        3 -> listOf(Bone(10f, 10f, 20f, 20f, 10f), Bone(110f, 10f, 80f, 20f, 10f, 0), card(10f, 38f, 180f, 24f), card(10f, 70f, 180f, 68f),
+            Bone(20f, 80f, 46f, 46f, 10f), Bone(80f, 92f, 100f, 6f, 3f), card(10f, 238f, 180f, 22f)) +
+            List(6) { card(10f + it % 3 * 62f, 148f + it / 3 * 42f, 56f, 36f) } + bottom()
+        4 -> listOf(card(10f, 10f, 80f, 20f), card(110f, 10f, 80f, 20f), card(10f, 38f, 180f, 62f), Bone(20f, 48f, 42f, 42f, 10f),
+            card(10f, 106f, 180f, 130f), Bone(18f, 126f, 30f, 14f, 7f, 2), Bone(54f, 126f, 30f, 14f, 7f), Bone(90f, 126f, 30f, 14f, 7f),
+            card(10f, 242f, 180f, 22f)) + icons(150f, 3, 30f, 56f) + icons(192f, 3, 30f, 56f) + bottom(false)
+        else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
+            Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
+            card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +
+            List(5) { Bone(70f, 134f + it * 31f, 114f, 24f, 9f) }
+    }
+}

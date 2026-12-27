@@ -15,6 +15,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -555,33 +556,87 @@ private fun ClassicPlayer(t: Track) {
 fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = PageBg) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
-            TopBar(close)
-            PageTitle("Widget musik", "Ketuk gaya yang ingin dipakai")
-            fun follow(on: Boolean) { MusicStyle.followAccent = on; prefs.edit().putBoolean("musicAccent", on).apply() }
-            Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Ikuti warna aksen")
-                    Text("Kalau mati, tiap gaya memakai warnanya sendiri", style = MaterialTheme.typography.bodySmall)
+        LazyVerticalGrid(
+            GridCells.Fixed(2), Modifier.safeDrawingPadding().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 16.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                fun follow(on: Boolean) { MusicStyle.followAccent = on; prefs.edit().putBoolean("musicAccent", on).apply() }
+                Column {
+                    TopBar(close)
+                    PageTitle("Widget musik", "Ketuk gaya yang ingin dipakai")
+                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Ikuti warna aksen")
+                            Text("Kalau mati, tiap gaya memakai warnanya sendiri", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(MusicStyle.followAccent, ::follow)
+                    }
                 }
-                Switch(MusicStyle.followAccent, ::follow)
             }
-            MusicStyles.forEachIndexed { i, name ->
-                val on = MusicStyle.selected == i
-                Column(Modifier.fillMaxWidth().clip(Big).background(if (on) Picked else Tile)
-                    .border(2.dp, if (on) Theme.accent else Color.Transparent, Big).padding(12.dp)) {
-                    Box {
-                        MusicPlayer(i)
-                        // lapisan penutup: di pratinjau ketukan memilih gaya, bukan mengontrol musik
-                        Box(Modifier.matchParentSize().clickable {
-                            MusicStyle.selected = i; prefs.edit().putInt("musicStyle", i).apply()
-                        })
-                    }
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (on) Icon(Ic.Done, "Dipilih", Modifier.padding(end = 6.dp).size(18.dp), Theme.accent)
-                        Text(name, style = MaterialTheme.typography.titleSmall)
-                    }
+            items(MusicStyles.size) { i ->
+                StyleCard(MusicStyles[i], MusicStyle.selected == i, {
+                    MusicStyle.selected = i; prefs.edit().putInt("musicStyle", i).apply()
+                }) {
+                    // warna latar mengikuti gayanya supaya tetap bisa dibedakan
+                    Skeleton(300f, 198f, musicBones(i), background = if (i == 0) Picked else palette(i).bg)
+                }
+            }
+        }
+    }
+}
+
+/** Pemutar milik layout start menu. Gaya yang dipilih di Widget musik tetap dipakai di slot besar. */
+@Composable
+fun LayoutPlayer(variant: Int, modifier: Modifier) {
+    if (variant != 0 && MusicStyle.selected != 0) { Box(modifier) { MusicPlayer() }; return }
+    val t = rememberTrack()
+    val a = Actions(LocalContext.current, t)
+    val ink = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
+    val p = Pal(Tile, Picked, ink, Theme.accent)
+    if (variant == 0) {
+        Row(modifier.clip(Big).background(Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(62.dp), 14, a::openPlayerAccess)
+            Column(Modifier.weight(1f).padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Line(t.title, 13, p.ink, Modifier.basicMarquee(), bold = true)
+                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Prev(a, p, 28)
+                    Play(t, a, p, 34)
+                    NextBtn(a, p, 28)
+                }
+            }
+        }
+        return
+    }
+    val compact = variant == 4
+    Box(modifier.height(if (compact) 116.dp else 140.dp).clip(Big).background(Tile)) {
+        // layout tab: sampul juga menjadi latar samar
+        if (variant == 3 && t.art != null) {
+            val blur = remember(t.title) {
+                android.graphics.Bitmap.createScaledBitmap(t.art.asAndroidBitmap(), 8, 8, true).asImageBitmap()
+            }
+            Image(blur, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = .35f)
+        }
+        Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(if (compact) 72.dp else 96.dp), 18, a::openPlayerAccess)
+            Column(Modifier.weight(1f).padding(start = 10.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                Line(t.title, if (compact) 13 else 16, p.accent, Modifier.basicMarquee(), bold = true)
+                Line(t.artist, if (compact) 10 else 12, p.sub)
+                WaveSeekBar(t.progress, t.playing, p.accent, onSeek = a::seek)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    @Composable
+                    fun Control(painter: Painter, label: String, filled: Boolean, click: () -> Unit) = Box(
+                        Modifier.size(if (compact) 32.dp else 50.dp, if (compact) 30.dp else 40.dp).clip(Round)
+                            .background(if (filled) p.accent else if (compact) Picked else Color.Transparent)
+                            .clickable(onClick = click),
+                        Alignment.Center,
+                    ) { Icon(painter, label, Modifier.size(if (compact) 14.dp else 20.dp), if (filled) p.onAccent else p.ink) }
+                    val solid = variant == 1 || variant == 3
+                    Control(painterResource(R.drawable.ic_prev), "Sebelumnya", solid, a::prev)
+                    Control(playPainter(t), if (t.playing) "Jeda" else "Putar", !compact, a::play)
+                    Control(painterResource(R.drawable.ic_next), "Berikutnya", solid, a::next)
                 }
             }
         }
