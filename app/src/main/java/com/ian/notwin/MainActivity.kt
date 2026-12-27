@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         var clock by remember { mutableStateOf(false) }
         var location by remember { mutableStateOf(false) }
         var startIcon by remember { mutableStateOf(false) }
+        var detail by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
@@ -104,7 +105,7 @@ class MainActivity : ComponentActivity() {
                     enter = slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), 0.85f, origin) + fadeIn(tween(200)),
                     exit = slideOutVertically(tween(220)) { it / 2 } + scaleOut(tween(220), 0.85f, origin) + fadeOut(tween(180)),
                 ) {
-                    StartMenu(apps, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ })
+                    StartMenu(apps, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true })
                 }
             }
             Row(
@@ -166,6 +167,7 @@ class MainActivity : ComponentActivity() {
                 { weather = true }, { clock = true }, { location = true }, { startIcon = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
+        Page(detail) { WeatherDetailScreen(prefs) { detail = false } }
         Page(weather) { WeatherStyleScreen(prefs) { weather = false } }
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }

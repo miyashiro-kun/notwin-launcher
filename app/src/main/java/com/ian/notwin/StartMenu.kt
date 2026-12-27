@@ -67,7 +67,7 @@ fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
 @Composable
 fun StartMenu(
     apps: List<App>, prefs: SharedPreferences, version: Int, query: String, onQuery: (String) -> Unit,
-    focusSearch: Int, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit,
+    focusSearch: Int, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit, openDetail: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val focus = remember { FocusRequester() }
@@ -94,6 +94,7 @@ fun StartMenu(
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                 Square(if (style == 0) 130f else 170f, Modifier.weight(1f)) {
                     if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
                 }
                 Square(130f, Modifier.weight(1f)) {
                     if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())

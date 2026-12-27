@@ -29,7 +29,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.*
 
-val WeatherStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi")
+val WeatherStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi", "Material 3")
 
 object WeatherStyle {
     var selected by mutableIntStateOf(0)
@@ -42,6 +42,8 @@ data class Wx(
     val wind: String = "--", val dir: String = "", val humidity: String = "--", val pressure: String = "--",
     val high: String = "--", val low: String = "--", val uv: String = "--", val rain: String = "--",
     val aqi: Int? = null, val hours: List<String> = emptyList(), val temps: List<Float> = emptyList(),
+    val rainSum: String = "--", val sunrise: String = "--:--", val sunset: String = "--:--",
+    val visibility: String = "--", val dew: String = "--",
 ) {
     val desc get() = when (code) {
         0 -> "Cerah"; 1, 2 -> "Cerah berawan"; 3 -> "Mendung"; 45, 48 -> "Berkabut"
@@ -63,9 +65,9 @@ data class Wx(
 private fun fetchWx(c: Context, lat: String, lon: String): Wx? = runCatching {
     val at = "latitude=$lat&longitude=$lon"
     val j = JSONObject(URL("https://api.open-meteo.com/v1/forecast?$at&timezone=auto&forecast_days=2" +
-        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,pressure_msl" +
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,pressure_msl,visibility,dew_point_2m" +
         "&hourly=temperature_2m,precipitation_probability" +
-        "&daily=temperature_2m_max,temperature_2m_min,uv_index_max").readText())
+        "&daily=temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset,precipitation_sum").readText())
     val cur = j.getJSONObject("current")
     val hourly = j.getJSONObject("hourly")
     val daily = j.getJSONObject("daily")
@@ -88,6 +90,11 @@ private fun fetchWx(c: Context, lat: String, lon: String): Wx? = runCatching {
         hourly.getJSONArray("precipitation_probability").optInt(now).toString(), aqi,
         List(3) { "%02d:00".format((now + it * 3) % 24) },
         List(9) { hourly.getJSONArray("temperature_2m").getDouble(now + it).toFloat() },
+        rainSum = "%.1f".format(daily.getJSONArray("precipitation_sum").optDouble(0, 0.0)),
+        sunrise = daily.getJSONArray("sunrise").getString(0).substring(11, 16),
+        sunset = daily.getJSONArray("sunset").getString(0).substring(11, 16),
+        visibility = (cur.optDouble("visibility", 0.0) / 1000).roundToInt().toString(),
+        dew = n(cur, "dew_point_2m"),
     )
 }.getOrNull()
 
@@ -106,9 +113,9 @@ private fun T(text: String, size: Int, color: Color, modifier: Modifier = Modifi
         lineHeight = (size * 1.2f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun Sprite(style: Int, w: Wx, modifier: Modifier) {
+fun Sprite(style: Int, w: Wx, modifier: Modifier) {
     val sheet = ImageBitmap.imageResource(
-        listOf(R.drawable.wx_0, R.drawable.wx_1, R.drawable.wx_2, R.drawable.wx_3, R.drawable.wx_4, R.drawable.wx_5)[style],
+        listOf(R.drawable.wx_0, R.drawable.wx_1, R.drawable.wx_2, R.drawable.wx_3, R.drawable.wx_4, R.drawable.wx_5, R.drawable.wx_6)[style],
     )
     val cell = IntSize(sheet.width / 4, sheet.height / 2)
     val at = IntOffset(w.sprite % 4 * cell.width, w.sprite / 4 * cell.height)
@@ -123,6 +130,7 @@ private fun Chip(text: String, ink: Color, modifier: Modifier = Modifier) =
 
 @Composable
 fun WeatherCard(style: Int, w: Wx, modifier: Modifier) {
+    if (style == 6) return MaterialWeather(w, modifier)
     val date = SimpleDateFormat("EEE d", Locale("id")).format(Date())
     val bg = listOf(
         listOf(0xFFFFE9D2, 0xFFFFC9A0), listOf(0xFF251B45, 0xFF0E2A3F), listOf(0xFFFBF3E1, 0xFFF3E4C6),
