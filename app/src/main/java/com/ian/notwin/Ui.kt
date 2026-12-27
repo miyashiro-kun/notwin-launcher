@@ -54,3 +54,16 @@ fun PickCard(name: String, on: Boolean, modifier: Modifier, pick: () -> Unit, pr
         }
     }
 }
+
+/** Skema warna Material 3 lengkap yang diturunkan dari warna aksen. */
+fun appColors(): ColorScheme {
+    val on = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
+    return (if (Theme.dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = Theme.accent, onPrimary = OnAccent,
+        primaryContainer = lerp(Tile, Theme.accent, .24f), onPrimaryContainer = on,
+        secondaryContainer = Picked, onSecondaryContainer = on,
+        background = PageBg, onBackground = on, surface = PageBg, onSurface = on,
+        surfaceVariant = Picked, onSurfaceVariant = on.copy(alpha = .7f),
+        surfaceContainerLow = Tile, surfaceContainer = Tile, surfaceContainerHigh = Picked, surfaceContainerHighest = Picked,
+    )
+}

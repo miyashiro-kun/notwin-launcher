@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
         IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         WeatherStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         ClockStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        StartStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -59,8 +60,7 @@ class MainActivity : ComponentActivity() {
                     kotlinx.coroutines.delay(30_000)
                 }
             }
-            val colors = if (Theme.dark) darkColorScheme(primary = Purple, onPrimary = OnAccent)
-                else lightColorScheme(primary = Purple, onPrimary = OnAccent)
+            val colors = appColors()
             MaterialTheme(colorScheme = colors) { Home() }
         }
     }
@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         var weather by remember { mutableStateOf(false) }
         var clock by remember { mutableStateOf(false) }
         var location by remember { mutableStateOf(false) }
+        var startIcon by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Purple).clickable { open = !open }, Alignment.Center) {
-                    Icon(Ic.Grid, "Start menu", Modifier.size(26.dp), OnAccent)
+                    StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                 }
                 Row(
                     Modifier.width(108.dp).height(48.dp).clip(Round).background(lerp(Tile, Dark, .12f))
@@ -162,8 +163,9 @@ class MainActivity : ComponentActivity() {
         }
         Page(settings) {
             SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true },
-                { weather = true }, { clock = true }, { location = true }) { settings = false }
+                { weather = true }, { clock = true }, { location = true }, { startIcon = true }) { settings = false }
         }
+        Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
         Page(weather) { WeatherStyleScreen(prefs) { weather = false } }
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
