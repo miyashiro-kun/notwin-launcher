@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -46,12 +47,14 @@ fun recentPackages(c: Context): List<String> {
 
 fun mediaController(c: Context): MediaController? = runCatching {
     c.getSystemService(MediaSessionManager::class.java)
-        .getActiveSessions(ComponentName(c, NotifListener::class.java)).firstOrNull()
+        .getActiveSessions(ComponentName(c, NotifListener::class.java))
+        .let { list -> list.find { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list.firstOrNull() }
 }.getOrNull()
 
 fun MediaController.text(key: String) = metadata?.getString(key).orEmpty()
 fun MediaController.art() = (metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-    ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART))?.asImageBitmap()
+    ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+    ?: metadata?.description?.iconBitmap)?.asImageBitmap()
 
 /** Cuaca dari Open-Meteo (tanpa API key). Panggil di Dispatchers.IO. */
 fun fetchWeather(lat: String, lon: String): Pair<String, String>? = runCatching {

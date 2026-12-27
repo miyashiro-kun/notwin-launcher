@@ -82,9 +82,9 @@ class MainActivity : ComponentActivity() {
                                 DropdownMenuItem({ Text("Kill aplikasi") }, {
                                     menu = false
                                     scope.launch {
-                                        if (io { rootForceStop(app.pkg) }) refresh++
+                                        if (io { forceStop(this@MainActivity, app.pkg) }) refresh++
                                         else {
-                                            Toast.makeText(this@MainActivity, "Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(this@MainActivity, "ADB belum tersambung. Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
                                             appInfo(this@MainActivity, app.pkg)
                                         }
                                     }
@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (settings) SettingsDialog(prefs, { version++ }, { settings = false; picker = true }) { settings = false }
+        if (settings) SettingsScreen(prefs, { version++ }, { settings = false; picker = true }) { settings = false }
         if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
     }
 }

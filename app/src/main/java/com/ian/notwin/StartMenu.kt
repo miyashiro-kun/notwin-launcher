@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -49,7 +50,7 @@ fun Pill(text: String, modifier: Modifier, dark: Boolean = false, onClick: () ->
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
-    Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(app.icon, null, Modifier.size(42.dp).clip(Round))
         Text(app.label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Dark)
     }
@@ -192,23 +193,27 @@ fun MusicPlayer() {
     val position = mc?.playbackState?.position ?: 0L
     Row(Modifier.fillMaxWidth().height(116.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val art = mc?.art()
-        Box(Modifier.size(90.dp).clip(Soft).background(Purple), Alignment.Center) {
+        Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1)))), Alignment.Center) {
             if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("♫", color = Color.White, fontSize = 36.sp)
+            else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(48.dp), Color.White)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
                 color = Purple, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Dark, fontSize = 12.sp, maxLines = 1)
-            LinearProgressIndicator(
-                progress = { if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            val artist = mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+            if (artist.isNotEmpty()) Text(artist, color = Dark, fontSize = 12.sp, maxLines = 1)
+            if (duration > 0) LinearProgressIndicator(
+                progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val size = Modifier.size(44.dp, 34.dp)
-                Pill("⏮", size) { key(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
-                Pill(if (playing) "⏸" else "▶", size) { key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
-                Pill("⏭", size) { key(KeyEvent.KEYCODE_MEDIA_NEXT) }
+            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+                @Composable
+                fun Control(icon: Int, code: Int) = Box(
+                    Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable { key(code) }, Alignment.Center,
+                ) { Icon(painterResource(icon), null, Modifier.size(20.dp), Color.White) }
+                Control(R.drawable.ic_prev, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                Control(if (playing) R.drawable.ic_pause else R.drawable.ic_play, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                Control(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT)
             }
         }
     }
