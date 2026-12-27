@@ -194,6 +194,13 @@ fun MusicPlayer() {
     Row(Modifier.fillMaxWidth().height(116.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val art = mc?.art()
         Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1)))), Alignment.Center) {
+            if (mc == null) Box(Modifier.matchParentSize().clickable {
+                val declared = runCatching {
+                    ctx.packageManager.getServiceInfo(ComponentName(ctx, NotifListener::class.java), 0)
+                }.isSuccess
+                if (declared) ctx.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                else Toast.makeText(ctx, "Ini APK lite. Pasang APK full untuk info lagu", Toast.LENGTH_LONG).show()
+            })
             if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(48.dp), Color.White)
         }

@@ -28,6 +28,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Adb.init(this)
+        val log = java.io.File(filesDir, "crash.txt")
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { log.writeText(error.stackTraceToString().take(4000)) }
+            previous?.uncaughtException(thread, error)
+        }
+        if (log.exists()) {
+            val text = log.readText()
+            log.delete()
+            android.app.AlertDialog.Builder(this).setTitle("Notwin sempat crash").setMessage(text)
+                .setPositiveButton("Salin") { _, _ ->
+                    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("crash", text))
+                }.setNegativeButton("Tutup", null).show()
+        }
         enableEdgeToEdge()
         setContent { MaterialTheme(colorScheme = lightColorScheme(primary = Purple)) { Home() } }
     }

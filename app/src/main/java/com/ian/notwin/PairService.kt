@@ -15,6 +15,11 @@ class PairService : Service() {
 
     override fun onBind(i: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        Adb.init(this)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("pair", "Pairing ADB", NotificationManager.IMPORTANCE_HIGH))
