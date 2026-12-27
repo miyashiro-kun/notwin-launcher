@@ -143,7 +143,7 @@ fun WeatherCard(style: Int, w: Wx, modifier: Modifier) {
                 T("📍 ${w.city} • $date", 10, ink, font = font)
                 when (style) {
                     1 -> {
-                        Sprite(1, w, Modifier.height(64.dp).align(Alignment.CenterHorizontally))
+                        Sprite(1, w, Modifier.height(52.dp).align(Alignment.CenterHorizontally))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             T("${w.temp}°", 34, Color(0xFFE4632B), bold = true)
                             Column(Modifier.padding(start = 6.dp)) {
@@ -274,12 +274,14 @@ fun WeatherStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                         fun pick() { WeatherStyle.selected = i; prefs.edit().putInt("weatherStyle", i).apply() }
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.fillMaxWidth().height(188.dp)
+                                Modifier.fillMaxWidth().aspectRatio(1f)
                                     .border(3.dp, if (WeatherStyle.selected == i) Purple else Color.Transparent, RoundedCornerShape(26.dp))
                                     .padding(5.dp),
                                 Alignment.Center,
                             ) {
-                                if (i == 0) ClassicWeather(w) else WeatherCard(i, w, Modifier.fillMaxSize())
+                                Square(if (i == 0) 130f else 170f, Modifier.fillMaxSize()) {
+                                    if (i == 0) ClassicWeather(w) else WeatherCard(i, w, Modifier.fillMaxSize())
+                                }
                                 Box(Modifier.matchParentSize().clickable { pick() })
                             }
                             Text(WeatherStyles[i], Modifier.padding(top = 4.dp))

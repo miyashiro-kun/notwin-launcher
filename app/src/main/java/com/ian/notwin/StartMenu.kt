@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,10 +91,13 @@ fun StartMenu(
         Column(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             val style = WeatherStyle.selected
             val wx = rememberWx(prefs, version)
-            Row(Modifier.fillMaxWidth().height(if (style != 0) 178.dp else if (ClockStyle.selected != 0) 136.dp else 130.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp))
-                if (ClockStyle.selected == 0) AnalogClock()
-                else ClockCard(ClockStyle.selected, wx.city, Modifier.size(136.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                Square(if (style == 0) 130f else 170f, Modifier.weight(1f)) {
+                    if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
+                }
+                Square(130f, Modifier.weight(1f)) {
+                    if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
+                }
             }
             MusicPlayer()
             Row(Modifier.fillMaxWidth().height(116.dp), Arrangement.spacedBy(10.dp)) {
@@ -127,6 +131,25 @@ fun StartMenu(
         }
         }
         Column(Modifier.weight(1f).clip(Soft).background(Card)) {
+            TextField(
+                query, onQuery,
+                Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused },
+                placeholder = { Text("Cari aplikasi") },
+                leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), OnAccent) }, singleLine = true, shape = Round,
+                trailingIcon = if (inSearch) { {
+                    Box(
+                        Modifier.padding(end = 8.dp).size(36.dp).clip(Round).background(OnAccent.copy(alpha = .22f))
+                            .clickable { closeSearch() },
+                        Alignment.Center,
+                    ) { Icon(Ic.Close, "Tutup pencarian", Modifier.size(18.dp), OnAccent) }
+                } } else null,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Purple, unfocusedContainerColor = Purple,
+                    focusedTextColor = OnAccent, unfocusedTextColor = OnAccent, cursorColor = OnAccent,
+                    focusedPlaceholderColor = OnAccent, unfocusedPlaceholderColor = OnAccent,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                ),
+            )
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(8.dp)) {
                 items(apps.filter { it.label.contains(query, true) }, key = { it.pkg }) { app ->
                     var menu by remember { mutableStateOf(false) }
@@ -145,24 +168,17 @@ fun StartMenu(
                     }
                 }
             }
-            TextField(
-                query, onQuery,
-                Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
-                placeholder = { Text("Cari aplikasi") },
-                leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), OnAccent) }, singleLine = true,
-                trailingIcon = if (inSearch) { {
-                    Box(
-                        Modifier.padding(end = 8.dp).size(36.dp).clip(Round).background(OnAccent.copy(alpha = .22f))
-                            .clickable { closeSearch() },
-                        Alignment.Center,
-                    ) { Icon(Ic.Close, "Tutup pencarian", Modifier.size(18.dp), OnAccent) }
-                } } else null,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Purple, unfocusedContainerColor = Purple,
-                    focusedTextColor = OnAccent, unfocusedTextColor = OnAccent, cursorColor = OnAccent,
-                    focusedPlaceholderColor = OnAccent, unfocusedPlaceholderColor = OnAccent,
-                ),
-            )
+        }
+    }
+}
+
+/** Kotak 1:1; isinya dirancang pada ukuran [design] dp lalu diskalakan mengikuti lebar. */
+@Composable
+fun Square(design: Float, modifier: Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.aspectRatio(1f)) {
+        val density = Density(constraints.maxWidth / design, 1f)
+        CompositionLocalProvider(LocalDensity provides density) {
+            Box(Modifier.fillMaxSize(), Alignment.Center) { content() }
         }
     }
 }

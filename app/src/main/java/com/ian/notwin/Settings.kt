@@ -23,11 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openLocation: () -> Unit, close: () -> Unit) {
     val ctx = LocalContext.current
-    var lat by remember { mutableStateOf(prefs.getString("lat", "-7.09")!!) }
-    var lon by remember { mutableStateOf(prefs.getString("lon", "110.92")!!) }
-    fun save(key: String, value: String) { prefs.edit().putString(key, value).apply(); changed() }
     fun system(action: String) { ctx.startActivity(Intent(action)) }
 
     val scope = rememberCoroutineScope()
@@ -86,11 +83,10 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                 }
             }
             Item("Personalisasi", "Tema, warna, ikon, wallpaper lockscreen", Ic.Drop, openPersonalize)
-            Item("Gaya cuaca", "Ganti tampilan widget cuaca di start menu", Ic.Place, openWeather)
+            Item("Gaya cuaca", "Ganti tampilan widget cuaca di start menu", Ic.Drop, openWeather)
             Item("Gaya jam", "Ganti tampilan widget jam di start menu", Ic.Clock, openClock)
+            Item("Lokasi cuaca", "Latitude & longitude atau pilih di peta", Ic.Place, openLocation)
             Item("Shortcut activity", "Tombol di atas Pengaturan", Ic.Bolt, openPicker)
-            OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })
-            OutlinedTextField(lon, { lon = it; save("lon", it) }, Modifier.fillMaxWidth(), label = { Text("Longitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })
         }
     }
 }

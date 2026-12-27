@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
         var personalize by remember { mutableStateOf(false) }
         var weather by remember { mutableStateOf(false) }
         var clock by remember { mutableStateOf(false) }
+        var location by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
@@ -133,7 +134,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }, { weather = true }, { clock = true }) { settings = false }
+        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }, { weather = true }, { clock = true }, { location = true }) { settings = false }
+        if (location) WeatherLocationScreen(prefs, { version++ }) { location = false }
         if (clock) ClockStyleScreen(prefs) { clock = false }
         if (weather) WeatherStyleScreen(prefs) { weather = false }
         if (personalize) PersonalizeScreen(prefs) { personalize = false }
