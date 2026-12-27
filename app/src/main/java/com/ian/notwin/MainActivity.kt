@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         WeatherStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         ClockStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         StartStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        MusicStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
         var personalize by remember { mutableStateOf(false) }
         var weather by remember { mutableStateOf(false) }
         var clock by remember { mutableStateOf(false) }
+        var music by remember { mutableStateOf(false) }
         var location by remember { mutableStateOf(false) }
         var startIcon by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf(false) }
@@ -164,12 +166,13 @@ class MainActivity : ComponentActivity() {
         }
         Page(settings) {
             SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true },
-                { weather = true }, { clock = true }, { location = true }, { startIcon = true }) { settings = false }
+                { weather = true }, { clock = true }, { location = true }, { startIcon = true }, { music = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
         Page(detail) { WeatherDetailScreen(prefs) { detail = false } }
         Page(weather) { WeatherStyleScreen(prefs) { weather = false } }
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
+        Page(music) { MusicStyleScreen(prefs) { music = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
         Page(personalize) { PersonalizeScreen(prefs) { personalize = false } }
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }

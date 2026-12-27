@@ -10,6 +10,9 @@ private fun line(d: String) = ImageVector.Builder("i", 24.dp, 24.dp, 24f, 24f).a
     strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
 ).build()
 
+private fun solid(d: String) = ImageVector.Builder("s", 24.dp, 24.dp, 24f, 24f)
+    .addPath(addPathNodes(d), fill = SolidColor(Color.Black)).build()
+
 object Ic {
     private const val RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"
     val Clock = line("${RING}M12 7v5l4 2")
@@ -37,6 +40,20 @@ object Ic {
     val Sort = line("M7 5V19M4 16L7 19L10 16M17 19V5M14 8L17 5L20 8")
     val ListView = line("M9 6H20M9 12H20M9 18H20M4 6h.01M4 12h.01M4 18h.01")
     val Category = line("M7.5 3.5L11 10H4ZM17 4a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4M4 14H10V20H4ZM17 13.500L20.500 17L17 20.500L13.500 17Z")
+    val Music = line("M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0")
+    val Shuffle = line("M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.500-1.500 4.500-3M13.500 10c1-1.500 2.500-3 4.500-3h3M18 4l3 3l-3 3M18 14l3 3l-3 3")
+    val Repeat = line("M4 11V9a3 3 0 0 1 3-3h13M17 3l3 3l-3 3M20 13v2a3 3 0 0 1-3 3H4M7 21l-3-3l3-3")
+    val Heart = line("M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1a4.500 4.500 0 0 1 9 1C21 12 19 15 12 20Z")
+    val HeartFull = solid("M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1a4.500 4.500 0 0 1 9 1C21 12 19 15 12 20Z")
+    val Rewind = solid("M11.500 6v12L3 12ZM21 6v12l-8.500-6Z")
+    val Forward = solid("M3 6l8.500 6L3 18ZM12.500 6L21 12l-8.500 6Z")
+    val ThumbUp = solid("M3 10h4v11H3ZM9 21V10l4-7c1.500 0 2.500 1 2.200 2.500L14.500 9H19c1.300 0 2.300 1.200 2 2.500l-1.600 8c-.200.900-1 1.500-2 1.500Z")
+    val Cast = line("M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01")
+    val Share = line("M18 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8.600 10.500l6.800-3M8.600 13.500l6.800 3")
+    val Volume = line("M4 9h3l5-4v14l-5-4H4ZM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11")
+    val Headphones = line("M4 18v-6a8 8 0 0 1 16 0v6M4 14h3v6H5a1 1 0 0 1-1-1ZM20 14h-3v6h2a1 1 0 0 0 1-1Z")
+    val Equalizer = line("M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4")
+    val Queue = line("M3 6h12M3 11h12M3 16h7M19 17V7l3 1M19 17a2.500 2.500 0 1 1-5 0a2.500 2.500 0 1 1 5 0")
     val Settings = line("M4 7H14M18 7H20M16 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M4 17H6M10 17H20M8 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4")
     val Rain = line("M5 6L8 11M11 6L16 14M17 6L20 11M5 14L8 19")
     val Wind = line("M3 8H13a3 3 0 1 0-3-3M3 12H18a3 3 0 1 1-3 3M3 16H10")

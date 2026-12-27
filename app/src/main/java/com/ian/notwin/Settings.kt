@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openLocation: () -> Unit, openStartIcon: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openLocation: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, close: () -> Unit) {
     val ctx = LocalContext.current
     fun system(action: String) { ctx.startActivity(Intent(action)) }
 
@@ -70,6 +70,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             Entry("Tema & ikon", "$theme, $shape", Ic.Drop, openPersonalize),
             Entry("Widget cuaca", "Gaya ${WeatherStyles[WeatherStyle.selected]}", Ic.Cloud, openWeather),
             Entry("Widget jam", "Gaya ${ClockStyles[ClockStyle.selected]}", Ic.Clock, openClock),
+            Entry("Widget musik", "Gaya ${MusicStyles[MusicStyle.selected]}", Ic.Music, openMusic),
             Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, openStartIcon),
         ),
         "Start menu" to listOf(

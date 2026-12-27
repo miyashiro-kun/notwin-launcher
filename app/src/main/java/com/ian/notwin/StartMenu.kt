@@ -314,61 +314,12 @@ fun AnalogClock() {
     }
 }
 
-@Composable
-fun MusicPlayer() {
-    val ctx = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
-    val mc = remember(tick) { mediaController(ctx) }
-    val audio = ctx.getSystemService(AudioManager::class.java)
-    val playing = if (mc != null) mc.playbackState?.state == PlaybackState.STATE_PLAYING else audio.isMusicActive
-    fun key(code: Int) {
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-    }
-    val duration = mc?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-    val position = mc?.playbackState?.let {
-        val moved = if (playing) ((SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else 0L
-        (it.position + moved).coerceIn(0L, maxOf(duration, 0L))
-    } ?: 0L
-    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        val art = mc?.art()
-        Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1)))), Alignment.Center) {
-            if (mc == null) Box(Modifier.matchParentSize().clickable {
-                val declared = runCatching {
-                    ctx.packageManager.getServiceInfo(ComponentName(ctx, NotifListener::class.java), 0)
-                }.isSuccess
-                if (declared) ctx.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                else Toast.makeText(ctx, "Ini APK lite. Pasang APK full untuk info lagu", Toast.LENGTH_LONG).show()
-            })
-            if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(48.dp), Color.White)
-        }
-        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
-                color = Purple, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().basicMarquee())
-            val artist = mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-            if (artist.isNotEmpty()) Text(artist, color = Dark, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (duration > 0) WaveSeekBar(position.toFloat() / duration, playing) {
-                mc?.transportControls?.seekTo((it * duration).toLong())
-            }
-            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp)) {
-                @Composable
-                fun Control(icon: Int, code: Int) = Box(
-                    Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable { key(code) }, Alignment.Center,
-                ) { Icon(painterResource(icon), null, Modifier.size(20.dp), OnAccent) }
-                Control(R.drawable.ic_prev, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-                Control(if (playing) R.drawable.ic_pause else R.drawable.ic_play, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                Control(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT)
-            }
-        }
-    }
-}
-
 /** Seekbar berliku ala Android: bergelombang saat diputar, lurus saat jeda. */
 @Composable
-fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
+fun WaveSeekBar(
+    progress: Float, playing: Boolean, color: Color = Purple, modifier: Modifier = Modifier,
+    dot: Boolean = false, onSeek: (Float) -> Unit,
+) {
     val seek by rememberUpdatedState(onSeek)
     var drag by remember { mutableStateOf<Float?>(null) }
     val thumb by animateDpAsState(if (drag == null) 4.dp else 2.dp, label = "thumb")
@@ -377,7 +328,7 @@ fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
         0f, 2 * PI.toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "phase",
     )
     Canvas(
-        Modifier.fillMaxWidth().height(24.dp)
+        modifier.fillMaxWidth().height(24.dp)
             .pointerInput(Unit) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
@@ -401,11 +352,12 @@ fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
             while (x < played) { x = minOf(x + 3f, played); lineTo(x, wave(x)) }
         }
         val rest = minOf(end + gap, pad + width)
-        drawLine(Purple.copy(alpha = .28f), Offset(rest, y), Offset(pad + width, y), 4.dp.toPx(), StrokeCap.Round)
-        drawCircle(Purple, 2.dp.toPx(), Offset(pad + width, y))
-        if (played > pad) drawPath(path, Purple, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-        drawRoundRect(
-            Purple, Offset(end - thumb.toPx() / 2, y - 10.dp.toPx()),
+        drawLine(color.copy(alpha = .28f), Offset(rest, y), Offset(pad + width, y), 4.dp.toPx(), StrokeCap.Round)
+        drawCircle(color, 2.dp.toPx(), Offset(pad + width, y))
+        if (played > pad) drawPath(path, color, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+        if (dot) drawCircle(color, 6.dp.toPx(), Offset(end, if (playing) wave(end) else y))
+        else drawRoundRect(
+            color, Offset(end - thumb.toPx() / 2, y - 10.dp.toPx()),
             androidx.compose.ui.geometry.Size(thumb.toPx(), 20.dp.toPx()),
             androidx.compose.ui.geometry.CornerRadius(thumb.toPx() / 2),
         )
