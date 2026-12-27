@@ -55,12 +55,11 @@ private fun Modifier.pick(onPick: (Float, Float) -> Unit) = pointerInput(Unit) {
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Text(title, Modifier.padding(top = 20.dp, bottom = 8.dp), color = Purple, style = MaterialTheme.typography.titleMedium)
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), content = content)
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(12.dp)) {
+        Text(title, color = Purple, style = MaterialTheme.typography.titleMedium)
+        content()
     }
-}
 
 @Composable
 fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
@@ -70,9 +69,16 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
     var h by remember { mutableFloatStateOf(hsv[0]) }
     var s by remember { mutableFloatStateOf(hsv[1]) }
     var v by remember { mutableFloatStateOf(hsv[2]) }
+    fun hexOf() = "#%06X".format(Theme.accent.toArgb() and 0xFFFFFF)
+    var hex by remember { mutableStateOf(hexOf()) }
     fun apply() {
         Theme.accent = Color.hsv(h, s, v)
+        hex = hexOf()
         prefs.edit().putInt("accent", Theme.accent.toArgb()).apply()
+    }
+    fun choose(c: Int) {
+        android.graphics.Color.colorToHSV(c, hsv)
+        h = hsv[0]; s = hsv[1]; v = hsv[2]; apply()
     }
     var image by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -89,47 +95,55 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
     }
 
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-            TextButton(close) { Text("‹ Kembali") }
-            Text("Personalisasi", style = MaterialTheme.typography.headlineMedium)
-
-            Section("Tema") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("☀️\nTerang", "🌙\nGelap", "🌓\nAdaptif").forEachIndexed { i, label ->
-                        Box(
-                            Modifier.weight(1f).height(72.dp).clip(Soft)
-                                .background(if (Theme.mode == i) Purple else MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable { Theme.mode = i; prefs.edit().putInt("mode", i).apply() },
-                            Alignment.Center,
-                        ) {
-                            Text(label, color = if (Theme.mode == i) OnAccent else Dark,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Surface(Modifier.fillMaxSize(), color = PageBg) {
+        Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            TopBar(close) {
+                RoundAction(Ic.Reset, "Warna bawaan") { choose(0xFF6A4C9C.toInt()) }
+                RoundAction(Ic.Done, "Selesai", close)
+            }
+            Column(Modifier.clip(Big).background(Tile)) {
+                listOf("Terang" to "Latar cerah sepanjang hari", "Gelap" to "Nyaman untuk mata di malam hari",
+                    "Adaptif" to "Terang 06.00–18.00, gelap di luar itu").forEachIndexed { i, (name, note) ->
+                    val on = Theme.mode == i
+                    Row(
+                        Modifier.fillMaxWidth().background(if (on) Picked else Color.Transparent)
+                            .clickable { Theme.mode = i; prefs.edit().putInt("mode", i).apply() }.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(on, null)
+                        Column(Modifier.padding(start = 14.dp)) {
+                            Text(name)
+                            if (on) Text(note, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
-                Text("Adaptif: terang pukul 06.00–18.00, gelap di luar itu.", style = MaterialTheme.typography.bodySmall)
             }
-
             Section("Warna aksen") {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                    listOf(0xFF6A4C9C, 0xFF2563EB, 0xFF4FD1FF, 0xFF0F9D75, 0xFFE8710A, 0xFFD6336C).forEach { c ->
-                        Box(Modifier.size(38.dp).clip(Round).background(Color(c)).clickable {
-                            android.graphics.Color.colorToHSV(c.toInt(), hsv)
-                            h = hsv[0]; s = hsv[1]; v = hsv[2]; apply()
-                        })
+                Text("Hue: ${h.toInt()}°")
+                Slider(h, { h = it; apply() }, valueRange = 0f..359f)
+                Text("Chroma: ${(s * 100).toInt()}")
+                Slider(s, { s = it; apply() })
+                Text("Kecerahan: ${(v * 100).toInt()}")
+                Slider(v, { v = it; apply() })
+            }
+            TextField(
+                hex,
+                { text ->
+                    hex = text.take(7)
+                    val clean = hex.removePrefix("#")
+                    if (clean.length == 6) clean.toIntOrNull(16)?.let { choose(it or 0xFF000000.toInt()) }
+                },
+                Modifier.fillMaxWidth(), label = { Text("Kode warna") }, singleLine = true, shape = Round,
+                colors = TextFieldDefaults.colors(focusedContainerColor = Tile, unfocusedContainerColor = Tile,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+            )
+            listOf(0xFF6A4C9C, 0xFF2563EB, 0xFF4FD1FF, 0xFF0F9D75, 0xFFE8710A, 0xFFD6336C).chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { c ->
+                        Box(Modifier.weight(1f).height(72.dp).clip(Big).background(Tile).clickable { choose(c.toInt()) }, Alignment.Center) {
+                            Box(Modifier.size(42.dp).clip(Round).background(Color(c)))
+                        }
                     }
-                }
-                Canvas(Modifier.fillMaxWidth().height(150.dp).clip(Soft).pick { x, y -> s = x; v = 1 - y; apply() }) {
-                    drawRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(h, 1f, 1f))))
-                    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                    val at = Offset(s * size.width, (1 - v) * size.height)
-                    drawCircle(Color.White, 10.dp.toPx(), at)
-                    drawCircle(Purple, 7.dp.toPx(), at)
-                }
-                Canvas(Modifier.fillMaxWidth().height(28.dp).clip(Round).pick { x, _ -> h = x * 359f; apply() }) {
-                    drawRect(Brush.horizontalGradient(List(7) { Color.hsv(it * 60f % 360f, 1f, 1f) }))
-                    drawCircle(Color.White, size.height / 2.5f, Offset(h / 359f * size.width, size.height / 2))
                 }
             }
 

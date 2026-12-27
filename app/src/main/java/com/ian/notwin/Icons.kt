@@ -13,6 +13,10 @@ private fun line(d: String) = ImageVector.Builder("i", 24.dp, 24.dp, 24f, 24f).a
 object Ic {
     private const val RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"
     val Clock = line("${RING}M12 7v5l4 2")
+    val Back = line("M19 12H5M11 6L5 12L11 18")
+    val Reset = line("M20 11a8 8 0 1 0-2 6M20 5v6h-6")
+    val Done = line("M5 12l5 5L19 7")
+    val Grid = line("M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z")
     val Search = line("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16.2 16.2L21 21")
     val Close = line("M7 7L17 17M17 7L7 17")
     val Home = line("M4 11L12 4L20 11M6 10V20H18V10")

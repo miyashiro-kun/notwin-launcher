@@ -45,7 +45,7 @@ fun WeatherLocationScreen(prefs: SharedPreferences, changed: () -> Unit, close: 
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().imePadding().padding(20.dp), Arrangement.spacedBy(12.dp)) {
-            TextButton(close) { Text("‹ Kembali") }
+            TopBar(close)
             Text("Lokasi cuaca", style = MaterialTheme.typography.headlineMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!useMap, { useMap = false }, { Text("Latitude & longitude") })

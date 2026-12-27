@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -36,57 +38,74 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
         runCatching { ctx.packageManager.getServiceInfo(ComponentName(ctx, NotifListener::class.java), 0) }.isSuccess
     }
 
-    @Composable
-    fun Item(title: String, note: String, icon: ImageVector, onClick: () -> Unit) =
-        Row(Modifier.fillMaxWidth().clip(Soft).clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(Round).background(Purple.copy(alpha = .16f)), Alignment.Center) {
-                Icon(icon, null, Modifier.size(22.dp), Purple)
-            }
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(note, style = MaterialTheme.typography.bodySmall)
-            }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val mode = if (!Adb.paired) "belum diatur" else if (Adb.usbMode) "mode USB" else "mode wireless"
+    fun pairWireless() {
+        if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")
+        else if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
+            askNotification.launch("android.permission.POST_NOTIFICATIONS")
+        else {
+            ctx.startForegroundService(Intent(ctx, PairService::class.java))
+            runCatching { system(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }.onFailure { toast("Aktifkan Opsi developer dulu") }
         }
+    }
+    val look = listOf(
+        Entry("Personalisasi", "Tema, warna aksen, bentuk ikon, dan wallpaper lockscreen", Ic.Drop, openPersonalize),
+        Entry("Gaya cuaca", "Tampilan widget cuaca", Ic.Drop, openWeather),
+        Entry("Gaya jam", "Tampilan widget jam", Ic.Clock, openClock),
+        Entry("Lokasi cuaca", "Koordinat atau pilih di peta", Ic.Place, openLocation),
+        Entry("Shortcut", "Tombol activity di start menu", Ic.Bolt, openPicker),
+    )
+    val systemItems = listOfNotNull(
+        Entry("Launcher default", "Jadikan Notwin sebagai home", Ic.Home) { system(Settings.ACTION_HOME_SETTINGS) },
+        Entry("Akses penggunaan", "Diperlukan untuk taskbar", Ic.Usage) { system(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
+        if (hasListener) Entry("Notifikasi", "Judul, penyanyi, dan cover lagu", Ic.Bell) {
+            system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        } else null,
+        Entry("ADB wireless", "Pairing kode 6 digit ($mode)", Ic.Wifi) { pairWireless() },
+        Entry("ADB USB", "Jalankan 'adb tcpip 5555' di PC dulu", Ic.Usb) {
+            toast("Menghubungkan, izinkan dialog debugging")
+            scope.launch { toast(if (io { Adb.connectUsb() }) "ADB tersambung" else "Gagal. ${Adb.lastError}") }
+        },
+        Entry("Tes ADB", "Cek apakah kill aplikasi siap", Ic.Check) {
+            scope.launch {
+                val ok = io { Adb.paired && runCatching { Adb.connect() }.getOrDefault(false) }
+                toast(if (ok) "ADB siap" else "ADB belum tersambung")
+            }
+        },
+    )
 
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(close) { Text("‹ Kembali") }
-                Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
-            }
-            Item("Launcher default", "Jadikan Notwin sebagai home", Ic.Home) { system(Settings.ACTION_HOME_SETTINGS) }
-            Item("Akses penggunaan", "Diperlukan untuk taskbar", Ic.Usage) { system(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
-            if (hasListener) Item("Akses notifikasi", "Judul, penyanyi, dan cover lagu", Ic.Bell) {
-                system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            }
-            val mode = if (!Adb.paired) "belum diatur" else if (Adb.usbMode) "mode USB" else "mode wireless"
-            Item("ADB: Wireless debugging", "Pairing dengan kode 6 digit ($mode)", Ic.Wifi) {
-                if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")
-                else if (Build.VERSION.SDK_INT >= 33 &&
-                    ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
-                ) askNotification.launch("android.permission.POST_NOTIFICATIONS")
-                else {
-                    ctx.startForegroundService(Intent(ctx, PairService::class.java))
-                    runCatching { system(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }
-                        .onFailure { toast("Aktifkan Opsi developer dulu") }
+    Surface(Modifier.fillMaxSize(), color = PageBg) {
+        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
+            TopBar(close)
+            Text("Notwin", Modifier.padding(start = 8.dp, top = 24.dp), style = MaterialTheme.typography.headlineLarge)
+            Row(Modifier.padding(vertical = 8.dp)) {
+                listOf("Tampilan", "Sistem").forEachIndexed { i, name ->
+                    Column(Modifier.weight(1f).clickable { tab = i }.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(name, color = if (tab == i) Purple else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(Modifier.padding(top = 8.dp).size(72.dp, 3.dp).clip(Round).background(if (tab == i) Purple else Color.Transparent))
+                    }
                 }
             }
-            Item("ADB: USB (adb tcpip)", "Jalankan 'adb tcpip 5555' di PC, lalu ketuk ini", Ic.Usb) {
-                toast("Menghubungkan, izinkan dialog debugging")
-                scope.launch { toast(if (io { Adb.connectUsb() }) "ADB tersambung" else "Gagal. ${Adb.lastError}") }
-            }
-            Item("Tes koneksi ADB", "Cek apakah kill aplikasi siap", Ic.Check) {
-                scope.launch {
-                    val ok = io { Adb.paired && runCatching { Adb.connect() }.getOrDefault(false) }
-                    toast(if (ok) "ADB siap" else "ADB belum tersambung")
+            val items = if (tab == 0) look else systemItems
+            EntryCard(items.first(), Modifier.fillMaxWidth())
+            items.drop(1).chunked(2).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(10.dp)) {
+                    row.forEach { EntryCard(it, Modifier.weight(1f).fillMaxHeight()) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Item("Personalisasi", "Tema, warna, ikon, wallpaper lockscreen", Ic.Drop, openPersonalize)
-            Item("Gaya cuaca", "Ganti tampilan widget cuaca di start menu", Ic.Drop, openWeather)
-            Item("Gaya jam", "Ganti tampilan widget jam di start menu", Ic.Clock, openClock)
-            Item("Lokasi cuaca", "Latitude & longitude atau pilih di peta", Ic.Place, openLocation)
-            Item("Shortcut activity", "Tombol di atas Pengaturan", Ic.Bolt, openPicker)
         }
     }
 }
+
+private class Entry(val title: String, val note: String, val icon: ImageVector, val open: () -> Unit)
+
+@Composable
+private fun EntryCard(e: Entry, modifier: Modifier) =
+    Column(modifier.clip(Big).background(Tile).clickable(onClick = e.open).padding(18.dp)) {
+        Icon(e.icon, null, Modifier.size(22.dp), Purple)
+        Text(e.title, Modifier.padding(top = 18.dp, bottom = 6.dp), style = MaterialTheme.typography.titleMedium)
+        Text(e.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }

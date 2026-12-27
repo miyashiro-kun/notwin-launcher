@@ -266,7 +266,7 @@ fun WeatherStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(12.dp)) {
-            TextButton(close) { Text("‹ Kembali") }
+            TopBar(close)
             Text("Gaya cuaca", style = MaterialTheme.typography.headlineMedium)
             WeatherStyles.indices.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

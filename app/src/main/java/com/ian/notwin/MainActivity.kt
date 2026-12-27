@@ -20,6 +20,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -103,17 +107,39 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().background(Menu).padding(8.dp),
+                Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                    .background(Tile).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
-                Pill("◯", Modifier.size(48.dp)) { open = !open }
-                Pill("Cari", Modifier.width(120.dp).height(48.dp), icon = Ic.Search) { open = true; focusSearch++ }
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Purple).clickable { open = !open }, Alignment.Center) {
+                    Icon(Ic.Grid, "Start menu", Modifier.size(26.dp), OnAccent)
+                }
+                Row(
+                    Modifier.width(108.dp).height(48.dp).clip(Round).background(lerp(Tile, Dark, .12f))
+                        .clickable { open = true; focusSearch++ }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Ic.Search, null, Modifier.size(20.dp), Dark)
+                    Text("Cari", Modifier.padding(start = 10.dp), color = Dark)
+                }
                 LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
                         var menu by remember { mutableStateOf(false) }
                         Box {
-                            Image(app.icon, app.label, Modifier.size(44.dp).appIcon()
-                                .combinedClickable(onClick = { launch(app.pkg) }, onLongClick = { menu = true }))
+                            val tint = remember(app.icon) {
+                                android.graphics.Bitmap.createScaledBitmap(app.icon.asAndroidBitmap(), 1, 1, true).getPixel(0, 0) or 0xFF000000.toInt()
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
+                                        .background(lerp(Tile, Color(tint), .25f))
+                                        .combinedClickable(onClick = { launch(app.pkg) }, onLongClick = { menu = true }),
+                                    Alignment.Center,
+                                ) { Image(app.icon, app.label, Modifier.size(28.dp).appIcon()) }
+                                // garis untuk aplikasi terakhir dipakai, titik untuk yang lain
+                                Box(Modifier.padding(top = 3.dp).size(if (app.pkg == recent.firstOrNull { it in byPkg }) 14.dp else 4.dp, 4.dp)
+                                    .clip(Round).background(Purple))
+                            }
                             NiceMenu(app, menu, { menu = false }) {
                                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
                                     MenuAction("Info", Ic.Info) { menu = false; appInfo(this@MainActivity, app.pkg) }
