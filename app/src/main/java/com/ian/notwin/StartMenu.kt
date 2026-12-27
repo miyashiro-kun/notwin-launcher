@@ -8,6 +8,14 @@ import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import android.os.SystemClock
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
@@ -59,20 +67,28 @@ fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
 @Composable
 fun StartMenu(
     apps: List<App>, prefs: SharedPreferences, version: Int, query: String, onQuery: (String) -> Unit,
-    focusSearch: Boolean, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit,
+    focusSearch: Int, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val focus = remember { FocusRequester() }
     var searching by remember { mutableStateOf(false) }
-    LaunchedEffect(focusSearch) { if (focusSearch) focus.requestFocus() }
+    LaunchedEffect(focusSearch) { if (focusSearch > 0) focus.requestFocus() }
+    val focusManager = LocalFocusManager.current
+    val inSearch = searching || query.isNotEmpty()
+    fun closeSearch() { onQuery(""); focusManager.clearFocus() }
+    BackHandler(inSearch) { closeSearch() }
     val pins = remember(version, apps) {
         prefs.getString("pins", "")!!.split(",").mapNotNull { p -> apps.find { it.pkg == p } }
     }
     Column(
         Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(32.dp)).background(Menu).tap {}.padding(12.dp),
-        Arrangement.spacedBy(10.dp),
     ) {
-        if (!searching && query.isEmpty()) {
+        AnimatedVisibility(
+            !inSearch,
+            enter = expandVertically(tween(350)) + fadeIn(tween(300)),
+            exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
+        ) {
+        Column(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth().height(130.dp), Arrangement.SpaceEvenly) {
                 Weather(prefs, version)
                 AnalogClock()
@@ -107,6 +123,7 @@ fun StartMenu(
                 }
             }
         }
+        }
         Column(Modifier.weight(1f).clip(Soft).background(Card)) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(8.dp)) {
                 items(apps.filter { it.label.contains(query, true) }, key = { it.pkg }) { app ->
@@ -130,6 +147,7 @@ fun StartMenu(
                 query, onQuery,
                 Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
                 placeholder = { Text("🔍  Cari aplikasi") }, singleLine = true,
+                trailingIcon = if (inSearch) { { TextButton({ closeSearch() }) { Text("✕", color = Color.White, fontSize = 18.sp) } } } else null,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Purple, unfocusedContainerColor = Purple,
                     focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = Color.White,
@@ -181,7 +199,7 @@ fun AnalogClock() {
 fun MusicPlayer() {
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
+    LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
     val mc = remember(tick) { mediaController(ctx) }
     val audio = ctx.getSystemService(AudioManager::class.java)
     val playing = if (mc != null) mc.playbackState?.state == PlaybackState.STATE_PLAYING else audio.isMusicActive
@@ -190,8 +208,11 @@ fun MusicPlayer() {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
     val duration = mc?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-    val position = mc?.playbackState?.position ?: 0L
-    Row(Modifier.fillMaxWidth().height(116.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    val position = mc?.playbackState?.let {
+        val moved = if (playing) ((SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else 0L
+        (it.position + moved).coerceIn(0L, maxOf(duration, 0L))
+    } ?: 0L
+    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val art = mc?.art()
         Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1)))), Alignment.Center) {
             if (mc == null) Box(Modifier.matchParentSize().clickable {
@@ -204,16 +225,16 @@ fun MusicPlayer() {
             if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(48.dp), Color.White)
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
-                color = Purple, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                color = Purple, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().basicMarquee())
             val artist = mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-            if (artist.isNotEmpty()) Text(artist, color = Dark, fontSize = 12.sp, maxLines = 1)
-            if (duration > 0) LinearProgressIndicator(
-                progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            )
-            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
+            if (artist.isNotEmpty()) Text(artist, color = Dark, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (duration > 0) WaveSeekBar(position.toFloat() / duration, playing) {
+                mc?.transportControls?.seekTo((it * duration).toLong())
+            }
+            Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp)) {
                 @Composable
                 fun Control(icon: Int, code: Int) = Box(
                     Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable { key(code) }, Alignment.Center,
@@ -223,5 +244,42 @@ fun MusicPlayer() {
                 Control(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT)
             }
         }
+    }
+}
+
+/** Seekbar berliku ala Android: bergelombang saat diputar, lurus saat jeda. */
+@Composable
+fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
+    val seek by rememberUpdatedState(onSeek)
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val amplitude by animateFloatAsState(if (playing && drag == null) 3f else 0f, label = "amplitude")
+    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+        0f, 2 * PI.toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "phase",
+    )
+    Canvas(
+        Modifier.fillMaxWidth().height(24.dp)
+            .pointerInput(Unit) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = (it.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = { drag?.let(seek); drag = null },
+                    onDragCancel = { drag = null },
+                ) { change, _ -> drag = (change.position.x / size.width).coerceIn(0f, 1f) }
+            },
+    ) {
+        val pad = 6.dp.toPx()
+        val width = size.width - 2 * pad
+        val end = pad + width * (drag ?: progress).coerceIn(0f, 1f)
+        val y = size.height / 2
+        val length = 24.dp.toPx()
+        fun wave(x: Float) = y + amplitude.dp.toPx() * sin(x / length * 2 * PI.toFloat() - phase)
+        val path = Path().apply {
+            moveTo(pad, wave(pad))
+            var x = pad
+            while (x < end) { x = minOf(x + 3f, end); lineTo(x, wave(x)) }
+        }
+        drawLine(Dark.copy(alpha = .25f), Offset(end, y), Offset(pad + width, y), 4.dp.toPx(), StrokeCap.Round)
+        drawPath(path, Purple, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+        drawCircle(Purple, pad, Offset(end, y))
     }
 }

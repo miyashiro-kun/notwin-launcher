@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val prefs = remember { getSharedPreferences("notwin", MODE_PRIVATE) }
         var query by remember { mutableStateOf("") }
         var settings by remember { mutableStateOf(false) }
-        var focusSearch by remember { mutableStateOf(false) }
+        var focusSearch by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
         var picker by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         val byPkg = apps.associateBy { it.pkg }
 
         BackHandler { open = false }
-        LaunchedEffect(open) { if (!open) { query = ""; focusSearch = false } }
+        LaunchedEffect(open) { if (!open) { query = ""; focusSearch = 0 } }
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().tap { open = false }, Alignment.BottomCenter) {
@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Pill("◯", Modifier.size(48.dp)) { open = !open }
-                Pill("🔍 Cari", Modifier.width(120.dp).height(48.dp)) { open = true; focusSearch = true }
+                Pill("🔍 Cari", Modifier.width(120.dp).height(48.dp)) { open = true; focusSearch++ }
                 LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
                         var menu by remember { mutableStateOf(false) }
