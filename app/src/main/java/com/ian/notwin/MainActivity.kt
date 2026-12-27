@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                                 DropdownMenuItem({ Text("Kill aplikasi") }, {
                                     menu = false
                                     scope.launch {
-                                        if (io { forceStop(this@MainActivity, app.pkg) }) refresh++
+                                        if (io { forceStop(app.pkg) }) refresh++
                                         else {
                                             Toast.makeText(this@MainActivity, "ADB belum tersambung. Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
                                             appInfo(this@MainActivity, app.pkg)

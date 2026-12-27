@@ -55,20 +55,27 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPicker: ()
             if (hasListener) Item("Akses notifikasi", "Judul, penyanyi, dan cover lagu") {
                 system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
-            Item("Pair wireless debugging", "Sekali saja. Buka 'Pair device with pairing code'") {
+            val mode = if (!Adb.paired) "belum diatur" else if (Adb.usbMode) "mode USB" else "mode wireless"
+            Item("ADB: Wireless debugging", "Pairing dengan kode 6 digit ($mode)") {
                 if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")
                 else if (Build.VERSION.SDK_INT >= 33 &&
                     ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
                 ) askNotification.launch("android.permission.POST_NOTIFICATIONS")
                 else {
-                    showPairNotification(ctx)
+                    ctx.startForegroundService(Intent(ctx, PairService::class.java))
                     runCatching { system(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }
                         .onFailure { toast("Aktifkan Opsi developer dulu") }
                 }
             }
-            Item("Hubungkan ADB", "Wireless debugging, atau USB: adb tcpip 5555") {
-                toast("Menghubungkan…")
-                scope.launch { toast(if (io { Adb.connectAny(ctx) }) "ADB tersambung" else "Gagal tersambung") }
+            Item("ADB: USB (adb tcpip)", "Jalankan 'adb tcpip 5555' di PC, lalu ketuk ini") {
+                toast("Menghubungkan, izinkan dialog debugging")
+                scope.launch { toast(if (io { Adb.connectUsb() }) "ADB tersambung" else "Gagal. ${Adb.lastError}") }
+            }
+            Item("Tes koneksi ADB", "Cek apakah kill aplikasi siap") {
+                scope.launch {
+                    val ok = io { Adb.paired && runCatching { Adb.connect() }.getOrDefault(false) }
+                    toast(if (ok) "ADB siap" else "ADB belum tersambung")
+                }
             }
             Item("Shortcut activity", "Tombol di atas Pengaturan", openPicker)
             OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") })

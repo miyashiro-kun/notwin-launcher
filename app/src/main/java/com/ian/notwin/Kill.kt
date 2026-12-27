@@ -1,6 +1,9 @@
 package com.ian.notwin
 
-import android.content.Context
-
 /** Force stop lewat ADB bawaan, atau root. Panggil di Dispatchers.IO. */
-fun forceStop(c: Context, pkg: String) = Adb.shell(c, "am force-stop $pkg") || rootForceStop(pkg)
+fun forceStop(pkg: String): Boolean {
+    val process = Adb.shell("am force-stop $pkg") ?: return rootForceStop(pkg)
+    runCatching { process.inputStream.readBytes() }
+    process.destroy()
+    return true
+}
