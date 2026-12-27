@@ -1,6 +1,9 @@
 package com.ian.notwin
 
 import android.content.*
+import android.media.AudioManager
+import android.view.KeyEvent
+import android.widget.Toast
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import androidx.core.graphics.drawable.toBitmap
@@ -44,8 +47,9 @@ fun Pill(text: String, modifier: Modifier, dark: Boolean = false, onClick: () ->
 }
 
 @Composable
-fun AppItem(app: App, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+@OptIn(ExperimentalFoundationApi::class)
+fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
+    Column(Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(app.icon, null, Modifier.size(42.dp).clip(Round))
         Text(app.label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Dark)
     }
@@ -54,7 +58,7 @@ fun AppItem(app: App, onClick: () -> Unit) {
 @Composable
 fun StartMenu(
     apps: List<App>, prefs: SharedPreferences, version: Int, query: String, onQuery: (String) -> Unit,
-    focusSearch: Boolean, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit,
+    focusSearch: Boolean, launch: (String) -> Unit, openPicker: () -> Unit, openSettings: () -> Unit, changed: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val focus = remember { FocusRequester() }
@@ -91,7 +95,7 @@ fun StartMenu(
                     Pill("⚙  Pengaturan", Modifier.fillMaxWidth().weight(1f), onClick = openSettings)
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().clip(Soft).background(Card), Alignment.Center) {
-                    if (pins.isEmpty()) Pill("+ Pin app", Modifier.size(100.dp, 40.dp), onClick = openSettings)
+                    if (pins.isEmpty()) Text("Tahan app untuk pin", color = Dark, fontSize = 12.sp)
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         pins.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -104,7 +108,22 @@ fun StartMenu(
         }
         Column(Modifier.weight(1f).clip(Soft).background(Card)) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(8.dp)) {
-                items(apps.filter { it.label.contains(query, true) }, key = { it.pkg }) { AppItem(it) { launch(it.pkg) } }
+                items(apps.filter { it.label.contains(query, true) }, key = { it.pkg }) { app ->
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        AppItem(app, { menu = true }) { launch(app.pkg) }
+                        AppMenu(app, menu, app in pins, {
+                            val ids = pins.map { it.pkg }
+                            if (app.pkg !in ids && ids.size >= 4)
+                                Toast.makeText(ctx, "Maksimal 4 pin", Toast.LENGTH_SHORT).show()
+                            else {
+                                val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
+                                prefs.edit().putString("pins", next.joinToString(",")).apply()
+                                changed()
+                            }
+                        }) { menu = false }
+                    }
+                }
             }
             TextField(
                 query, onQuery,
@@ -163,7 +182,12 @@ fun MusicPlayer() {
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(1000); tick++ } }
     val mc = remember(tick) { mediaController(ctx) }
-    val playing = mc?.playbackState?.state == PlaybackState.STATE_PLAYING
+    val audio = ctx.getSystemService(AudioManager::class.java)
+    val playing = if (mc != null) mc.playbackState?.state == PlaybackState.STATE_PLAYING else audio.isMusicActive
+    fun key(code: Int) {
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
     val duration = mc?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
     val position = mc?.playbackState?.position ?: 0L
     Row(Modifier.fillMaxWidth().height(116.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,7 +197,7 @@ fun MusicPlayer() {
             else Text("♫", color = Color.White, fontSize = 36.sp)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: "Tidak ada musik",
+            Text(mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
                 color = Purple, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Dark, fontSize = 12.sp, maxLines = 1)
             LinearProgressIndicator(
@@ -182,11 +206,9 @@ fun MusicPlayer() {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val size = Modifier.size(44.dp, 34.dp)
-                Pill("⏮", size) { mc?.transportControls?.skipToPrevious() }
-                Pill(if (playing) "⏸" else "▶", size) {
-                    mc?.transportControls?.let { if (playing) it.pause() else it.play() }
-                }
-                Pill("⏭", size) { mc?.transportControls?.skipToNext() }
+                Pill("⏮", size) { key(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
+                Pill(if (playing) "⏸" else "▶", size) { key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+                Pill("⏭", size) { key(KeyEvent.KEYCODE_MEDIA_NEXT) }
             }
         }
     }

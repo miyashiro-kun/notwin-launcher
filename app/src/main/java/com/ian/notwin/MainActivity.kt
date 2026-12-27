@@ -2,6 +2,8 @@ package com.ian.notwin
 
 import android.content.*
 import android.os.Bundle
+import android.widget.Toast
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -36,12 +38,14 @@ class MainActivity : ComponentActivity() {
         packageManager.getLaunchIntentForPackage(pkg)?.let { open = false; startActivity(it) }
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
     @Composable
     private fun Home() {
         val prefs = remember { getSharedPreferences("notwin", MODE_PRIVATE) }
         var query by remember { mutableStateOf("") }
         var settings by remember { mutableStateOf(false) }
         var focusSearch by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
         var picker by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh) { value = io { loadApps(this@MainActivity) } }
@@ -59,7 +63,7 @@ class MainActivity : ComponentActivity() {
                     enter = slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), 0.85f, origin) + fadeIn(tween(200)),
                     exit = slideOutVertically(tween(220)) { it / 2 } + scaleOut(tween(220), 0.85f, origin) + fadeOut(tween(180)),
                 ) {
-                    StartMenu(apps, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }) { settings = true }
+                    StartMenu(apps, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ })
                 }
             }
             Row(
@@ -70,12 +74,28 @@ class MainActivity : ComponentActivity() {
                 Pill("🔍 Cari", Modifier.width(120.dp).height(48.dp)) { open = true; focusSearch = true }
                 LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
-                        Image(app.icon, app.label, Modifier.size(44.dp).clip(Round).clickable { launch(app.pkg) })
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            Image(app.icon, app.label, Modifier.size(44.dp).clip(Round)
+                                .combinedClickable(onClick = { launch(app.pkg) }, onLongClick = { menu = true }))
+                            DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem({ Text("Kill aplikasi") }, {
+                                    menu = false
+                                    scope.launch {
+                                        if (io { rootForceStop(app.pkg) }) refresh++
+                                        else {
+                                            Toast.makeText(this@MainActivity, "Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
+                                            appInfo(this@MainActivity, app.pkg)
+                                        }
+                                    }
+                                })
+                            }
+                        }
                     }
                 }
             }
         }
-        if (settings) SettingsDialog(apps, prefs, { version++ }, { settings = false; picker = true }) { settings = false }
+        if (settings) SettingsDialog(prefs, { version++ }, { settings = false; picker = true }) { settings = false }
         if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
     }
 }

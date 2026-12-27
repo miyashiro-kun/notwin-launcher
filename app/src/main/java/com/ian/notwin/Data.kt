@@ -3,6 +3,7 @@ package com.ian.notwin
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.*
+import android.content.pm.ApplicationInfo
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -37,7 +38,10 @@ fun recentPackages(c: Context): List<String> {
     while (events.getNextEvent(e)) {
         if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) last[e.packageName] = e.timeStamp
     }
-    return last.entries.sortedByDescending { it.value }.map { it.key }
+    // app yang sudah dipaksa berhenti tidak ditampilkan lagi
+    return last.entries.sortedByDescending { it.value }.map { it.key }.filter { pkg ->
+        runCatching { c.packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_STOPPED == 0 }.getOrDefault(false)
+    }
 }
 
 fun mediaController(c: Context): MediaController? = runCatching {
