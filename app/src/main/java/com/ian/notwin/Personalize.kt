@@ -16,8 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +64,19 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
     }
 
 @Composable
+private fun ShapeCell(shape: Int, on: Boolean, modifier: Modifier, pick: () -> Unit) {
+    val color = if (on) Theme.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .35f)
+    Column(
+        modifier.clip(Big).background(if (on) Picked else Color.Transparent).border(2.dp, if (on) Theme.accent else Picked, Big)
+            .clickable(onClick = pick).padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(48.dp)) { drawPath(iconShapePath(size.width.toInt(), shape).asComposePath(), color) }
+        Text(ShapeNames[shape], Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
 fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -69,11 +84,8 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
     var h by remember { mutableFloatStateOf(hsv[0]) }
     var s by remember { mutableFloatStateOf(hsv[1]) }
     var v by remember { mutableFloatStateOf(hsv[2]) }
-    fun hexOf() = "#%06X".format(Theme.accent.toArgb() and 0xFFFFFF)
-    var hex by remember { mutableStateOf(hexOf()) }
     fun apply() {
         Theme.accent = Color.hsv(h, s, v)
-        hex = hexOf()
         prefs.edit().putInt("accent", Theme.accent.toArgb()).apply()
     }
     fun choose(c: Int) {
@@ -82,6 +94,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
     }
     var image by remember { mutableStateOf<Uri?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var target by remember { mutableIntStateOf(2) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) image = it }
     val preview by produceState<ImageBitmap?>(null, image) {
         value = image?.let { uri ->
@@ -120,34 +133,24 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                 }
             }
             Section("Warna aksen") {
-                Text("Hue: ${h.toInt()}°")
-                Slider(h, { h = it; apply() }, valueRange = 0f..359f)
-                Text("Chroma: ${(s * 100).toInt()}")
-                Slider(s, { s = it; apply() })
-                Text("Kecerahan: ${(v * 100).toInt()}")
-                Slider(v, { v = it; apply() })
-            }
-            TextField(
-                hex,
-                { text ->
-                    hex = text.take(7)
-                    val clean = hex.removePrefix("#")
-                    if (clean.length == 6) clean.toIntOrNull(16)?.let { choose(it or 0xFF000000.toInt()) }
-                },
-                Modifier.fillMaxWidth(), label = { Text("Kode warna") }, singleLine = true, shape = Round,
-                colors = TextFieldDefaults.colors(focusedContainerColor = Tile, unfocusedContainerColor = Tile,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-            )
-            listOf(0xFF6A4C9C, 0xFF2563EB, 0xFF4FD1FF, 0xFF0F9D75, 0xFFE8710A, 0xFFD6336C).chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { c ->
-                        Box(Modifier.weight(1f).height(72.dp).clip(Big).background(Tile).clickable { choose(c.toInt()) }, Alignment.Center) {
-                            Box(Modifier.size(42.dp).clip(Round).background(Color(c)))
-                        }
-                    }
+                // bidang saturasi x kecerahan, lalu bilah hue
+                Canvas(Modifier.fillMaxWidth().height(200.dp).pick { x, y -> s = x; v = 1f - y; apply() }) {
+                    val round = CornerRadius(16.dp.toPx())
+                    drawRoundRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(h, 1f, 1f))), cornerRadius = round)
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)), cornerRadius = round)
+                    val at = Offset(size.width * s, size.height * (1f - v))
+                    drawCircle(Theme.accent, 13.dp.toPx(), at)
+                    drawCircle(Color.White, 13.dp.toPx(), at, style = Stroke(3.dp.toPx()))
+                }
+                Canvas(Modifier.fillMaxWidth().height(28.dp).pick { x, _ -> h = x * 359f; apply() }) {
+                    val round = CornerRadius(size.height / 2)
+                    drawRoundRect(Brush.horizontalGradient(List(7) { Color.hsv(it * 60f % 360f, 1f, 1f) }), cornerRadius = round)
+                    val r = size.height / 2
+                    val at = Offset((size.width * h / 359f).coerceIn(r, size.width - r), r)
+                    drawCircle(Color.hsv(h, 1f, 1f), r, at)
+                    drawCircle(Color.White, r, at, style = Stroke(3.dp.toPx()))
                 }
             }
-
             Section("Ikon aplikasi") {
                 @Composable
                 fun Toggle(title: String, note: String, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) =
@@ -162,9 +165,14 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                     IconStyle.enabled = it; prefs.edit().putBoolean("adaptive", it).apply()
                 }
                 if (IconStyle.enabled) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                        ShapeNames.forEachIndexed { i, name ->
-                            FilterChip(IconStyle.shape == i, { IconStyle.shape = i; prefs.edit().putInt("iconShape", i).apply() }, { Text(name) })
+                    ShapeNames.indices.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { i ->
+                                ShapeCell(i, IconStyle.shape == i, Modifier.weight(1f)) {
+                                    IconStyle.shape = i; prefs.edit().putInt("iconShape", i).apply()
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                     val supported = android.os.Build.VERSION.SDK_INT >= 33
@@ -175,7 +183,17 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                 }
             }
 
-            Section("Wallpaper lockscreen") {
+            Section("Wallpaper") {
+                val targets = listOf(
+                    "Home" to WallpaperManager.FLAG_SYSTEM,
+                    "Lockscreen" to WallpaperManager.FLAG_LOCK,
+                    "Keduanya" to (WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    targets.forEachIndexed { i, (name, _) ->
+                        FilterChip(target == i, { target = i }, { Text(name, maxLines = 1) }, Modifier.weight(1f))
+                    }
+                }
                 preview?.let {
                     Image(it, null, Modifier.align(Alignment.CenterHorizontally).size(150.dp, 300.dp).clip(Soft),
                         contentScale = ContentScale.Crop)
@@ -186,19 +204,20 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                 ) { Text("Pilih gambar") }
                 image?.let { uri ->
                     Button({
+                        val (name, flags) = targets[target]
                         busy = true
                         scope.launch {
                             val ok = io {
                                 runCatching {
                                     ctx.contentResolver.openInputStream(uri)!!.use {
-                                        WallpaperManager.getInstance(ctx).setStream(it, null, true, WallpaperManager.FLAG_LOCK)
+                                        WallpaperManager.getInstance(ctx).setStream(it, null, true, flags)
                                     }
                                 }.isSuccess
                             }
                             busy = false
-                            Toast.makeText(ctx, if (ok) "Wallpaper lockscreen dipasang" else "Gagal memasang", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, if (ok) "Wallpaper dipasang: $name" else "Gagal memasang", Toast.LENGTH_SHORT).show()
                         }
-                    }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (busy) "Memasang…" else "Pasang di lockscreen") }
+                    }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (busy) "Memasang…" else "Pasang wallpaper") }
                 }
             }
         }

@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 
 class NotifListener : NotificationListenerService()
 
-data class App(val pkg: String, val label: String, val icon: ImageBitmap)
+data class App(val pkg: String, val label: String, val icon: ImageBitmap, val installed: Long, val category: String)
 
 fun loadApps(c: Context): List<App> {
     val pm = c.packageManager
@@ -22,8 +22,42 @@ fun loadApps(c: Context): List<App> {
     return pm.queryIntentActivities(i, 0)
         .filter { it.activityInfo.packageName != c.packageName }
         .distinctBy { it.activityInfo.packageName }
-        .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm).styledIcon(c).asImageBitmap()) }
+        .map {
+            val pkg = it.activityInfo.packageName
+            val installed = runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
+            App(pkg, it.loadLabel(pm).toString(), it.loadIcon(pm).styledIcon(c).asImageBitmap(), installed,
+                categoryOf(it.activityInfo.applicationInfo))
+        }
         .sortedBy { it.label.lowercase() }
+}
+
+/** Urutan tampil pada drawer mode kategori. */
+val AppCategories = listOf("Komunikasi & sosial", "Hiburan", "Game", "Foto", "Produktivitas", "Belanja & keuangan",
+    "Perjalanan", "Berita", "Alat", "Lainnya")
+
+private val categoryWords = listOf(
+    "Komunikasi & sosial" to "whatsapp|telegram|messag|mms|dialer|contacts|facebook|instagram|twitter|discord|line\\.android|gmail|mail|zoom|meet|chat|snapchat|linkedin|reddit",
+    "Hiburan" to "youtube|netflix|spotify|music|video|player|tiktok|musically|vidio|disney|twitch|radio",
+    "Game" to "game|mobile\\.legends|freefire|tencent\\.ig|roblox|mojang|supercell",
+    "Foto" to "camera|gallery|photo|canva|lightroom|snapseed",
+    "Belanja & keuangan" to "shopee|tokopedia|lazada|bukalapak|blibli|bank|bca|bri\\.|bni|mandiri|dana|ovo|gopay|wallet|paypal|pay\\b",
+    "Perjalanan" to "maps|gojek|grab|traveloka|tiket|waze|uber",
+    "Berita" to "news|kompas|detik",
+    "Produktivitas" to "docs|sheets|slides|office|drive|calendar|keep|note|notion|pdf|classroom|translate",
+    "Alat" to "settings|calculator|clock|file|manager|chrome|browser|firefox|vending|tool|weather|recorder|security",
+).map { (name, words) -> name to Regex(words) }
+
+/** Kategori dari sistem kalau ada, selain itu ditebak dari nama paket. */
+private fun categoryOf(info: ApplicationInfo): String = when (info.category) {
+    ApplicationInfo.CATEGORY_GAME -> "Game"
+    ApplicationInfo.CATEGORY_AUDIO, ApplicationInfo.CATEGORY_VIDEO -> "Hiburan"
+    ApplicationInfo.CATEGORY_IMAGE -> "Foto"
+    ApplicationInfo.CATEGORY_SOCIAL -> "Komunikasi & sosial"
+    ApplicationInfo.CATEGORY_NEWS -> "Berita"
+    ApplicationInfo.CATEGORY_MAPS -> "Perjalanan"
+    ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Produktivitas"
+    else -> categoryWords.firstOrNull { it.second.containsMatchIn(info.packageName.lowercase()) }?.first
+        ?: if (info.flags and ApplicationInfo.FLAG_SYSTEM != 0) "Alat" else "Lainnya"
 }
 
 /** Android tidak memberi akses ke daftar Recent, jadi dipakai riwayat penggunaan 12 jam terakhir. */

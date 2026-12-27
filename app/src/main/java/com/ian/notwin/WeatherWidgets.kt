@@ -21,8 +21,8 @@ import kotlin.math.*
 /** Delapan widget cuaca. Urutannya dipakai halaman detail dan pemilih widget. */
 val WeatherTileNames = listOf("Curah hujan", "Angin", "Matahari", "Indeks UV", "Kualitas udara", "Jarak pandang", "Kelembapan", "Tekanan")
 
-private val TileBg get() = if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
-private val TileFill get() = lerp(TileBg, Theme.accent, if (Theme.dark) .3f else .2f)
+val TileBg get() = if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
+val TileFill get() = lerp(TileBg, Theme.accent, if (Theme.dark) .3f else .2f)
 
 private val Squircle = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
 

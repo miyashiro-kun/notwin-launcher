@@ -24,11 +24,12 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.*
 
-val ClockStyles = listOf("Klasik", "Krem", "Neon", "Merah", "Mint", "Biru")
+private val BasicClockStyles = listOf("Klasik", "Krem", "Neon", "Merah", "Mint", "Biru")
+val ClockStyles = BasicClockStyles + MaterialClockStyles
 
 object ClockStyle {
     var selected by mutableIntStateOf(0)
-    fun load(p: SharedPreferences) { selected = p.getInt("clockStyle", 0) }
+    fun load(p: SharedPreferences) { selected = p.getInt("clockStyle", 0).coerceIn(ClockStyles.indices) }
 }
 
 /** Titik pada jarak r dari c; turn 0..1 searah jarum jam mulai dari angka 12. */
@@ -135,6 +136,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                     box(30f, 141f, 164f, 26f, cream, 5f)
                     label(fmt("EEEE • d MMMM").uppercase(), 112f, 159f, 12f, green, condensed = true)
                 }
+                in BasicClockStyles.size..ClockStyles.lastIndex -> materialClock(style - BasicClockStyles.size, now)
                 else -> {
                     val orange = Color(0xFFF58220)
                     all(Color(0xFF4256B0))

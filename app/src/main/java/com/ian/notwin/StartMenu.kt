@@ -72,16 +72,20 @@ fun StartMenu(
     val pins = remember(version, apps) {
         prefs.getString("pins", "")!!.split(",").mapNotNull { p -> apps.find { it.pkg == p } }
     }
+    var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
+    var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
+    val found = remember(apps, query, sort) {
+        apps.filter { it.label.contains(query, true) }.let { list -> if (sort == 1) list.sortedByDescending { it.installed } else list }
+    }
     val grid = rememberLazyGridState()
-    LaunchedEffect(inSearch, query) { grid.scrollToItem(0) }
+    LaunchedEffect(inSearch, query, sort, mode) { grid.scrollToItem(0) }
     // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
     val wx = rememberWx(prefs, version)
     val sheet = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val colors = MaterialTheme.colorScheme
     Column(
-        // sisi bawah tanpa padding: jarak ke taskbar sudah dari padding taskbar
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-            .background(sheet).tap {}.padding(start = Gap, end = Gap, top = Gap),
+            .background(sheet).tap {}.padding(Gap),
     ) {
         // search bar Material 3, tombol pengaturan ada di ujung kanan
         TextField(
@@ -106,7 +110,7 @@ fun StartMenu(
             ),
         )
         LazyVerticalGrid(
-            GridCells.Fixed(4), Modifier.weight(1f).padding(top = Gap).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            GridCells.Fixed(4), Modifier.weight(1f).padding(top = Gap).clip(Soft),
             state = grid,
         ) {
             item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
@@ -125,17 +129,27 @@ fun StartMenu(
                 }
             }
             item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)) {
-                    Text(if (query.isEmpty()) "Semua aplikasi" else "Hasil pencarian", Modifier.padding(start = 18.dp, top = 16.dp, bottom = 10.dp),
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)
+                        .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(if (query.isEmpty()) "Semua aplikasi" else "Hasil pencarian", Modifier.weight(1f),
                         color = Purple, style = MaterialTheme.typography.titleSmall)
+                    DrawerChoice("Urutkan", Ic.Sort, sort, listOf("Nama (A-Z)" to Ic.Sort, "Baru dipasang" to Ic.Clock)) {
+                        sort = it; prefs.edit().putInt("drawerSort", it).apply()
+                    }
+                    val modes = listOf("Grid" to Ic.Grid, "Daftar" to Ic.ListView, "Kategori" to Ic.Category)
+                    DrawerChoice("Tampilan drawer", modes[mode.coerceIn(0, 2)].second, mode, modes) {
+                        mode = it; prefs.edit().putInt("drawerMode", it).apply()
+                    }
                 }
             }
-            val found = apps.filter { it.label.contains(query, true) }
-            // sel dalam satu baris menyambung jadi satu kartu di bawah judul
-            items(found, key = { it.pkg }) { app ->
+            val cell: @Composable (App) -> Unit = { app ->
                 var menu by remember { mutableStateOf(false) }
-                Box(Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
-                    AppItem(app, { menu = true }) { launch(app.pkg) }
+                val open = { launch(app.pkg) }
+                Box(if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
+                    if (mode == 1) AppRow(app, { menu = true }, open) else AppItem(app, { menu = true }, open)
                     AppMenu(app, menu, app in pins, {
                         val ids = pins.map { it.pkg }
                         if (app.pkg !in ids && ids.size >= 4)
@@ -148,17 +162,65 @@ fun StartMenu(
                     }) { menu = false }
                 }
             }
-            // baris terakhir yang tidak penuh diisi supaya kartunya tetap utuh
-            val rest = (4 - found.size % 4) % 4
-            if (rest > 0) item(key = "fill", span = { GridItemSpan(rest) }) {
-                Spacer(Modifier.height(AppCell).background(Tile))
-            }
-            item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(bottom = Gap)) {
-                    Box(Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+            // sel menyambung jadi satu kartu di bawah judul; baris yang tidak penuh diisi supaya tetap utuh
+            fun section(list: List<App>, id: String) {
+                items(list, key = { it.pkg }, span = { GridItemSpan(if (mode == 1) maxLineSpan else 1) }) { cell(it) }
+                val rest = if (mode == 1) 0 else (4 - list.size % 4) % 4
+                if (rest > 0) item(key = "fill $id", span = { GridItemSpan(rest) }) {
+                    Spacer(Modifier.height(AppCell).background(Tile))
                 }
             }
+            if (mode == 2) {
+                val groups = found.groupBy { it.category }
+                AppCategories.forEach { name ->
+                    val list = groups[name] ?: return@forEach
+                    item(key = "cat $name", span = { GridItemSpan(maxLineSpan) }) {
+                        Text("$name · ${list.size}", Modifier.fillMaxWidth().background(Tile)
+                            .padding(start = 18.dp, top = 12.dp, bottom = 4.dp),
+                            color = Dark, style = MaterialTheme.typography.labelLarge)
+                    }
+                    section(list, name)
+                }
+            } else section(found, "all")
+            item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+            }
         }
+    }
+}
+
+/** Tombol ikon dengan menu pilihan, untuk sortir dan mode drawer. */
+@Composable
+private fun DrawerChoice(label: String, icon: ImageVector, selected: Int, options: List<Pair<String, ImageVector>>, pick: (Int) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier.padding(start = 6.dp).size(36.dp).clip(Round).background(MaterialTheme.colorScheme.primaryContainer)
+                .clickable { show = true },
+            Alignment.Center,
+        ) { Icon(icon, label, Modifier.size(20.dp), MaterialTheme.colorScheme.onPrimaryContainer) }
+        DropdownMenu(show, { show = false }, shape = RoundedCornerShape(20.dp)) {
+            options.forEachIndexed { i, (name, image) ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    leadingIcon = { Icon(image, null, Modifier.size(20.dp), Purple) },
+                    trailingIcon = if (i == selected) { { Icon(Ic.Done, "Dipilih", Modifier.size(18.dp), Purple) } } else null,
+                    onClick = { show = false; pick(i) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun AppRow(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 18.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(app.icon, null, Modifier.size(40.dp).appIcon())
+        Text(app.label, Modifier.padding(start = 16.dp), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Dark)
     }
 }
 

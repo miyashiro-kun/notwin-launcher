@@ -34,9 +34,9 @@ object IconStyle {
 /** Ikon sudah dipotong sesuai bentuk; kalau adaptive mati, tetap bulat seperti semula. */
 fun Modifier.appIcon() = if (IconStyle.enabled) this else clip(Round)
 
-private fun mask(size: Float): Path? {
+private fun mask(size: Float, shape: Int = IconStyle.shape): Path? {
     val all = RectF(0f, 0f, size, size)
-    return when (IconStyle.shape) {
+    return when (shape) {
         1 -> Path().apply { addOval(all, Path.Direction.CW) }
         2 -> Path().apply {
             val m = size / 2
@@ -56,6 +56,11 @@ private fun mask(size: Float): Path? {
         else -> null
     }
 }
+
+/** Garis bentuk ikon untuk pratinjau; "Sistem" memakai mask bawaan perangkat. */
+fun iconShapePath(size: Int, shape: Int): Path = mask(size.toFloat(), shape)
+    ?: AdaptiveIconDrawable(ColorDrawable(Color.WHITE), ColorDrawable(Color.WHITE))
+        .apply { setBounds(0, 0, size, size) }.iconMask
 
 fun Drawable.styledIcon(c: Context, size: Int = 144): Bitmap {
     if (!IconStyle.enabled) return toBitmap(size, size)
