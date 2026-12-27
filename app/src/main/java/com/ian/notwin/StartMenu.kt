@@ -38,10 +38,6 @@ import kotlinx.coroutines.*
 import java.util.Calendar
 import kotlin.math.*
 
-val Purple = Color(0xFF6A4C9C)
-val Dark = Color(0xFF615670)
-val Menu = Color(0xF2D8C8EE)
-val Card = Color(0xB3F1EAFB)
 val Round = RoundedCornerShape(50)
 val Soft = RoundedCornerShape(24.dp)
 
@@ -50,7 +46,7 @@ fun Modifier.tap(onTap: () -> Unit) = pointerInput(Unit) { detectTapGestures { o
 
 @Composable
 fun Pill(text: String, modifier: Modifier, dark: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.clip(Round).background(if (dark) Dark else Card).clickable(onClick = onClick), Alignment.Center) {
+    Box(modifier.clip(Round).background(if (dark) Strong else Card).clickable(onClick = onClick), Alignment.Center) {
         Text(text, color = if (dark) Color.White else Dark, maxLines = 1)
     }
 }
@@ -102,7 +98,7 @@ fun StartMenu(
                         cn?.let { runCatching { ctx.packageManager.getActivityIcon(it).toBitmap(96, 96).asImageBitmap() }.getOrNull() }
                     }
                     Row(
-                        Modifier.fillMaxWidth().weight(1f).clip(Round).background(Dark)
+                        Modifier.fillMaxWidth().weight(1f).clip(Round).background(Strong)
                             .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -147,11 +143,11 @@ fun StartMenu(
                 query, onQuery,
                 Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
                 placeholder = { Text("🔍  Cari aplikasi") }, singleLine = true,
-                trailingIcon = if (inSearch) { { TextButton({ closeSearch() }) { Text("✕", color = Color.White, fontSize = 18.sp) } } } else null,
+                trailingIcon = if (inSearch) { { TextButton({ closeSearch() }) { Text("✕", color = OnAccent, fontSize = 18.sp) } } } else null,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Purple, unfocusedContainerColor = Purple,
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White, cursorColor = Color.White,
-                    focusedPlaceholderColor = Color.White, unfocusedPlaceholderColor = Color.White,
+                    focusedTextColor = OnAccent, unfocusedTextColor = OnAccent, cursorColor = OnAccent,
+                    focusedPlaceholderColor = OnAccent, unfocusedPlaceholderColor = OnAccent,
                 ),
             )
         }
@@ -164,7 +160,7 @@ fun Weather(prefs: SharedPreferences, version: Int) {
         io { fetchWeather(prefs.getString("lat", "-7.09")!!, prefs.getString("lon", "110.92")!!) }?.let { value = it }
     }
     Column(
-        Modifier.size(130.dp).clip(RoundedCornerShape(50, 50, 25, 50)).background(Dark),
+        Modifier.size(130.dp).clip(RoundedCornerShape(50, 50, 25, 50)).background(Strong),
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Text(data.first, color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
@@ -178,8 +174,8 @@ fun AnalogClock() {
     LaunchedEffect(Unit) { while (true) { now = Calendar.getInstance(); delay(1000) } }
     Canvas(Modifier.size(130.dp)) {
         val r = size.minDimension / 2
-        drawCircle(Color.White, r)
-        drawCircle(Color(0xFFE4D8F5), r * .9f)
+        drawCircle(Card, r)
+        drawCircle(Menu, r * .9f)
         fun hand(turn: Float, len: Float, w: Float, color: Color) {
             val a = turn * 2 * PI.toFloat() - PI.toFloat() / 2
             drawLine(color, center, center + Offset(cos(a), sin(a)) * (r * len), w.dp.toPx(), StrokeCap.Round)
@@ -238,7 +234,7 @@ fun MusicPlayer() {
                 @Composable
                 fun Control(icon: Int, code: Int) = Box(
                     Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable { key(code) }, Alignment.Center,
-                ) { Icon(painterResource(icon), null, Modifier.size(20.dp), Color.White) }
+                ) { Icon(painterResource(icon), null, Modifier.size(20.dp), OnAccent) }
                 Control(R.drawable.ic_prev, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
                 Control(if (playing) R.drawable.ic_pause else R.drawable.ic_play, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
                 Control(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT)

@@ -44,7 +44,18 @@ class MainActivity : ComponentActivity() {
                 }.setNegativeButton("Tutup", null).show()
         }
         enableEdgeToEdge()
-        setContent { MaterialTheme(colorScheme = lightColorScheme(primary = Purple)) { Home() } }
+        Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        setContent {
+            LaunchedEffect(Unit) {
+                while (true) {
+                    Theme.hour = java.util.Calendar.getInstance()[java.util.Calendar.HOUR_OF_DAY]
+                    kotlinx.coroutines.delay(30_000)
+                }
+            }
+            val colors = if (Theme.dark) darkColorScheme(primary = Purple, onPrimary = OnAccent)
+                else lightColorScheme(primary = Purple, onPrimary = OnAccent)
+            MaterialTheme(colorScheme = colors) { Home() }
+        }
     }
     override fun onResume() { super.onResume(); refresh++ }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false }
@@ -62,6 +73,7 @@ class MainActivity : ComponentActivity() {
         var focusSearch by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
         var picker by remember { mutableStateOf(false) }
+        var personalize by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh) { value = io { loadApps(this@MainActivity) } }
         val recent by produceState(emptyList<String>(), refresh) { value = io { recentPackages(this@MainActivity) } }
@@ -82,7 +94,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Row(
-                Modifier.fillMaxWidth().background(Card).padding(8.dp),
+                Modifier.fillMaxWidth().background(Menu).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Pill("◯", Modifier.size(48.dp)) { open = !open }
@@ -110,7 +122,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (settings) SettingsScreen(prefs, { version++ }, { settings = false; picker = true }) { settings = false }
+        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }) { settings = false }
+        if (personalize) PersonalizeScreen(prefs) { personalize = false }
         if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
     }
 }

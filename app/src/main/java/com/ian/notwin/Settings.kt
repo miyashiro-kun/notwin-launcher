@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPicker: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, close: () -> Unit) {
     val ctx = LocalContext.current
     var lat by remember { mutableStateOf(prefs.getString("lat", "-7.09")!!) }
     var lon by remember { mutableStateOf(prefs.getString("lon", "110.92")!!) }
@@ -77,6 +77,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPicker: ()
                     toast(if (ok) "ADB siap" else "ADB belum tersambung")
                 }
             }
+            Item("Personalisasi", "Tema, warna aksen, wallpaper lockscreen", openPersonalize)
             Item("Shortcut activity", "Tombol di atas Pengaturan", openPicker)
             OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") })
             OutlinedTextField(lon, { lon = it; save("lon", it) }, Modifier.fillMaxWidth(), label = { Text("Longitude cuaca") })
