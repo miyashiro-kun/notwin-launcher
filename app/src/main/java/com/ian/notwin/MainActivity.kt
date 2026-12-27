@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Row(
-                Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
+                Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp))
                     .background(Tile).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {

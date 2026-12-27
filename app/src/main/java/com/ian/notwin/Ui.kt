@@ -15,6 +15,8 @@ val PageBg get() = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) e
 val Tile get() = if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
 val Picked get() = lerp(Tile, Theme.accent, .18f)
 val Big = RoundedCornerShape(24.dp)
+/** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
+val Gap = 10.dp
 
 @Composable
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =

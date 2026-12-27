@@ -29,11 +29,12 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.*
 
-val WeatherStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi", "Material 3")
+private val CardStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi")
+val WeatherStyles = CardStyles + WeatherTileNames
 
 object WeatherStyle {
     var selected by mutableIntStateOf(0)
-    fun load(p: SharedPreferences) { selected = p.getInt("weatherStyle", 0) }
+    fun load(p: SharedPreferences) { selected = p.getInt("weatherStyle", 0).coerceIn(WeatherStyles.indices) }
 }
 
 /** null / "--" berarti data belum ada. */
@@ -130,7 +131,7 @@ private fun Chip(text: String, ink: Color, modifier: Modifier = Modifier) =
 
 @Composable
 fun WeatherCard(style: Int, w: Wx, modifier: Modifier) {
-    if (style == 6) return MaterialWeather(w, modifier)
+    if (style >= CardStyles.size) return WeatherTile(style - CardStyles.size, w, modifier)
     val date = SimpleDateFormat("EEE d", Locale("id")).format(Date())
     val bg = listOf(
         listOf(0xFFFFE9D2, 0xFFFFC9A0), listOf(0xFF251B45, 0xFF0E2A3F), listOf(0xFFFBF3E1, 0xFFF3E4C6),

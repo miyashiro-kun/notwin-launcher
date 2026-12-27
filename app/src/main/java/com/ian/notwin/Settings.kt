@@ -125,9 +125,9 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                     Row(Modifier.padding(bottom = 8.dp).height(IntrinsicSize.Max), Arrangement.spacedBy(8.dp)) {
                         pair.forEach { EntryTile(it, Modifier.weight(1f).fillMaxHeight()) }
                     }
-                } else Card(shape = Big) {
+                } else Card(shape = Big, colors = CardDefaults.cardColors(containerColor = Tile)) {
                     rows.forEachIndexed { i, e ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = PageBg, thickness = 2.dp)
+                        if (i > 0) HorizontalDivider(color = PageBg, thickness = 2.dp)
                         ListItem(
                             headlineContent = { Text(e.title) },
                             supportingContent = { Text(e.note) },

@@ -34,4 +34,13 @@ object Ic {
     val Pin = line("M8 3H16M9 3L8 11L5 15H19L16 11L15 3M12 15V21")
     val Trash = line("M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17")
     val Stop = line("${RING}M9 9H15V15H9Z")
+    val Settings = line("M4 7H14M18 7H20M16 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M4 17H6M10 17H20M8 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4")
+    val Rain = line("M5 6L8 11M11 6L16 14M17 6L20 11M5 14L8 19")
+    val Wind = line("M3 8H13a3 3 0 1 0-3-3M3 12H18a3 3 0 1 1-3 3M3 16H10")
+    val Sun = line("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19")
+    val Sunset = line("M3 20H21M5 16H19M8 16a4 4 0 0 1 8 0M12 5v3M5 9l2 2M19 9l-2 2")
+    val Air = line("M3 7q3-3 6 0t6 0t6 0M3 12q3-3 6 0t6 0t6 0M3 17q3-3 6 0t6 0t6 0")
+    val Eye = line("M2 12q4-7 10-7t10 7q-4 7-10 7T2 12M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6")
+    val Humidity = line("M12 3C8 8 6 11 6 14a6 6 0 0 0 12 0c0-3-2-6-6-11")
+    val Pressure = line("M4 12H20M12 3V8M9 5.5L12 8.5L15 5.5M12 21V16M9 18.5L12 15.5L15 18.5")
 }

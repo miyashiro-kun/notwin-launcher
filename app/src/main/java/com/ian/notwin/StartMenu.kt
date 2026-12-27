@@ -46,16 +46,6 @@ suspend fun <T> io(block: () -> T) = withContext(Dispatchers.IO) { block() }
 fun Modifier.tap(onTap: () -> Unit) = pointerInput(Unit) { detectTapGestures { onTap() } }
 
 @Composable
-fun Pill(text: String, modifier: Modifier, dark: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
-    Box(modifier.clip(Round).background(if (dark) Strong else Card).clickable(onClick = onClick), Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (icon != null) Icon(icon, null, Modifier.size(20.dp), if (dark) Color.White else Purple)
-            Text(text, color = if (dark) Color.White else Dark, maxLines = 1)
-        }
-    }
-}
-
-@Composable
 @OptIn(ExperimentalFoundationApi::class)
 fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -63,6 +53,8 @@ fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
         Text(app.label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Dark)
     }
 }
+
+private val AppCell = 84.dp
 
 @Composable
 fun StartMenu(
@@ -80,96 +72,149 @@ fun StartMenu(
     val pins = remember(version, apps) {
         prefs.getString("pins", "")!!.split(",").mapNotNull { p -> apps.find { it.pkg == p } }
     }
+    val grid = rememberLazyGridState()
+    LaunchedEffect(inSearch, query) { grid.scrollToItem(0) }
+    // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
+    val wx = rememberWx(prefs, version)
+    val sheet = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxSize().padding(10.dp).clip(RoundedCornerShape(32.dp)).background(Menu).tap {}.padding(12.dp),
+        // sisi bawah tanpa padding: jarak ke taskbar sudah dari padding taskbar
+        Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
+            .background(sheet).tap {}.padding(start = Gap, end = Gap, top = Gap),
     ) {
-        AnimatedVisibility(
-            !inSearch,
-            enter = expandVertically(tween(350)) + fadeIn(tween(300)),
-            exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
+        // search bar Material 3, tombol pengaturan ada di ujung kanan
+        TextField(
+            query, onQuery,
+            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
+            placeholder = { Text("Cari aplikasi") },
+            leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), colors.onSurfaceVariant) },
+            trailingIcon = {
+                Box(
+                    Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
+                        .clickable { if (inSearch) closeSearch() else openSettings() },
+                    Alignment.Center,
+                ) {
+                    Icon(if (inSearch) Ic.Close else Ic.Settings, if (inSearch) "Tutup pencarian" else "Pengaturan",
+                        Modifier.size(20.dp), colors.onPrimaryContainer)
+                }
+            },
+            singleLine = true, shape = Round,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Tile, unfocusedContainerColor = Tile,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            ),
+        )
+        LazyVerticalGrid(
+            GridCells.Fixed(4), Modifier.weight(1f).padding(top = Gap).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
+            state = grid,
         ) {
-        Column(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
-            val style = WeatherStyle.selected
-            val wx = rememberWx(prefs, version)
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                Square(if (style == 0) 130f else 170f, Modifier.weight(1f)) {
-                    if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
-                    Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
-                }
-                Square(130f, Modifier.weight(1f)) {
-                    if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
+            item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
+                // nama lengkap supaya tidak tertukar dengan ColumnScope.AnimatedVisibility
+                androidx.compose.animation.AnimatedVisibility(
+                    !inSearch,
+                    enter = expandVertically(tween(350)) + fadeIn(tween(300)),
+                    exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
+                ) {
+                    Column(Modifier.padding(bottom = Gap), Arrangement.spacedBy(Gap)) {
+                        Widgets(wx, openDetail)
+                        MusicPlayer()
+                        Favorites(pins, launch)
+                        ShortcutButton(prefs, version, openPicker)
+                    }
                 }
             }
-            MusicPlayer()
-            Row(Modifier.fillMaxWidth().height(116.dp), Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
-                    val cn = remember(version) { ComponentName.unflattenFromString(prefs.getString("activity", "")!!) }
-                    val name = remember(version) { prefs.getString("shortcutName", null) ?: "Buat shortcut" }
-                    val icon = remember(cn, IconStyle.key) {
-                        cn?.let { runCatching { ctx.packageManager.getActivityIcon(it).styledIcon(ctx).asImageBitmap() }.getOrNull() }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().weight(1f).clip(Round).background(Strong)
-                            .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (icon != null) Image(icon, null, Modifier.size(28.dp).appIcon()) else Text("🚀")
-                        Text(name, Modifier.padding(start = 8.dp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Pill("⚙  Pengaturan", Modifier.fillMaxWidth().weight(1f), onClick = openSettings)
+            item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)) {
+                    Text(if (query.isEmpty()) "Semua aplikasi" else "Hasil pencarian", Modifier.padding(start = 18.dp, top = 16.dp, bottom = 10.dp),
+                        color = Purple, style = MaterialTheme.typography.titleSmall)
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().clip(Soft).background(Card), Alignment.Center) {
-                    if (pins.isEmpty()) Text("Tahan app untuk pin", color = Dark, fontSize = 12.sp)
-                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pins.chunked(2).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                row.forEach { a -> Image(a.icon, a.label, Modifier.size(46.dp).appIcon().clickable { launch(a.pkg) }) }
-                            }
+            }
+            val found = apps.filter { it.label.contains(query, true) }
+            // sel dalam satu baris menyambung jadi satu kartu di bawah judul
+            items(found, key = { it.pkg }) { app ->
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
+                    AppItem(app, { menu = true }) { launch(app.pkg) }
+                    AppMenu(app, menu, app in pins, {
+                        val ids = pins.map { it.pkg }
+                        if (app.pkg !in ids && ids.size >= 4)
+                            Toast.makeText(ctx, "Maksimal 4 pin", Toast.LENGTH_SHORT).show()
+                        else {
+                            val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
+                            prefs.edit().putString("pins", next.joinToString(",")).apply()
+                            changed()
                         }
-                    }
+                    }) { menu = false }
+                }
+            }
+            // baris terakhir yang tidak penuh diisi supaya kartunya tetap utuh
+            val rest = (4 - found.size % 4) % 4
+            if (rest > 0) item(key = "fill", span = { GridItemSpan(rest) }) {
+                Spacer(Modifier.height(AppCell).background(Tile))
+            }
+            item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(bottom = Gap)) {
+                    Box(Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Widgets(wx: Wx, openDetail: () -> Unit) {
+    val style = WeatherStyle.selected
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
+        Square(if (style == 0) 130f else 170f, Modifier.weight(1f)) {
+            if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
         }
-        Column(Modifier.weight(1f).clip(Soft).background(Card)) {
-            TextField(
-                query, onQuery,
-                Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused },
-                placeholder = { Text("Cari aplikasi") },
-                leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), OnAccent) }, singleLine = true, shape = Round,
-                trailingIcon = if (inSearch) { {
-                    Box(
-                        Modifier.padding(end = 8.dp).size(36.dp).clip(Round).background(OnAccent.copy(alpha = .22f))
-                            .clickable { closeSearch() },
-                        Alignment.Center,
-                    ) { Icon(Ic.Close, "Tutup pencarian", Modifier.size(18.dp), OnAccent) }
-                } } else null,
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Purple, unfocusedContainerColor = Purple,
-                    focusedTextColor = OnAccent, unfocusedTextColor = OnAccent, cursorColor = OnAccent,
-                    focusedPlaceholderColor = OnAccent, unfocusedPlaceholderColor = OnAccent,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                ),
-            )
-            LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f).padding(8.dp)) {
-                items(apps.filter { it.label.contains(query, true) }, key = { it.pkg }) { app ->
-                    var menu by remember { mutableStateOf(false) }
-                    Box {
-                        AppItem(app, { menu = true }) { launch(app.pkg) }
-                        AppMenu(app, menu, app in pins, {
-                            val ids = pins.map { it.pkg }
-                            if (app.pkg !in ids && ids.size >= 4)
-                                Toast.makeText(ctx, "Maksimal 4 pin", Toast.LENGTH_SHORT).show()
-                            else {
-                                val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
-                                prefs.edit().putString("pins", next.joinToString(",")).apply()
-                                changed()
-                            }
-                        }) { menu = false }
-                    }
+        Square(130f, Modifier.weight(1f)) {
+            if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
+        }
+    }
+}
+
+/** Empat slot aplikasi yang dipin. */
+@Composable
+private fun Favorites(pins: List<App>, launch: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(88.dp).clip(Soft).background(Tile), Alignment.Center) {
+        if (pins.isEmpty()) Text("Tahan aplikasi untuk pin ke favorit", color = Dark, fontSize = 13.sp)
+        else Row(Modifier.fillMaxWidth()) {
+            pins.forEach { a ->
+                Column(
+                    Modifier.weight(1f).clip(Soft).clickable { launch(a.pkg) }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Image(a.icon, null, Modifier.size(46.dp).appIcon())
+                    Text(a.label, Modifier.padding(horizontal = 4.dp), fontSize = 11.sp, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, color = Dark)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ShortcutButton(prefs: SharedPreferences, version: Int, openPicker: () -> Unit) {
+    val ctx = LocalContext.current
+    val cn = remember(version) { ComponentName.unflattenFromString(prefs.getString("activity", "")!!) }
+    val name = remember(version) { prefs.getString("shortcutName", null) ?: "Buat shortcut" }
+    val icon = remember(cn, IconStyle.key) {
+        cn?.let { runCatching { ctx.packageManager.getActivityIcon(it).styledIcon(ctx).asImageBitmap() }.getOrNull() }
+    }
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().height(56.dp).clip(Round).background(colors.primary)
+            .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Image(icon, null, Modifier.size(28.dp).appIcon())
+        else Icon(Ic.Bolt, null, Modifier.size(22.dp), colors.onPrimary)
+        Text(name, Modifier.padding(start = 10.dp), color = colors.onPrimary, style = MaterialTheme.typography.labelLarge,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -224,7 +269,7 @@ fun MusicPlayer() {
         val moved = if (playing) ((SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else 0L
         (it.position + moved).coerceIn(0L, maxOf(duration, 0L))
     } ?: 0L
-    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Card).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         val art = mc?.art()
         Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1)))), Alignment.Center) {
             if (mc == null) Box(Modifier.matchParentSize().clickable {
