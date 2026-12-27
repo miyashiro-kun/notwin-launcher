@@ -29,3 +29,28 @@ fun TopBar(close: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) =
         Spacer(Modifier.weight(1f))
         actions()
     }
+
+/** Kerangka halaman yang sama untuk semua sub-menu pengaturan. */
+@Composable
+fun PageTitle(title: String, note: String) = Column(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+    Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun PickCard(name: String, on: Boolean, modifier: Modifier, pick: () -> Unit, preview: @Composable () -> Unit) {
+    val border by androidx.compose.animation.animateColorAsState(if (on) Theme.accent else Color.Transparent, label = "pilih")
+    Column(
+        modifier.clip(Big).background(if (on) Picked else Tile).border(2.dp, border, Big).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
+            preview()
+            Box(Modifier.matchParentSize().clickable(onClick = pick))
+        }
+        Row(Modifier.padding(top = 10.dp).height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (on) Icon(Ic.Done, "Dipilih", Modifier.padding(end = 6.dp).size(18.dp), Theme.accent)
+            Text(name, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}

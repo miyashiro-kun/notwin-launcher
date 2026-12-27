@@ -160,11 +160,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }, { weather = true }, { clock = true }, { location = true }) { settings = false }
-        if (location) WeatherLocationScreen(prefs, { version++ }) { location = false }
-        if (clock) ClockStyleScreen(prefs) { clock = false }
-        if (weather) WeatherStyleScreen(prefs) { weather = false }
-        if (personalize) PersonalizeScreen(prefs) { personalize = false }
-        if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
+        Page(settings) {
+            SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true },
+                { weather = true }, { clock = true }, { location = true }) { settings = false }
+        }
+        Page(weather) { WeatherStyleScreen(prefs) { weather = false } }
+        Page(clock) { ClockStyleScreen(prefs) { clock = false } }
+        Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
+        Page(personalize) { PersonalizeScreen(prefs) { personalize = false } }
+        Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
     }
+}
+
+@Composable
+private fun Page(visible: Boolean, content: @Composable () -> Unit) {
+    val ease = androidx.compose.animation.core.FastOutSlowInEasing
+    androidx.compose.animation.AnimatedVisibility(
+        visible,
+        enter = slideInHorizontally(tween(380, easing = ease)) { it / 3 } + fadeIn(tween(260)) + scaleIn(tween(380, easing = ease), .96f),
+        exit = slideOutHorizontally(tween(260, easing = ease)) { it / 3 } + fadeOut(tween(200)) + scaleOut(tween(260), .96f),
+    ) { content() }
 }

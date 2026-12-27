@@ -264,27 +264,19 @@ fun ClassicWeather(w: Wx) = Column(
 fun WeatherStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     val w = rememberWx(prefs, 0)
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(12.dp)) {
+    Surface(Modifier.fillMaxSize(), color = PageBg) {
+        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
-            Text("Gaya cuaca", style = MaterialTheme.typography.headlineMedium)
+            PageTitle("Widget cuaca", "Ketuk gaya yang ingin dipakai")
             WeatherStyles.indices.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { i ->
-                        fun pick() { WeatherStyle.selected = i; prefs.edit().putInt("weatherStyle", i).apply() }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.fillMaxWidth().aspectRatio(1f)
-                                    .border(3.dp, if (WeatherStyle.selected == i) Purple else Color.Transparent, RoundedCornerShape(26.dp))
-                                    .padding(5.dp),
-                                Alignment.Center,
-                            ) {
-                                Square(if (i == 0) 130f else 170f, Modifier.fillMaxSize()) {
-                                    if (i == 0) ClassicWeather(w) else WeatherCard(i, w, Modifier.fillMaxSize())
-                                }
-                                Box(Modifier.matchParentSize().clickable { pick() })
+                        PickCard(WeatherStyles[i], WeatherStyle.selected == i, Modifier.weight(1f), {
+                            WeatherStyle.selected = i; prefs.edit().putInt("weatherStyle", i).apply()
+                        }) {
+                            Square(if (i == 0) 130f else 170f, Modifier.fillMaxSize()) {
+                                if (i == 0) ClassicWeather(w) else WeatherCard(i, w, Modifier.fillMaxSize())
                             }
-                            Text(WeatherStyles[i], Modifier.padding(top = 4.dp))
                         }
                     }
                 }

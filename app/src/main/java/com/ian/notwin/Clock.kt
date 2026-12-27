@@ -160,25 +160,19 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
 fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     val city = rememberWx(prefs, 0).city
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(12.dp)) {
+    Surface(Modifier.fillMaxSize(), color = PageBg) {
+        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
-            Text("Gaya jam", style = MaterialTheme.typography.headlineMedium)
+            PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")
             ClockStyles.indices.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { i ->
-                        fun pick() { ClockStyle.selected = i; prefs.edit().putInt("clockStyle", i).apply() }
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.fillMaxWidth().aspectRatio(1f)
-                                    .border(3.dp, if (ClockStyle.selected == i) Purple else Color.Transparent, RoundedCornerShape(27.dp))
-                                    .padding(6.dp),
-                                Alignment.Center,
-                            ) {
+                        PickCard(ClockStyles[i], ClockStyle.selected == i, Modifier.weight(1f), {
+                            ClockStyle.selected = i; prefs.edit().putInt("clockStyle", i).apply()
+                        }) {
+                            Square(130f, Modifier.fillMaxSize()) {
                                 if (i == 0) AnalogClock() else ClockCard(i, city, Modifier.fillMaxSize())
-                                Box(Modifier.matchParentSize().clickable { pick() })
                             }
-                            Text(ClockStyles[i], Modifier.padding(top = 4.dp))
                         }
                     }
                 }

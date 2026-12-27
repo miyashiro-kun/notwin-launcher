@@ -101,6 +101,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                 RoundAction(Ic.Reset, "Warna bawaan") { choose(0xFF6A4C9C.toInt()) }
                 RoundAction(Ic.Done, "Selesai", close)
             }
+            PageTitle("Tema & ikon", "Warna, bentuk ikon, dan wallpaper")
             Column(Modifier.clip(Big).background(Tile)) {
                 listOf("Terang" to "Latar cerah sepanjang hari", "Gelap" to "Nyaman untuk mata di malam hari",
                     "Adaptif" to "Terang 06.00–18.00, gelap di luar itu").forEachIndexed { i, (name, note) ->

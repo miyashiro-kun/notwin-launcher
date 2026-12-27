@@ -17,6 +17,8 @@ object Ic {
     val Reset = line("M20 11a8 8 0 1 0-2 6M20 5v6h-6")
     val Done = line("M5 12l5 5L19 7")
     val Grid = line("M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z")
+    val Next = line("M9 6l6 6l-6 6")
+    val Cloud = line("M7 18a4 4 0 0 1 0-8a5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17 18Z")
     val Search = line("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16.2 16.2L21 21")
     val Close = line("M7 7L17 17M17 7L7 17")
     val Home = line("M4 11L12 4L20 11M6 10V20H18V10")

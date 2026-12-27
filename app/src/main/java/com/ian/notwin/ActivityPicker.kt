@@ -49,12 +49,12 @@ fun ActivityPicker(apps: List<App>, prefs: SharedPreferences, changed: () -> Uni
     }
 
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = PageBg) {
             Column(Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(query, { query = it }, Modifier.weight(1f), label = { Text("Cari aplikasi") }, singleLine = true)
-                    TextButton(close) { Text("Tutup") }
-                }
+                TopBar(close)
+                PageTitle("Tombol shortcut", "Pilih aplikasi, lalu activity-nya")
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = Round,
+                    label = { Text("Cari aplikasi") }, leadingIcon = { Icon(Ic.Search, null) }, singleLine = true)
                 LazyColumn {
                     apps.filter { it.label.contains(query, true) }.forEach { app ->
                         item(key = app.pkg) {
