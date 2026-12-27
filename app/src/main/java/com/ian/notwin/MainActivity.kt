@@ -1,0 +1,81 @@
+package com.ian.notwin
+
+import android.content.*
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.dp
+
+class MainActivity : ComponentActivity() {
+    private var open by mutableStateOf(false)
+    private var refresh by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { MaterialTheme(colorScheme = lightColorScheme(primary = Purple)) { Home() } }
+    }
+    override fun onResume() { super.onResume(); refresh++ }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false }
+
+    private fun launch(pkg: String) {
+        packageManager.getLaunchIntentForPackage(pkg)?.let { open = false; startActivity(it) }
+    }
+
+    @Composable
+    private fun Home() {
+        val prefs = remember { getSharedPreferences("notwin", MODE_PRIVATE) }
+        var query by remember { mutableStateOf("") }
+        var settings by remember { mutableStateOf(false) }
+        var focusSearch by remember { mutableStateOf(false) }
+        var picker by remember { mutableStateOf(false) }
+        var version by remember { mutableIntStateOf(0) }
+        val apps by produceState(emptyList<App>(), refresh) { value = io { loadApps(this@MainActivity) } }
+        val recent by produceState(emptyList<String>(), refresh) { value = io { recentPackages(this@MainActivity) } }
+        val byPkg = apps.associateBy { it.pkg }
+
+        BackHandler { open = false }
+        LaunchedEffect(open) { if (!open) { query = ""; focusSearch = false } }
+
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth().tap { open = false }, Alignment.BottomCenter) {
+                val origin = TransformOrigin(0f, 1f)
+                androidx.compose.animation.AnimatedVisibility(
+                    open,
+                    enter = slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), 0.85f, origin) + fadeIn(tween(200)),
+                    exit = slideOutVertically(tween(220)) { it / 2 } + scaleOut(tween(220), 0.85f, origin) + fadeOut(tween(180)),
+                ) {
+                    StartMenu(apps, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }) { settings = true }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().background(Card).padding(8.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) {
+                Pill("◯", Modifier.size(48.dp)) { open = !open }
+                Pill("🔍 Cari", Modifier.width(120.dp).height(48.dp)) { open = true; focusSearch = true }
+                LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
+                        Image(app.icon, app.label, Modifier.size(44.dp).clip(Round).clickable { launch(app.pkg) })
+                    }
+                }
+            }
+        }
+        if (settings) SettingsDialog(apps, prefs, { version++ }, { settings = false; picker = true }) { settings = false }
+        if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
+    }
+}
