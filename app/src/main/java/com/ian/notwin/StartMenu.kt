@@ -90,9 +90,10 @@ fun StartMenu(
         Column(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             val style = WeatherStyle.selected
             val wx = rememberWx(prefs, version)
-            Row(Modifier.fillMaxWidth().height(if (style == 0) 130.dp else 178.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(if (style != 0) 178.dp else if (ClockStyle.selected != 0) 136.dp else 130.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                 if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp))
-                AnalogClock()
+                if (ClockStyle.selected == 0) AnalogClock()
+                else ClockCard(ClockStyle.selected, wx.city, Modifier.size(136.dp))
             }
             MusicPlayer()
             Row(Modifier.fillMaxWidth().height(116.dp), Arrangement.spacedBy(10.dp)) {
