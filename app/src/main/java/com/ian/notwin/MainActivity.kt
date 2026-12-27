@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
         IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        WeatherStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var picker by remember { mutableStateOf(false) }
         var personalize by remember { mutableStateOf(false) }
+        var weather by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
@@ -129,7 +131,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }) { settings = false }
+        if (settings) SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true }, { weather = true }) { settings = false }
+        if (weather) WeatherStyleScreen(prefs) { weather = false }
         if (personalize) PersonalizeScreen(prefs) { personalize = false }
         if (picker) ActivityPicker(apps, prefs, { version++ }) { picker = false }
     }

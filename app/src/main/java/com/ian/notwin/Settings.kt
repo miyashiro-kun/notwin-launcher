@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, close: () -> Unit) {
     val ctx = LocalContext.current
     var lat by remember { mutableStateOf(prefs.getString("lat", "-7.09")!!) }
     var lon by remember { mutableStateOf(prefs.getString("lon", "110.92")!!) }
@@ -86,6 +86,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                 }
             }
             Item("Personalisasi", "Tema, warna, ikon, wallpaper lockscreen", Ic.Drop, openPersonalize)
+            Item("Gaya cuaca", "Ganti tampilan widget cuaca di start menu", Ic.Place, openWeather)
             Item("Shortcut activity", "Tombol di atas Pengaturan", Ic.Bolt, openPicker)
             OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })
             OutlinedTextField(lon, { lon = it; save("lon", it) }, Modifier.fillMaxWidth(), label = { Text("Longitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })

@@ -11,8 +11,6 @@ import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import org.json.JSONObject
-import java.net.URL
 
 class NotifListener : NotificationListenerService()
 
@@ -55,12 +53,3 @@ fun MediaController.art() = (metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBU
     ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
     ?: metadata?.description?.iconBitmap)?.asImageBitmap()
 
-/** Cuaca dari Open-Meteo (tanpa API key). Panggil di Dispatchers.IO. */
-fun fetchWeather(lat: String, lon: String): Pair<String, String>? = runCatching {
-    val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code"
-    val cur = JSONObject(URL(url).readText()).getJSONObject("current")
-    val icon = when (cur.getInt("weather_code")) {
-        0 -> "☀️"; 1, 2 -> "⛅"; 3, 45, 48 -> "☁️"; in 95..99 -> "⛈️"; else -> "🌧️"
-    }
-    "${Math.round(cur.getDouble("temperature_2m"))}°" to icon
-}.getOrNull()

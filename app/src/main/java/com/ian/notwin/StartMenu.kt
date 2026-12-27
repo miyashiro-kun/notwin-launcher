@@ -88,8 +88,10 @@ fun StartMenu(
             exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
         ) {
         Column(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth().height(130.dp), Arrangement.SpaceEvenly) {
-                Weather(prefs, version)
+            val style = WeatherStyle.selected
+            val wx = rememberWx(prefs, version)
+            Row(Modifier.fillMaxWidth().height(if (style == 0) 130.dp else 178.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.weight(1f).fillMaxHeight().padding(end = 8.dp))
                 AnalogClock()
             }
             MusicPlayer()
@@ -161,20 +163,6 @@ fun StartMenu(
                 ),
             )
         }
-    }
-}
-
-@Composable
-fun Weather(prefs: SharedPreferences, version: Int) {
-    val data by produceState("--°" to "⛅", version) {
-        io { fetchWeather(prefs.getString("lat", "-7.09")!!, prefs.getString("lon", "110.92")!!) }?.let { value = it }
-    }
-    Column(
-        Modifier.size(130.dp).clip(RoundedCornerShape(50, 50, 25, 50)).background(Strong),
-        Arrangement.Center, Alignment.CenterHorizontally,
-    ) {
-        Text(data.first, color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-        Text(data.second, fontSize = 36.sp)
     }
 }
 
