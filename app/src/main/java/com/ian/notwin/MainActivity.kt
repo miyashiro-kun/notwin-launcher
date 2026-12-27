@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -75,7 +76,10 @@ class MainActivity : ComponentActivity() {
         var picker by remember { mutableStateOf(false) }
         var personalize by remember { mutableStateOf(false) }
         var version by remember { mutableIntStateOf(0) }
-        val apps by produceState(emptyList<App>(), refresh) { value = io { loadApps(this@MainActivity) } }
+        val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
+            kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
+            value = io { loadApps(this@MainActivity) }
+        }
         val recent by produceState(emptyList<String>(), refresh) { value = io { recentPackages(this@MainActivity) } }
         val byPkg = apps.associateBy { it.pkg }
 
@@ -98,15 +102,17 @@ class MainActivity : ComponentActivity() {
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 Pill("◯", Modifier.size(48.dp)) { open = !open }
-                Pill("🔍 Cari", Modifier.width(120.dp).height(48.dp)) { open = true; focusSearch++ }
+                Pill("Cari", Modifier.width(120.dp).height(48.dp), icon = Ic.Search) { open = true; focusSearch++ }
                 LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
                         var menu by remember { mutableStateOf(false) }
                         Box {
-                            Image(app.icon, app.label, Modifier.size(44.dp).clip(Round)
+                            Image(app.icon, app.label, Modifier.size(44.dp).appIcon()
                                 .combinedClickable(onClick = { launch(app.pkg) }, onLongClick = { menu = true }))
-                            DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem({ Text("Kill aplikasi") }, {
+                            NiceMenu(app, menu, { menu = false }) {
+                                Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                                    MenuAction("Info", Ic.Info) { menu = false; appInfo(this@MainActivity, app.pkg) }
+                                    MenuAction("Kill", Ic.Stop, tint = androidx.compose.ui.graphics.Color(0xFFD93025)) {
                                     menu = false
                                     scope.launch {
                                         if (io { forceStop(app.pkg) }) refresh++
@@ -115,7 +121,8 @@ class MainActivity : ComponentActivity() {
                                             appInfo(this@MainActivity, app.pkg)
                                         }
                                     }
-                                })
+                                    }
+                                }
                             }
                         }
                     }

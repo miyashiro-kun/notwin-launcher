@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.graphics.drawable.toBitmap
 
 fun startShortcut(ctx: Context, cn: ComponentName) {
     val intent = Intent().setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -71,7 +70,7 @@ fun ActivityPicker(apps: List<App>, prefs: SharedPreferences, changed: () -> Uni
                         if (expanded == app.pkg) items(activities) { info ->
                             var menu by remember { mutableStateOf(false) }
                             val label = remember(info) { info.loadLabel(pm).toString() }
-                            val icon = remember(info) { info.loadIcon(pm).toBitmap(96, 96).asImageBitmap() }
+                            val icon = remember(info, IconStyle.key) { info.loadIcon(pm).styledIcon(ctx).asImageBitmap() }
                             val cn = ComponentName(info.packageName, info.name)
                             fun allowed(action: () -> Unit) {
                                 menu = false

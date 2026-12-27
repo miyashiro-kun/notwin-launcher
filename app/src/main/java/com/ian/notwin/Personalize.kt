@@ -133,6 +133,33 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
                 }
             }
 
+            Section("Ikon aplikasi") {
+                @Composable
+                fun Toggle(title: String, note: String, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) =
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title)
+                            Text(note, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(on, set, enabled = enabled)
+                    }
+                Toggle("Adaptive icon", "Samakan bentuk semua ikon", IconStyle.enabled) {
+                    IconStyle.enabled = it; prefs.edit().putBoolean("adaptive", it).apply()
+                }
+                if (IconStyle.enabled) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                        ShapeNames.forEachIndexed { i, name ->
+                            FilterChip(IconStyle.shape == i, { IconStyle.shape = i; prefs.edit().putInt("iconShape", i).apply() }, { Text(name) })
+                        }
+                    }
+                    val supported = android.os.Build.VERSION.SDK_INT >= 33
+                    Toggle("Warna mengikuti aksen", if (supported) "Untuk aplikasi yang mendukung ikon bertema" else "Butuh Android 13 ke atas",
+                        IconStyle.tinted && supported, supported) {
+                        IconStyle.tinted = it; prefs.edit().putBoolean("iconTint", it).apply()
+                    }
+                }
+            }
+
             Section("Wallpaper lockscreen") {
                 preview?.let {
                     Image(it, null, Modifier.align(Alignment.CenterHorizontally).size(150.dp, 300.dp).clip(Soft),

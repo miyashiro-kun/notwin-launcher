@@ -6,7 +6,7 @@ import android.view.KeyEvent
 import android.widget.Toast
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
-import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -45,9 +45,12 @@ suspend fun <T> io(block: () -> T) = withContext(Dispatchers.IO) { block() }
 fun Modifier.tap(onTap: () -> Unit) = pointerInput(Unit) { detectTapGestures { onTap() } }
 
 @Composable
-fun Pill(text: String, modifier: Modifier, dark: Boolean = false, onClick: () -> Unit) {
+fun Pill(text: String, modifier: Modifier, dark: Boolean = false, icon: ImageVector? = null, onClick: () -> Unit) {
     Box(modifier.clip(Round).background(if (dark) Strong else Card).clickable(onClick = onClick), Alignment.Center) {
-        Text(text, color = if (dark) Color.White else Dark, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (icon != null) Icon(icon, null, Modifier.size(20.dp), if (dark) Color.White else Purple)
+            Text(text, color = if (dark) Color.White else Dark, maxLines = 1)
+        }
     }
 }
 
@@ -55,7 +58,7 @@ fun Pill(text: String, modifier: Modifier, dark: Boolean = false, onClick: () ->
 @OptIn(ExperimentalFoundationApi::class)
 fun AppItem(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(app.icon, null, Modifier.size(42.dp).clip(Round))
+        Image(app.icon, null, Modifier.size(42.dp).appIcon())
         Text(app.label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Dark)
     }
 }
@@ -94,15 +97,15 @@ fun StartMenu(
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
                     val cn = remember(version) { ComponentName.unflattenFromString(prefs.getString("activity", "")!!) }
                     val name = remember(version) { prefs.getString("shortcutName", null) ?: "Buat shortcut" }
-                    val icon = remember(cn) {
-                        cn?.let { runCatching { ctx.packageManager.getActivityIcon(it).toBitmap(96, 96).asImageBitmap() }.getOrNull() }
+                    val icon = remember(cn, IconStyle.key) {
+                        cn?.let { runCatching { ctx.packageManager.getActivityIcon(it).styledIcon(ctx).asImageBitmap() }.getOrNull() }
                     }
                     Row(
                         Modifier.fillMaxWidth().weight(1f).clip(Round).background(Strong)
                             .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (icon != null) Image(icon, null, Modifier.size(28.dp).clip(Round)) else Text("🚀")
+                        if (icon != null) Image(icon, null, Modifier.size(28.dp).appIcon()) else Text("🚀")
                         Text(name, Modifier.padding(start = 8.dp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Pill("⚙  Pengaturan", Modifier.fillMaxWidth().weight(1f), onClick = openSettings)
@@ -112,7 +115,7 @@ fun StartMenu(
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         pins.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                                row.forEach { a -> Image(a.icon, a.label, Modifier.size(46.dp).clip(Round).clickable { launch(a.pkg) }) }
+                                row.forEach { a -> Image(a.icon, a.label, Modifier.size(46.dp).appIcon().clickable { launch(a.pkg) }) }
                             }
                         }
                     }
@@ -142,8 +145,15 @@ fun StartMenu(
             TextField(
                 query, onQuery,
                 Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
-                placeholder = { Text("🔍  Cari aplikasi") }, singleLine = true,
-                trailingIcon = if (inSearch) { { TextButton({ closeSearch() }) { Text("✕", color = OnAccent, fontSize = 18.sp) } } } else null,
+                placeholder = { Text("Cari aplikasi") },
+                leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), OnAccent) }, singleLine = true,
+                trailingIcon = if (inSearch) { {
+                    Box(
+                        Modifier.padding(end = 8.dp).size(36.dp).clip(Round).background(OnAccent.copy(alpha = .22f))
+                            .clickable { closeSearch() },
+                        Alignment.Center,
+                    ) { Icon(Ic.Close, "Tutup pencarian", Modifier.size(18.dp), OnAccent) }
+                } } else null,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Purple, unfocusedContainerColor = Purple,
                     focusedTextColor = OnAccent, unfocusedTextColor = OnAccent, cursorColor = OnAccent,
@@ -248,6 +258,7 @@ fun MusicPlayer() {
 fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
     val seek by rememberUpdatedState(onSeek)
     var drag by remember { mutableStateOf<Float?>(null) }
+    val thumb by animateDpAsState(if (drag == null) 4.dp else 2.dp, label = "thumb")
     val amplitude by animateFloatAsState(if (playing && drag == null) 3f else 0f, label = "amplitude")
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(
         0f, 2 * PI.toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "phase",
@@ -269,13 +280,21 @@ fun WaveSeekBar(progress: Float, playing: Boolean, onSeek: (Float) -> Unit) {
         val y = size.height / 2
         val length = 24.dp.toPx()
         fun wave(x: Float) = y + amplitude.dp.toPx() * sin(x / length * 2 * PI.toFloat() - phase)
+        val gap = 6.dp.toPx() + thumb.toPx() / 2
+        val played = end - gap
         val path = Path().apply {
             moveTo(pad, wave(pad))
             var x = pad
-            while (x < end) { x = minOf(x + 3f, end); lineTo(x, wave(x)) }
+            while (x < played) { x = minOf(x + 3f, played); lineTo(x, wave(x)) }
         }
-        drawLine(Dark.copy(alpha = .25f), Offset(end, y), Offset(pad + width, y), 4.dp.toPx(), StrokeCap.Round)
-        drawPath(path, Purple, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(Purple, pad, Offset(end, y))
+        val rest = minOf(end + gap, pad + width)
+        drawLine(Purple.copy(alpha = .28f), Offset(rest, y), Offset(pad + width, y), 4.dp.toPx(), StrokeCap.Round)
+        drawCircle(Purple, 2.dp.toPx(), Offset(pad + width, y))
+        if (played > pad) drawPath(path, Purple, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+        drawRoundRect(
+            Purple, Offset(end - thumb.toPx() / 2, y - 10.dp.toPx()),
+            androidx.compose.ui.geometry.Size(thumb.toPx(), 20.dp.toPx()),
+            androidx.compose.ui.geometry.CornerRadius(thumb.toPx() / 2),
+        )
     }
 }

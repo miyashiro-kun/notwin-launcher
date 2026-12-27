@@ -10,6 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,10 +40,15 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
     }
 
     @Composable
-    fun Item(title: String, note: String, onClick: () -> Unit) =
-        Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(note, style = MaterialTheme.typography.bodySmall)
+    fun Item(title: String, note: String, icon: ImageVector, onClick: () -> Unit) =
+        Row(Modifier.fillMaxWidth().clip(Soft).clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(Round).background(Purple.copy(alpha = .16f)), Alignment.Center) {
+                Icon(icon, null, Modifier.size(22.dp), Purple)
+            }
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(note, style = MaterialTheme.typography.bodySmall)
+            }
         }
 
     BackHandler(onBack = close)
@@ -50,13 +58,13 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                 TextButton(close) { Text("‹ Kembali") }
                 Text("Pengaturan", style = MaterialTheme.typography.headlineSmall)
             }
-            Item("Launcher default", "Jadikan Notwin sebagai home") { system(Settings.ACTION_HOME_SETTINGS) }
-            Item("Akses penggunaan", "Diperlukan untuk taskbar") { system(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
-            if (hasListener) Item("Akses notifikasi", "Judul, penyanyi, dan cover lagu") {
+            Item("Launcher default", "Jadikan Notwin sebagai home", Ic.Home) { system(Settings.ACTION_HOME_SETTINGS) }
+            Item("Akses penggunaan", "Diperlukan untuk taskbar", Ic.Usage) { system(Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+            if (hasListener) Item("Akses notifikasi", "Judul, penyanyi, dan cover lagu", Ic.Bell) {
                 system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
             val mode = if (!Adb.paired) "belum diatur" else if (Adb.usbMode) "mode USB" else "mode wireless"
-            Item("ADB: Wireless debugging", "Pairing dengan kode 6 digit ($mode)") {
+            Item("ADB: Wireless debugging", "Pairing dengan kode 6 digit ($mode)", Ic.Wifi) {
                 if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")
                 else if (Build.VERSION.SDK_INT >= 33 &&
                     ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0
@@ -67,20 +75,20 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                         .onFailure { toast("Aktifkan Opsi developer dulu") }
                 }
             }
-            Item("ADB: USB (adb tcpip)", "Jalankan 'adb tcpip 5555' di PC, lalu ketuk ini") {
+            Item("ADB: USB (adb tcpip)", "Jalankan 'adb tcpip 5555' di PC, lalu ketuk ini", Ic.Usb) {
                 toast("Menghubungkan, izinkan dialog debugging")
                 scope.launch { toast(if (io { Adb.connectUsb() }) "ADB tersambung" else "Gagal. ${Adb.lastError}") }
             }
-            Item("Tes koneksi ADB", "Cek apakah kill aplikasi siap") {
+            Item("Tes koneksi ADB", "Cek apakah kill aplikasi siap", Ic.Check) {
                 scope.launch {
                     val ok = io { Adb.paired && runCatching { Adb.connect() }.getOrDefault(false) }
                     toast(if (ok) "ADB siap" else "ADB belum tersambung")
                 }
             }
-            Item("Personalisasi", "Tema, warna aksen, wallpaper lockscreen", openPersonalize)
-            Item("Shortcut activity", "Tombol di atas Pengaturan", openPicker)
-            OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") })
-            OutlinedTextField(lon, { lon = it; save("lon", it) }, Modifier.fillMaxWidth(), label = { Text("Longitude cuaca") })
+            Item("Personalisasi", "Tema, warna, ikon, wallpaper lockscreen", Ic.Drop, openPersonalize)
+            Item("Shortcut activity", "Tombol di atas Pengaturan", Ic.Bolt, openPicker)
+            OutlinedTextField(lat, { lat = it; save("lat", it) }, Modifier.fillMaxWidth(), label = { Text("Latitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })
+            OutlinedTextField(lon, { lon = it; save("lon", it) }, Modifier.fillMaxWidth(), label = { Text("Longitude cuaca") }, leadingIcon = { Icon(Ic.Place, null, tint = Purple) })
         }
     }
 }

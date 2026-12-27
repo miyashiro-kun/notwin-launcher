@@ -11,7 +11,6 @@ import android.media.session.PlaybackState
 import android.service.notification.NotificationListenerService
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import org.json.JSONObject
 import java.net.URL
 
@@ -25,7 +24,7 @@ fun loadApps(c: Context): List<App> {
     return pm.queryIntentActivities(i, 0)
         .filter { it.activityInfo.packageName != c.packageName }
         .distinctBy { it.activityInfo.packageName }
-        .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm).toBitmap(96, 96).asImageBitmap()) }
+        .map { App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm).styledIcon(c).asImageBitmap()) }
         .sortedBy { it.label.lowercase() }
 }
 
