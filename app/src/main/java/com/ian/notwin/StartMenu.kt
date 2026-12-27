@@ -95,119 +95,139 @@ fun StartMenu(
         5 -> { SidebarLayout(state, sheet, focusSearch); return }
     }
     LaunchedEffect(focusSearch) { if (focusSearch > 0 && layout != 0) showAll = true }
-    if (layout != 0 && !showAll && !inSearch) {
-        HomeLayout(layout, state, sheet) { showAll = true }
-        return
-    }
-    LaunchedEffect(focusSearch) { if (focusSearch > focused) { focused = focusSearch; focus.requestFocus() } }
-    var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
-    var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
-    val found = remember(apps, query, sort) {
-        apps.filter { it.label.contains(query, true) }.let { list -> if (sort == 1) list.sortedByDescending { it.installed } else list }
-    }
-    val grid = rememberLazyGridState()
-    LaunchedEffect(inSearch, query, sort, mode) { grid.scrollToItem(0) }
-    val colors = MaterialTheme.colorScheme
-    val closable = inSearch || showAll
-    Column(
-        Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-            .background(sheet).tap {}.padding(Gap),
-    ) {
-        // search bar Material 3, tombol pengaturan ada di ujung kanan
-        TextField(
-            query, onQuery,
-            Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
-            placeholder = { Text("Cari aplikasi") },
-            leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), colors.onSurfaceVariant) },
-            trailingIcon = {
-                Box(
-                    Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
-                        .clickable { if (closable) closeSearch() else openSettings() },
-                    Alignment.Center,
-                ) {
-                    Icon(if (closable) Ic.Close else Ic.Settings, if (closable) "Tutup" else "Pengaturan",
-                        Modifier.size(20.dp), colors.onPrimaryContainer)
-                }
-            },
-            singleLine = true, shape = Round,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Tile, unfocusedContainerColor = Tile,
-                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-            ),
-        )
-        LazyVerticalGrid(
-            GridCells.Fixed(4), Modifier.weight(1f).padding(top = Gap).clip(Soft),
-            state = grid,
+    // pindah antara layout ringkas dan drawer dianimasikan: tinggi melar, isi naik/turun
+    AnimatedContent(
+        layout != 0 && !showAll && !inSearch,
+        transitionSpec = {
+            val toDrawer = !targetState
+            (slideInVertically(spring(.7f, 300f)) { if (toDrawer) it / 3 else -it / 6 } +
+                scaleIn(spring(.65f, 300f), .85f, TransformOrigin(.5f, 1f)) + fadeIn(tween(220, 60)))
+                .togetherWith(
+                    slideOutVertically(tween(260)) { if (toDrawer) -it / 8 else it / 3 } +
+                        scaleOut(tween(260), .9f) + fadeOut(tween(150)),
+                )
+                .using(SizeTransform { _, _ -> spring(.82f, 320f) })
+        },
+        contentAlignment = Alignment.BottomCenter,
+        label = "drawer",
+    ) { home ->
+        if (home) {
+            HomeLayout(layout, state, sheet) { showAll = true }
+            return@AnimatedContent
+        }
+        val born = remember { SystemClock.uptimeMillis() }
+        LaunchedEffect(focusSearch) { if (focusSearch > focused) { focused = focusSearch; focus.requestFocus() } }
+        var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
+        var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
+        val found = remember(apps, query, sort) {
+            apps.filter { it.label.contains(query, true) }.let { list -> if (sort == 1) list.sortedByDescending { it.installed } else list }
+        }
+        val grid = rememberLazyGridState()
+        LaunchedEffect(inSearch, query, sort, mode) { grid.scrollToItem(0) }
+        val colors = MaterialTheme.colorScheme
+        val closable = inSearch || showAll
+        Column(
+            Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
+                .background(sheet).tap {}.padding(Gap),
         ) {
-            item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
-                // nama lengkap supaya tidak tertukar dengan ColumnScope.AnimatedVisibility
-                androidx.compose.animation.AnimatedVisibility(
-                    !inSearch && layout == 0,
-                    enter = expandVertically(tween(350)) + fadeIn(tween(300)),
-                    exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
-                ) {
-                    Column(Modifier.padding(bottom = Gap), Arrangement.spacedBy(Gap)) {
-                        Widgets(wx, openDetail)
-                        MusicPlayer()
-                        Favorites(pins, launch)
-                        ShortcutButton(prefs, version, openPicker)
+            // search bar Material 3, tombol pengaturan ada di ujung kanan
+            TextField(
+                query, onQuery,
+                Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
+                placeholder = { Text("Cari aplikasi") },
+                leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), colors.onSurfaceVariant) },
+                trailingIcon = {
+                    Box(
+                        Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
+                            .clickable { if (closable) closeSearch() else openSettings() },
+                        Alignment.Center,
+                    ) {
+                        Icon(if (closable) Ic.Close else Ic.Settings, if (closable) "Tutup" else "Pengaturan",
+                            Modifier.size(20.dp), colors.onPrimaryContainer)
+                    }
+                },
+                singleLine = true, shape = Round,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Tile, unfocusedContainerColor = Tile,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                ),
+            )
+            LazyVerticalGrid(
+                GridCells.Fixed(4), Modifier.weight(1f).padding(top = Gap).clip(Soft),
+                state = grid,
+            ) {
+                item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
+                    // nama lengkap supaya tidak tertukar dengan ColumnScope.AnimatedVisibility
+                    androidx.compose.animation.AnimatedVisibility(
+                        !inSearch && layout == 0,
+                        enter = expandVertically(tween(350)) + fadeIn(tween(300)),
+                        exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
+                    ) {
+                        Column(Modifier.padding(bottom = Gap), Arrangement.spacedBy(Gap)) {
+                            Widgets(wx, openDetail)
+                            MusicPlayer()
+                            Favorites(pins, launch)
+                            ShortcutButton(prefs, version, openPicker)
+                        }
                     }
                 }
-            }
-            item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)
-                        .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(if (query.isEmpty()) "Semua aplikasi" else "Hasil pencarian", Modifier.weight(1f),
-                        color = Purple, style = MaterialTheme.typography.titleSmall)
-                    DrawerChoice("Urutkan", Ic.Sort, sort, listOf("Nama (A-Z)" to Ic.Sort, "Baru dipasang" to Ic.Clock)) {
-                        sort = it; prefs.edit().putInt("drawerSort", it).apply()
+                item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)
+                            .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (query.isEmpty()) "Semua aplikasi" else "Hasil pencarian", Modifier.weight(1f),
+                            color = Purple, style = MaterialTheme.typography.titleSmall)
+                        DrawerChoice("Urutkan", Ic.Sort, sort, listOf("Nama (A-Z)" to Ic.Sort, "Baru dipasang" to Ic.Clock)) {
+                            sort = it; prefs.edit().putInt("drawerSort", it).apply()
+                        }
+                        val modes = listOf("Grid" to Ic.Grid, "Daftar" to Ic.ListView, "Kategori" to Ic.Category)
+                        DrawerChoice("Tampilan drawer", modes[mode.coerceIn(0, 2)].second, mode, modes) {
+                            mode = it; prefs.edit().putInt("drawerMode", it).apply()
+                        }
                     }
-                    val modes = listOf("Grid" to Ic.Grid, "Daftar" to Ic.ListView, "Kategori" to Ic.Category)
-                    DrawerChoice("Tampilan drawer", modes[mode.coerceIn(0, 2)].second, mode, modes) {
-                        mode = it; prefs.edit().putInt("drawerMode", it).apply()
+                }
+                val cell: @Composable (App) -> Unit = { app ->
+                    var menu by remember { mutableStateOf(false) }
+                    val open = { launch(app.pkg) }
+                    Box(if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
+                        Box(Modifier.popIn(found.indexOf(app), born)) {
+                        if (mode == 1) AppRow(app, { menu = true }, open) else AppItem(app, { menu = true }, open)
+                    }
+                        AppMenu(app, menu, app in pins, { togglePin(app) }) { menu = false }
                     }
                 }
-            }
-            val cell: @Composable (App) -> Unit = { app ->
-                var menu by remember { mutableStateOf(false) }
-                val open = { launch(app.pkg) }
-                Box(if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
-                    if (mode == 1) AppRow(app, { menu = true }, open) else AppItem(app, { menu = true }, open)
-                    AppMenu(app, menu, app in pins, { togglePin(app) }) { menu = false }
-                }
-            }
-            // sel menyambung jadi satu kartu di bawah judul; baris yang tidak penuh diisi supaya tetap utuh
-            fun section(list: List<App>, id: String) {
-                items(list, key = { it.pkg }, span = { GridItemSpan(if (mode == 1) maxLineSpan else 1) }) { cell(it) }
-                val rest = if (mode == 1) 0 else (4 - list.size % 4) % 4
-                if (rest > 0) item(key = "fill $id", span = { GridItemSpan(rest) }) {
-                    Spacer(Modifier.height(AppCell).background(Tile))
-                }
-            }
-            if (mode == 2) {
-                val groups = found.groupBy { it.category }
-                AppCategories.forEach { name ->
-                    val list = groups[name] ?: return@forEach
-                    item(key = "cat $name", span = { GridItemSpan(maxLineSpan) }) {
-                        Text("$name · ${list.size}", Modifier.fillMaxWidth().background(Tile)
-                            .padding(start = 18.dp, top = 12.dp, bottom = 4.dp),
-                            color = Dark, style = MaterialTheme.typography.labelLarge)
+                // sel menyambung jadi satu kartu di bawah judul; baris yang tidak penuh diisi supaya tetap utuh
+                fun section(list: List<App>, id: String) {
+                    items(list, key = { it.pkg }, span = { GridItemSpan(if (mode == 1) maxLineSpan else 1) }) { cell(it) }
+                    val rest = if (mode == 1) 0 else (4 - list.size % 4) % 4
+                    if (rest > 0) item(key = "fill $id", span = { GridItemSpan(rest) }) {
+                        Spacer(Modifier.height(AppCell).background(Tile))
                     }
-                    section(list, name)
                 }
-            } else section(found, "all")
-            if (query.isNotEmpty()) item(key = "web", span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.fillMaxWidth().background(Tile).clickable { searchWeb(ctx, query) }.padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Ic.Search, null, Modifier.size(20.dp), Purple)
-                    Text("Cari \"$query\" di web", Modifier.padding(start = 12.dp), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (mode == 2) {
+                    val groups = found.groupBy { it.category }
+                    AppCategories.forEach { name ->
+                        val list = groups[name] ?: return@forEach
+                        item(key = "cat $name", span = { GridItemSpan(maxLineSpan) }) {
+                            Text("$name · ${list.size}", Modifier.fillMaxWidth().background(Tile)
+                                .padding(start = 18.dp, top = 12.dp, bottom = 4.dp),
+                                color = Dark, style = MaterialTheme.typography.labelLarge)
+                        }
+                        section(list, name)
+                    }
+                } else section(found, "all")
+                if (query.isNotEmpty()) item(key = "web", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(Modifier.fillMaxWidth().background(Tile).clickable { searchWeb(ctx, query) }.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Ic.Search, null, Modifier.size(20.dp), Purple)
+                        Text("Cari \"$query\" di web", Modifier.padding(start = 12.dp), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
-            }
-            item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+                item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+                }
             }
         }
     }

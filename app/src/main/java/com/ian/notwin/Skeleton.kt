@@ -51,6 +51,8 @@ fun musicBones(style: Int): List<Bone> {
         8 -> listOf(Bone(0f, 0f, 300f, 198f, 14f, 1), art(14f, 14f, 118f)) + titles(146f, 36f) + three(164f, 108f) + seek(14f, 170f, 240f)
         9 -> listOf(art(14f, 12f, 44f), dot(240f, 34f, 9f, 2), dot(274f, 34f, 9f, 2), Bone(14f, 168f, 70f, 20f, 10f)) + titles(70f, 18f, 100f) +
             seek(14f, 76f, 272f) + five(130f) + seek(200f, 176f, 80f)
+        11 -> listOf(art(14f, 14f, 44f)) + titles(70f, 20f) + three(112f, 170f) +
+            List(24) { val h = 12f + (it * 23 % 55); Bone(14f + it * 11.5f, 138f - h, 7f, h, 3f, 2) }
         else -> listOf(art(14f, 12f, 44f), Bone(0f, 66f, 300f, 1.5f, 0f), Bone(0f, 136f, 300f, 1.5f, 0f), Bone(14f, 152f, 110f, 9f), Bone(14f, 170f, 70f, 9f)) +
             titles(70f, 18f, 90f) + three(202f, 34f) + seek(14f, 98f, 272f) + seek(190f, 164f, 80f)
     }
@@ -77,6 +79,16 @@ fun layoutBones(style: Int): List<Bone> {
         4 -> listOf(card(10f, 10f, 80f, 20f), card(110f, 10f, 80f, 20f), card(10f, 38f, 180f, 62f), Bone(20f, 48f, 42f, 42f, 10f),
             card(10f, 106f, 180f, 130f), Bone(18f, 126f, 30f, 14f, 7f, 2), Bone(54f, 126f, 30f, 14f, 7f), Bone(90f, 126f, 30f, 14f, 7f),
             card(10f, 242f, 180f, 22f)) + icons(150f, 3, 30f, 56f) + icons(192f, 3, 30f, 56f) + bottom(false)
+        6 -> List(8) { val a = it * 0.785f; Bone(87f + 72f * kotlin.math.cos(a), 112f + 72f * kotlin.math.sin(a), 26f, 26f, 9f) } +
+            Bone(62f, 87f, 76f, 76f, 38f, 2) + bottom()
+        7 -> listOf(Bone(10f, 10f, 108f, 90f, 16f, 2), card(124f, 10f, 66f, 90f), card(10f, 108f, 87f, 104f), card(103f, 108f, 87f, 48f),
+            card(103f, 164f, 87f, 48f)) + icons(119f, 3, 108f, 27f, 24f) + icons(176f, 3, 108f, 27f, 24f) + bottom()
+        8 -> listOf(card(10f, 10f, 180f, 250f), Bone(20f, 24f, 110f, 9f, 3f, 2)) + List(7) { Bone(20f, 48f + it * 24f, 90f + it * 17 % 50, 10f, 3f) } +
+            List(20) { Bone(20f + it * 8f, 240f - it * 13 % 22, 4f, 6f + it * 13 % 22, 2f, 2) } + bottom()
+        9 -> listOf(card(10f, 10f, 70f, 26f), card(12f, 58f, 30f, 120f), card(158f, 58f, 30f, 120f), card(52f, 46f, 96f, 144f),
+            Bone(76f, 84f, 48f, 48f, 14f, 2), card(10f, 200f, 180f, 60f)) + bottom()
+        10 -> listOf(Bone(40f, 10f, 120f, 120f, 60f), Bone(72f, 42f, 56f, 56f, 28f, 2), Bone(60f, 144f, 80f, 10f), card(10f, 210f, 180f, 46f)) +
+            icons(219f, 4) + bottom()
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +

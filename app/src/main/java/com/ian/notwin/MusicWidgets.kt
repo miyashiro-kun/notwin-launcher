@@ -38,7 +38,7 @@ import kotlin.math.*
 
 val MusicStyles = listOf(
     "Klasik", "Antrean bawah", "Sampul penuh", "Slider & info", "Strip album", "Panel antrean",
-    "Seekbar gelombang", "Visualizer gelap", "Latar ambient", "Multi aksi", "Ringkas 3 tingkat",
+    "Seekbar gelombang", "Visualizer gelap", "Latar ambient", "Multi aksi", "Ringkas 3 tingkat", "Spektrum",
 )
 
 object MusicStyle {
@@ -161,7 +161,7 @@ private fun palette(style: Int): Pal {
     if (style == 8) return Pal(Color(0xFF6E6478), Color.Transparent, Color.White, Color.White)
     if (MusicStyle.followAccent) {
         val a = Theme.accent
-        return if (style == 7) Pal(lerp(Color.Black, a, .25f), lerp(Color.Black, a, .45f), Color.White, lerp(Color.White, a, .35f))
+        return if (style == 7 || style == 11) Pal(lerp(Color.Black, a, .25f), lerp(Color.Black, a, .45f), Color.White, lerp(Color.White, a, .35f))
         else Pal(lerp(Tile, a, .12f), lerp(Tile, a, .24f), if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20), a)
     }
     return when (style) {
@@ -173,6 +173,7 @@ private fun palette(style: Int): Pal {
         6 -> p(0xFFE3E6EE, 0xFFD3D8E5, 0xFF4A5570)
         7 -> p(0xFF241E30, 0xFF3A3248, 0xFFC3A6F0, 0xFFFFFFFF)
         9 -> p(0xFFF9E1E1, 0xFFF0CDCD, 0xFF9C4A50)
+        11 -> p(0xFF15131C, 0xFF2A2636, 0xFF8FE3D0, 0xFFFFFFFF)
         else -> p(0xFFE3F1F0, 0xFFCFE4E3, 0xFF3F7375)
     }
 }
@@ -197,6 +198,7 @@ fun MusicPlayer(style: Int = MusicStyle.selected) {
                     7 -> Visualizer(track, a, p)
                     8 -> Ambient(track, a, p)
                     9 -> MultiAction(track, a, p)
+                    11 -> SpectrumStyle(track, a, p)
                     else -> Compact(track, a, p)
                 }
             }
@@ -426,20 +428,7 @@ private fun Visualizer(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMaxSi
         Prev(a, p, 40)
         Play(t, a, p, 44, filled = false)
         NextBtn(a, p, 40)
-        // animasi saat diputar; bukan analisis suara, supaya tidak perlu izin mikrofon
-        val phase by rememberInfiniteTransition(label = "bars").animateFloat(
-            0f, 2 * PI.toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "phase",
-        )
-        Canvas(Modifier.weight(1f).height(52.dp).padding(start = 10.dp)) {
-            val count = 24
-            val step = size.width / count
-            for (i in 0 until count) {
-                val move = if (t.playing) abs(sin(phase + i * .9f) * cos(phase * 2 + i * .37f)) else 0f
-                val h = size.height * (.08f + .9f * move * (.35f + .65f * sin(PI.toFloat() * (i + .5f) / count)))
-                val x = step * (i + .5f)
-                drawLine(p.accent, Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), step * .5f, StrokeCap.Round)
-            }
-        }
+        AudioBars(t.playing, p.accent, Modifier.weight(1f).height(52.dp).padding(start = 10.dp))
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutputChip(t, a, p, Ic.Headphones)
@@ -640,5 +629,33 @@ fun LayoutPlayer(variant: Int, modifier: Modifier) {
                 }
             }
         }
+    }
+}
+
+/** Ringkasan lagu untuk layout di luar berkas ini. */
+class NowPlaying(
+    val title: String, val artist: String, val art: ImageBitmap?, val playing: Boolean,
+    val prev: () -> Unit, val play: () -> Unit, val next: () -> Unit,
+)
+
+@Composable
+fun rememberNowPlaying(): NowPlaying {
+    val t = rememberTrack()
+    val a = Actions(LocalContext.current, t)
+    return NowPlaying(t.title, t.artist, t.art, t.playing, a::prev, a::play, a::next)
+}
+
+/** Gaya "Spektrum": visualizer selebar widget. */
+@Composable
+private fun SpectrumStyle(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Art(t.art, Modifier.size(44.dp), onClick = a::openPlayerAccess)
+        Titles(t, p, Modifier.padding(start = 12.dp))
+    }
+    AudioBars(t.playing, p.accent, Modifier.fillMaxWidth().height(70.dp), BarsBottom)
+    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+        Prev(a, p, 40)
+        Play(t, a, p, 44)
+        NextBtn(a, p, 40)
     }
 }

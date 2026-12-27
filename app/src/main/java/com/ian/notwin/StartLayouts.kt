@@ -11,6 +11,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
@@ -37,7 +45,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam")
 const val MaxPins = 8
 
 object StartLayout {
@@ -264,7 +272,7 @@ private fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -
 
 // ---------- layout ringkas: tingginya mengikuti isi dan menempel di bawah ----------
 
-/** Layout 1 sampai 3. */
+/** Layout ringkas: 1 sampai 3 dan 6 sampai 10. */
 @Composable
 fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
@@ -276,7 +284,12 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
         when (style) {
             1 -> PinnedHome(s, openAll)
             2 -> ClockHome(s, openAll) { editing = true }
-            else -> HelloHome(s, openAll) { editing = true }
+            3 -> HelloHome(s, openAll) { editing = true }
+            6 -> OrbitHome(s, openAll)
+            7 -> BentoHome(s, openAll)
+            8 -> TerminalHome(s, openAll)
+            9 -> DeckHome(s, openAll)
+            else -> VinylHome(s, openAll)
         }
     }
     if (editing) PinEditor(s) { editing = false }
@@ -589,3 +602,190 @@ fun StyleCard(name: String, on: Boolean, pick: () -> Unit, preview: @Composable 
             Label(name, 13, MaterialTheme.colorScheme.onSurface, bold = true)
         }
     }
+
+// ---------- layout unik 6 sampai 10 ----------
+
+private fun MenuState.featured(n: Int) =
+    (pins + apps.filter { a -> recent.any { it.pkg == a.pkg } } + apps).distinctBy { it.pkg }.take(n)
+
+/** Ikon yang bisa diketuk, tahan untuk menu. */
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier.size(size.dp).clip(RoundedCornerShape(30)).background(Picked)
+        .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }), Alignment.Center) {
+        Image(app.icon, app.label, Modifier.size((size * .68f).dp).appIcon())
+        AppMenu(app, menu, app in s.pins, { s.togglePin(app) }) { menu = false }
+    }
+}
+
+@Composable
+private fun MiniControls(m: NowPlaying, color: Color) = Row(verticalAlignment = Alignment.CenterVertically) {
+    listOf(Triple(R.drawable.ic_prev, "Sebelumnya", m.prev), Triple(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", m.play),
+        Triple(R.drawable.ic_next, "Berikutnya", m.next)).forEach { (icon, label, click) ->
+        Box(Modifier.size(40.dp).clip(Round).clickable(onClick = click), Alignment.Center) {
+            Icon(painterResource(icon), label, Modifier.size(20.dp), color)
+        }
+    }
+}
+
+/** Layout 6: aplikasi mengorbit jam, cincin visualizer di tengah. */
+@Composable
+private fun OrbitHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val m = rememberNowPlaying()
+    val spin = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { spin.animateTo(1f, spring(.6f, 70f)) }
+    val list = s.featured(8)
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
+        val radius = maxWidth / 2 - 30.dp
+        AudioBars(m.playing, Purple, Modifier.size(maxWidth * .56f), BarsRing)
+        Column(Modifier.size(maxWidth * .38f).clip(CircleShape).background(Tile).clickable(onClick = m.play),
+            Arrangement.Center, Alignment.CenterHorizontally) {
+            Label(now.fmt("HH:mm"), 30, Purple, bold = true)
+            Label(if (m.playing) m.title else now.fmt("EEE, d MMM"), 11, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+        list.forEachIndexed { i, app ->
+            val angle = (i * 2 * Math.PI / list.size - Math.PI / 2 - (1 - spin.value) * Math.PI).toFloat()
+            LiveIcon(app, s, 52, Modifier.offset(radius * (kotlin.math.cos(angle) * spin.value), radius * (kotlin.math.sin(angle) * spin.value)))
+        }
+    }
+    BottomBar(s, "Semua aplikasi", false, openAll)
+}
+
+/** Layout 7: ubin tak sama besar. */
+@Composable
+private fun BentoHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val m = rememberNowPlaying()
+    val list = s.featured(6)
+    Row(Modifier.fillMaxWidth().height(150.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1.5f).fillMaxHeight().clip(Big).background(Theme.accent).padding(16.dp), Arrangement.Bottom) {
+            Label(now.fmt("HH:mm"), 46, OnAccent, bold = true)
+            Label(now.fmt("EEEE, d MMMM"), 12, OnAccent)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(Tile).clickable(onClick = s.openDetail),
+            Arrangement.Center, Alignment.CenterHorizontally) {
+            Sprite(6, s.wx, Modifier.size(38.dp))
+            Label("${s.wx.temp}°", 30)
+        }
+    }
+    Row(Modifier.fillMaxWidth().height(168.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+            Label(m.title, 13, bold = true)
+            AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(70.dp))
+            MiniControls(m, Dark)
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
+            list.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().weight(1f).clip(Big).background(Tile), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                    row.forEach { LiveIcon(it, s, 44) }
+                }
+            }
+        }
+    }
+    BottomBar(s, "Semua aplikasi", true, openAll)
+}
+
+/** Layout 8: gaya terminal. */
+@Composable
+private fun TerminalHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val m = rememberNowPlaying()
+    val green = lerp(Color(0xFF6CFF9A), Theme.accent, .25f)
+    val head = "${StartLayout.userName.lowercase()}@notwin:~$ ls --pinned"
+    var typed by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (typed < head.length) { delay(18); typed++ } }
+    @Composable
+    fun Line(text: String, modifier: Modifier = Modifier, color: Color = green) =
+        Text(text, modifier, color, 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0C120E)).padding(14.dp)) {
+        Line("${now.fmt("HH:mm:ss")}  ${s.wx.temp}°C  rh=${s.wx.humidity}%", Modifier.clickable(onClick = s.openDetail), Color.White.copy(alpha = .6f))
+        Line(head.take(typed) + "▌")
+        s.featured(7).forEachIndexed { i, app ->
+            if (typed >= head.length) Row(Modifier.fillMaxWidth().clickable { s.launch(app.pkg) }.padding(vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Image(app.icon, null, Modifier.size(22.dp).appIcon())
+                Line("[${i + 1}] ./${app.label.lowercase().replace(' ', '-')}", Modifier.padding(start = 10.dp), Color.White)
+            }
+        }
+        Line("$ play \"${m.title}\"", Modifier.padding(top = 8.dp))
+        AudioBars(m.playing, green, Modifier.fillMaxWidth().height(44.dp), BarsBottom)
+        MiniControls(m, green)
+        Line("$ apps --all  (${s.apps.size})", Modifier.fillMaxWidth().clickable(onClick = openAll).padding(vertical = 6.dp))
+    }
+    BottomBar(s, "Semua aplikasi", false, openAll)
+}
+
+/** Layout 9: tumpukan kartu yang digeser. */
+@Composable
+private fun DeckHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val m = rememberNowPlaying()
+    val list = s.featured(8)
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Label(now.fmt("HH:mm"), 34, Purple, bold = true)
+        WeatherChip(s)
+    }
+    val pager = rememberPagerState { list.size }
+    HorizontalPager(pager, Modifier.fillMaxWidth().height(210.dp), contentPadding = PaddingValues(horizontal = 76.dp)) { page ->
+        val app = list[page]
+        Column(Modifier.fillMaxSize().graphicsLayer {
+            val off = (pager.currentPage - page + pager.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+            rotationZ = off * -9f
+            val k = 1f - kotlin.math.abs(off) * .18f
+            scaleX = k; scaleY = k
+            translationX = off * size.width * .12f
+            alpha = 1f - kotlin.math.abs(off) * .35f
+        }.clip(RoundedCornerShape(28.dp)).background(Tile).clickable { s.launch(app.pkg) },
+            Arrangement.Center, Alignment.CenterHorizontally) {
+            Image(app.icon, null, Modifier.size(88.dp).appIcon())
+            Label(app.label, 15, modifier = Modifier.padding(12.dp), bold = true)
+        }
+    }
+    CardBox(Modifier.fillMaxWidth()) {
+        Label(m.title, 13, bold = true)
+        AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(46.dp), BarsWave)
+        Box(Modifier.fillMaxWidth(), Alignment.Center) { MiniControls(m, Dark) }
+    }
+    BottomBar(s, "Semua aplikasi", true, openAll)
+}
+
+/** Layout 10: piringan hitam berputar, pelan-pelan berhenti saat dijeda. */
+@Composable
+private fun VinylHome(s: MenuState, openAll: () -> Unit) {
+    val m = rememberNowPlaying()
+    val speed by animateFloatAsState(if (m.playing) 1f else 0f, tween(1100), label = "putar")
+    var angle by remember { mutableFloatStateOf(0f) }
+    val current by rememberUpdatedState(speed)
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) withFrameNanos { t ->
+            if (last != 0L) angle = (angle + (t - last) / 1e9f * 80f * current) % 360f
+            last = t
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(230.dp), Alignment.Center) {
+        AudioBars(m.playing, Purple, Modifier.size(230.dp), BarsRing)
+        Box(Modifier.size(158.dp).graphicsLayer { rotationZ = angle }.clip(CircleShape).background(Color(0xFF17151A))
+            .clickable(onClick = m.play), Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                for (i in 1..6) drawCircle(Color.White.copy(alpha = .09f), size.minDimension / 2 * (.5f + i * .07f), style = Stroke(1.dp.toPx()))
+            }
+            Box(Modifier.size(74.dp).clip(CircleShape).background(Theme.accent), Alignment.Center) {
+                if (m.art != null) Image(m.art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(32.dp), OnAccent)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Label(m.title, 16, bold = true)
+        Label(m.artist, 12)
+        MiniControls(m, Dark)
+    }
+    Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(8.dp), Arrangement.SpaceEvenly) {
+        s.featured(5).forEach { LiveIcon(it, s, 46) }
+    }
+    BottomBar(s, "Semua aplikasi", false, openAll)
+}

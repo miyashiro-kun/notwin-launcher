@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
         StartStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         MusicStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         StartLayout.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        MenuAnim.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -87,6 +90,7 @@ class MainActivity : ComponentActivity() {
         var clock by remember { mutableStateOf(false) }
         var music by remember { mutableStateOf(false) }
         var layouts by remember { mutableStateOf(false) }
+        var animations by remember { mutableStateOf(false) }
         var location by remember { mutableStateOf(false) }
         var startIcon by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf(false) }
@@ -103,12 +107,7 @@ class MainActivity : ComponentActivity() {
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().tap { open = false }, Alignment.BottomCenter) {
-                val origin = TransformOrigin(0f, 1f)
-                androidx.compose.animation.AnimatedVisibility(
-                    open,
-                    enter = slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), 0.85f, origin) + fadeIn(tween(200)),
-                    exit = slideOutVertically(tween(220)) { it / 2 } + scaleOut(tween(220), 0.85f, origin) + fadeOut(tween(180)),
-                ) {
+                MenuAnimator(open, MenuAnim.selected) {
                     StartMenu(apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true }, { layouts = true })
                 }
             }
@@ -117,7 +116,8 @@ class MainActivity : ComponentActivity() {
                     .background(Tile).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Purple).clickable { open = !open }, Alignment.Center) {
+                val corner by animateDpAsState(if (open) 24.dp else 16.dp, spring(.4f, 400f), label = "start")
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(Purple).clickable { open = !open }, Alignment.Center) {
                     StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                 }
                 Row(
@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
         }
         Page(settings) {
             SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true },
-                { weather = true }, { clock = true }, { location = true }, { startIcon = true }, { music = true }, { layouts = true }) { settings = false }
+                { weather = true }, { clock = true }, { location = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
         Page(detail) { WeatherDetailScreen(prefs) { detail = false } }
@@ -176,6 +176,7 @@ class MainActivity : ComponentActivity() {
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
         Page(music) { MusicStyleScreen(prefs) { music = false } }
         Page(layouts) { StartLayoutScreen(prefs) { layouts = false } }
+        Page(animations) { MenuAnimScreen(prefs) { animations = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
         Page(personalize) { PersonalizeScreen(prefs) { personalize = false } }
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
