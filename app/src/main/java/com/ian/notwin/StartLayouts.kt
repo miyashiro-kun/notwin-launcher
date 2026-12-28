@@ -59,7 +59,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel")
 const val MaxPins = 8
 
 object StartLayout {
@@ -277,7 +277,7 @@ private fun AllAppsButton(text: String, modifier: Modifier, filled: Boolean, onC
 }
 
 @Composable
-private fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) =
+fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.rise(7, From.Left)) { PowerButton() }
         Box(Modifier.weight(1f).padding(horizontal = 8.dp).rise(8), Alignment.Center) { AllAppsButton(text, Modifier, filled, openAll) }
@@ -319,6 +319,10 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             23 -> CollageHome(s, openAll)
             24 -> AccordionHome(s, openAll)
             25 -> RailHome(s, openAll)
+            26 -> WheelHome(s, openAll)
+            27 -> SwipeHome(s, openAll)
+            28 -> LensHome(s, openAll)
+            29 -> SlingHome(s, openAll)
             else -> ControlHome(s, openAll)
         }
       }
@@ -643,11 +647,11 @@ private fun MenuState.featured(n: Int) =
 /** Ikon yang bisa diketuk, tahan untuk menu. */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
+private fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(30)) {
     var menu by remember { mutableStateOf(false) }
-    Box(modifier.rise(2 + s.apps.indexOf(app) % 8, From.Pop).size(size.dp).clip(RoundedCornerShape(30)).background(Picked)
+    Box(modifier.rise(2 + s.apps.indexOf(app) % 8, From.Pop).size(size.dp).clip(shape).background(Picked)
         .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }), Alignment.Center) {
-        Image(app.icon, app.label, Modifier.size((size * .68f).dp).appIcon())
+        Image(app.icon, app.label, Modifier.size((size * .68f).dp).then(if (shape == CircleShape) Modifier.clip(CircleShape) else Modifier.appIcon()))
         AppMenu(app, menu, app in s.pins, { s.togglePin(app) }) { menu = false }
     }
 }
@@ -1175,7 +1179,7 @@ private fun DashboardHome(s: MenuState, openAll: () -> Unit) {
             LayoutPlayer(4, Modifier.fillMaxWidth())
         }
         Column(Modifier.clip(Round).background(Tile).padding(6.dp), Arrangement.spacedBy(8.dp)) {
-            s.featured(6).forEach { LiveIcon(it, s, 50) }
+            s.featured(6).forEach { LiveIcon(it, s, 50, shape = CircleShape) }
             Key(Ic.Grid, "Semua aplikasi", Modifier.size(50.dp), CircleShape, Purple, OnAccent, openAll)
             Key(Ic.Settings, "Pengaturan", Modifier.size(50.dp), CircleShape, Picked, Dark, s.openSettings)
         }
