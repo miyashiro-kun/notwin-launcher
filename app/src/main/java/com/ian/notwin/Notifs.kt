@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /** Layout yang tidak memakai tumpukan notifikasi di atasnya. */
-private val NoStack = setOf(16, 17, 19, 20)
+private val NoStack = setOf(16, 17, 19, 20, 36)
 
 /** Tinggi bagian kartu berikutnya yang mengintip di bawah tumpukan. */
 private val Peek = 12.dp
