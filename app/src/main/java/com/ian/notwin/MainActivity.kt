@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                     wallpaper = { toWallpaper = true; personalize = true },
                     layouts = { layouts = true }, animations = { animations = true }, startIcon = { startIcon = true },
                     weather = { weather = true }, clock = { clock = true }, music = { music = true },
-                    location = { location = true }, shortcut = { picker = true },
+                    shortcut = { picker = true },
                 ), showHomeMenu) { homeMenu = null }
             }
             Row(
@@ -222,11 +222,11 @@ class MainActivity : ComponentActivity() {
         }
         Page(settings) {
             SettingsScreen(prefs, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },
-                { weather = true }, { clock = true }, { location = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
+                { weather = true }, { clock = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
         Page(detail) { WeatherDetailScreen(prefs) { detail = false } }
-        Page(weather) { WeatherStyleScreen(prefs) { weather = false } }
+        Page(weather) { WeatherStyleScreen(prefs, { location = true }) { weather = false } }
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
         Page(music) { MusicStyleScreen(prefs) { music = false } }
         Page(layouts) { StartLayoutScreen(prefs) { layouts = false } }
