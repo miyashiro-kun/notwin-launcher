@@ -20,7 +20,12 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-val StartIcons = listOf("Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack", "Segitiga", "Clover", "Diamond", "Hexagon", "Atom", "Denyut", "Equalizer", "Jelly", "Ubin hidup", "Komet", "Riak titik", "Bunga")
+val StartIcons = listOf(
+    "Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack",
+    "Segitiga", "Clover", "Diamond", "Hexagon", "Atom", "Denyut",
+    "Equalizer", "Jelly", "Ubin hidup", "Komet", "Riak titik", "Bunga",
+    "Radar", "Nova", "Gelombang", "Giroskop", "Heliks", "Pusaran"
+)
 
 object StartStyle {
     var selected by mutableIntStateOf(0)
@@ -116,6 +121,92 @@ fun StartGlyph(style: Int, color: Color, modifier: Modifier) {
                     }
                 }
                 dot(50f, 50f, 13f - 3f * open)
+            }
+            19 -> { // Radar: sapuan melingkar dengan jejak transparan
+                drawCircle(color.copy(alpha = .3f), 38f, mid, style = Stroke(5f))
+                drawCircle(color.copy(alpha = .18f), 22f, mid, style = Stroke(4f))
+                drawArc(
+                    color.copy(alpha = .32f),
+                    startAngle = t * 360f - 85f,
+                    sweepAngle = 85f,
+                    useCenter = true,
+                    topLeft = Offset(12f, 12f),
+                    size = Size(76f, 76f)
+                )
+                drawLine(
+                    color,
+                    mid,
+                    Offset(50f + 38f * cos(turn), 50f + 38f * sin(turn)),
+                    strokeWidth = 6f,
+                    cap = StrokeCap.Round
+                )
+                dot(50f, 50f, 7f)
+            }
+            20 -> { // Nova: bintang empat sudut berputar & berdenyut
+                val s = .82f + .18f * sin(turn)
+                rotate(t * 90f, mid) {
+                    scale(s, mid) {
+                        line("M50 10L61 39L90 50L61 61L50 90L39 61L10 50L39 39Z", 9f)
+                    }
+                }
+                dot(50f, 50f, 10f + 3.5f * cos(turn * 2))
+            }
+            21 -> { // Gelombang: tiga garis sinus mengalir
+                repeat(3) { row ->
+                    val baseY = 30f + row * 20f
+                    val wave = Path()
+                    for (step in 0..24) {
+                        val u = step / 24f
+                        val x = 14f + u * 72f
+                        val y = baseY + sin(u * 2f * PI.toFloat() + turn + row * 1.1f) * 6.5f
+                        if (step == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
+                    }
+                    drawPath(
+                        wave,
+                        color.copy(alpha = if (row == 1) 1f else .6f),
+                        style = Stroke(7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                }
+            }
+            22 -> { // Giroskop: bola 3D dengan dua cincin elips berputar
+                drawCircle(color, 36f, mid, style = Stroke(6f))
+                val rx = max(5f, abs(cos(turn)) * 36f)
+                val ry = max(5f, abs(sin(turn)) * 36f)
+                drawOval(color, Offset(50f - rx, 14f), Size(rx * 2f, 72f), style = Stroke(5f))
+                drawOval(color, Offset(14f, 50f - ry), Size(72f, ry * 2f), style = Stroke(5f))
+                dot(50f, 50f, 7f)
+            }
+            23 -> repeat(5) { i -> // Heliks: dua untai titik berosilasi berlawanan
+                val x = 18f + i * 16f
+                val dy = sin(turn + i * .75f) * 24f
+                drawLine(
+                    color.copy(alpha = .35f),
+                    Offset(x, 50f - dy),
+                    Offset(x, 50f + dy),
+                    strokeWidth = 4f,
+                    cap = StrokeCap.Round
+                )
+                dot(x, 50f + dy, 6.5f)
+                drawCircle(color.copy(alpha = .65f), 6.5f, Offset(x, 50f - dy))
+            }
+            24 -> { // Pusaran: tiga busur berputar sambil membesar-mengecil
+                val r = 28f + 6f * sin(turn)
+                rotate(t * 360f, mid) {
+                    repeat(3) { i ->
+                        rotate(i * 120f, mid) {
+                            drawArc(
+                                color,
+                                startAngle = 0f,
+                                sweepAngle = 78f,
+                                useCenter = false,
+                                topLeft = Offset(50f - r, 50f - r),
+                                size = Size(r * 2f, r * 2f),
+                                style = Stroke(9f, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+                }
+                dot(50f, 50f, 9f + 2.5f * cos(turn * 2))
             }
             1 -> { line("M20 88V46A30 30 0 0 1 80 46V88", 14f); dot(50f, 49f, 11f) }
             2 -> line("M50 10L61 39L90 50L61 61L50 90L39 61L10 50L39 39Z", 11f)
