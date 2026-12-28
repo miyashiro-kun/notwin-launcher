@@ -51,7 +51,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
     }
-    val mode = if (!Adb.paired) "Belum diatur" else if (Adb.usbMode) "Tersimpan: mode USB" else "Tersimpan: mode wireless"
+    val mode = if (Adb.rootMode) "Tidak dipakai, mode root aktif" else if (!Adb.paired) "Belum diatur" else if (Adb.usbMode) "Tersimpan: mode USB" else "Tersimpan: mode wireless"
     val shortcut = prefs.getString("shortcutName", null) ?: "Belum dipilih"
     val place = "${prefs.getString("lat", "-7.09")}, ${prefs.getString("lon", "110.92")}"
     val theme = listOf("Terang", "Gelap", "Adaptif")[Theme.mode]
@@ -90,7 +90,12 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
                 system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             } else null,
         ),
-        "Kill aplikasi lewat ADB" to listOf(
+        "Kill aplikasi (root atau ADB)" to listOf(
+            Entry("Gunakan root", if (Adb.rootMode) "Aktif, tidak perlu ADB" else "Untuk HP yang sudah root", Ic.Bolt) {
+                scope.launch {
+                    toast(if (io { Adb.enableRoot() }) "Root aktif. Wireless debugging boleh dimatikan" else "Root tidak tersedia atau ditolak")
+                }
+            },
             Entry("Pairing wireless", mode, Ic.Wifi) { pairWireless() },
             Entry("Sambungkan lewat USB", "Jalankan 'adb tcpip 5555' di PC dulu", Ic.Usb) {
                 toast("Menghubungkan, izinkan dialog debugging")
@@ -99,7 +104,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             Entry("Tes koneksi", "Pastikan tombol Kill siap dipakai", Ic.Check) {
                 scope.launch {
                     val ok = io { Adb.paired && runCatching { Adb.connect() }.getOrDefault(false) }
-                    toast(if (ok) "ADB siap" else "ADB belum tersambung")
+                    toast(if (!ok) "Belum tersambung" else if (Adb.rootMode) "Root siap" else "ADB siap")
                 }
             },
         ),
