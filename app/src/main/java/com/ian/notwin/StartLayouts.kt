@@ -55,7 +55,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping")
 const val MaxPins = 8
 
 object StartLayout {
@@ -310,6 +310,11 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             17 -> MagazineHome(s, openAll)
             18 -> PagedHome(s, openAll)
             19 -> TimelineHome(s, openAll)
+            21 -> MosaicHome(s, openAll)
+            22 -> CarouselHome(s, openAll)
+            23 -> CollageHome(s, openAll)
+            24 -> AccordionHome(s, openAll)
+            25 -> RailHome(s, openAll)
             else -> ControlHome(s, openAll)
         }
       }

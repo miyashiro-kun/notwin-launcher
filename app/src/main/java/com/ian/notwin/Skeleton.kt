@@ -111,6 +111,16 @@ fun layoutBones(style: Int): List<Bone> {
         18 -> listOf(Bone(10f, 10f, 70f, 70f, 35f, 2), card(88f, 10f, 70f, 70f), card(166f, 10f, 24f, 70f), card(10f, 92f, 180f, 130f), Bone(130f, 240f, 60f, 30f, 15f, 2)) + List(8) { Bone(22f + it % 4 * 44f, 108f + it / 4 * 54f, 28f, 28f, 9f) }
         19 -> listOf(Bone(10f, 10f, 34f, 34f, 17f), Bone(54f, 20f, 90f, 12f), Bone(20f, 54f, 3f, 200f, 1f)) + List(5) { card(36f, 56f + it * 41f, 154f, 34f) } + Bone(10f, 268f, 180f, 22f, 11f)
         20 -> List(4) { Bone(10f + it * 46f, 10f, 40f, 40f, 16f, 2) } + card(10f, 62f, 180f, 130f) + card(10f, 200f, 180f, 36f) + card(10f, 244f, 180f, 44f)
+        21 -> listOf(Bone(10f, 10f, 90f, 14f, 6f, 2), Bone(10f, 32f, 112f, 112f, 34f, 0), card(130f, 32f, 60f, 60f), Bone(130f, 100f, 60f, 44f, 20f, 2),
+            card(10f, 152f, 180f, 84f), Bone(10f, 244f, 180f, 30f, 15f), Bone(10f, 280f, 180f, 14f, 7f, 0))
+        22 -> listOf(Bone(10f, 10f, 86f, 26f, 13f, 2), card(100f, 10f, 43f, 26f), card(147f, 10f, 43f, 26f), Bone(2f, 58f, 16f, 130f, 8f),
+            card(28f, 44f, 144f, 160f), Bone(182f, 58f, 16f, 130f, 8f), Bone(10f, 222f, 180f, 34f, 17f), Bone(10f, 264f, 180f, 30f, 15f, 2))
+        23 -> listOf(card(12f, 14f, 108f, 108f), Bone(84f, 74f, 106f, 106f, 24f, 2), card(10f, 192f, 180f, 62f)) +
+            List(5) { Bone(14f + it * 36f, 262f + it % 2 * 5f, 27f, 27f, 9f) }
+        24 -> listOf(Bone(10f, 10f, 180f, 156f, 30f, 0), Bone(20f, 20f, 30f, 30f, 10f, 2), Bone(40f, 62f, 120f, 94f, 20f),
+            card(10f, 174f, 180f, 34f), card(10f, 214f, 180f, 34f), Bone(10f, 260f, 180f, 30f, 15f, 2))
+        25 -> listOf(Bone(10f, 10f, 34f, 280f, 17f), Bone(14f, 16f, 26f, 26f, 13f, 2), Bone(52f, 14f, 90f, 36f, 8f, 2),
+            card(52f, 66f, 66f, 66f), card(124f, 66f, 66f, 66f), card(52f, 140f, 138f, 100f)) + List(6) { Bone(16f, 54f + it * 36f, 22f, 22f, 8f, 0) }
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +
