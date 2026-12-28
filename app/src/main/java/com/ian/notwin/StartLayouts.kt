@@ -61,8 +61,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel", "Radar", "Mesin slot", "Telepon putar", "Piano")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel", "Radar", "Mesin slot", "Telepon putar", "Piano", "Jendela timbul", "Pulau melayang", "Kotak surat", "Tiket")
 const val MaxPins = 8
+
+/** Layout tanpa kartu pembungkus. */
+private val FloatingLayouts = setOf(34, 35, 37)
 
 object StartLayout {
     var selected by mutableIntStateOf(0)
@@ -363,8 +366,11 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
     MenuScene {
       StaggerColumn(
         Gap,
-        Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-            .background(sheet).tap {}.verticalScroll(rememberScrollState()).padding(Gap),
+        Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap)
+            // layout melayang menggambar permukaannya sendiri supaya bisa keluar dari kartu
+            .then(if (style in FloatingLayouts) Modifier.verticalScroll(rememberScrollState())
+                else Modifier.clip(RoundedCornerShape(32.dp)).background(sheet).tap {}
+                    .verticalScroll(rememberScrollState()).padding(Gap)),
       ) {
         when (style) {
             1 -> PinnedHome(s, openAll)
@@ -397,6 +403,10 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             31 -> SlotHome(s, openAll)
             32 -> DialHome(s, openAll)
             33 -> PianoHome(s, openAll)
+            34 -> PopHome(s, sheet, openAll)
+            35 -> IslandHome(s, openAll)
+            36 -> InboxHome(s, openAll)
+            37 -> TicketHome(s, sheet, openAll)
             else -> ControlHome(s, openAll)
         }
       }
