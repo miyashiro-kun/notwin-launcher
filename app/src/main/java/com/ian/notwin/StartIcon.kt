@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-val StartIcons = listOf("Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack", "Segitiga", "Clover", "Diamond", "Hexagon", "Atom", "Denyut", "Equalizer", "Jelly", "Ubin hidup")
+val StartIcons = listOf("Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack", "Segitiga", "Clover", "Diamond", "Hexagon", "Atom", "Denyut", "Equalizer", "Jelly", "Ubin hidup", "Komet", "Riak titik", "Bunga")
 
 object StartStyle {
     var selected by mutableIntStateOf(0)
@@ -92,6 +92,30 @@ fun StartGlyph(style: Int, color: Color, modifier: Modifier) {
                 rotate(e * 90f, Offset(x + 13f, y + 13f)) {
                     drawRoundRect(color, Offset(x + 13f - 13f * k, y + 13f - 13f * k), Size(26f * k, 26f * k), CornerRadius(7f * k))
                 }
+            }
+            16 -> { // Komet: kepala berputar mengelilingi inti, diikuti ekor yang mengecil
+                repeat(10) { i ->
+                    val a = turn - i * .34f
+                    drawCircle(color.copy(alpha = 1f - i * .09f), 11f - i * .8f, Offset(50f + 34f * cos(a), 50f + 34f * sin(a)))
+                }
+                dot(50f, 50f, 12f + sin(turn * 2) * 2f)
+            }
+            17 -> repeat(9) { i -> // Riak titik: 3 x 3 titik berdenyut menyerong
+                val col = i % 3
+                val row = i / 3
+                val w = (sin(turn - (col + row) * .9f) + 1f) / 2f
+                drawCircle(color.copy(alpha = .45f + .55f * w), 6f + 7f * w, Offset(20f + col * 30f, 20f + row * 30f))
+            }
+            18 -> { // Bunga: enam kelopak mekar, menguncup, sambil berputar
+                val open = (sin(turn) + 1f) / 2f
+                rotate(t * 60f, mid) {
+                    repeat(6) { i ->
+                        rotate(i * 60f, mid) {
+                            drawCircle(color.copy(alpha = .75f), 12f + 3f * open, Offset(50f, 34f - 8f * open))
+                        }
+                    }
+                }
+                dot(50f, 50f, 13f - 3f * open)
             }
             1 -> { line("M20 88V46A30 30 0 0 1 80 46V88", 14f); dot(50f, 49f, 11f) }
             2 -> line("M50 10L61 39L90 50L61 61L50 90L39 61L10 50L39 39Z", 11f)
