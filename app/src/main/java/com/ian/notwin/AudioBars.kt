@@ -78,12 +78,11 @@ private object Spectrum {
     }
 }
 
-/**
- * Visualizer mengikuti suara yang sedang keluar. Saat berhenti bar mengecil jadi titik,
- * saat mulai membesar lagi. Tanpa izin audio geraknya hanya simulasi.
- */
+/** Level 32 pita yang sudah dihaluskan. Baca [frame] saat menggambar supaya ikut bergerak. */
+class SpectrumState(val level: FloatArray, val frame: LongState, val granted: Boolean, val ask: () -> Unit)
+
 @Composable
-fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = BarsMirror) {
+fun rememberSpectrum(playing: Boolean): SpectrumState {
     val ctx = LocalContext.current
     var granted by remember {
         mutableStateOf(ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
@@ -98,7 +97,7 @@ fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = B
     }
 
     val shown = remember { FloatArray(Bands) }
-    var frame by remember { mutableLongStateOf(0L) }
+    val frame = remember { mutableLongStateOf(0L) }
     val isPlaying by rememberUpdatedState(playing)
     val live = isLive()
     LaunchedEffect(live) {
@@ -133,15 +132,27 @@ fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = B
                     if (abs(next - shown[i]) > .0005f) moving = true
                     shown[i] = next
                 }
-                if (moving) frame = now
+                if (moving) frame.longValue = now
                 idle = !on && !moving
             }
         }
     }
 
-    Box(if (granted) modifier else modifier.clickable { ask.launch(Manifest.permission.RECORD_AUDIO) }, Alignment.BottomCenter) {
+    return SpectrumState(shown, frame, granted) { ask.launch(Manifest.permission.RECORD_AUDIO) }
+}
+
+/**
+ * Visualizer mengikuti suara yang sedang keluar. Saat berhenti bar mengecil jadi titik,
+ * saat mulai membesar lagi. Tanpa izin audio geraknya hanya simulasi.
+ */
+@Composable
+fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = BarsMirror) {
+    val spectrum = rememberSpectrum(playing)
+    val shown = spectrum.level
+    val granted = spectrum.granted
+    Box(if (granted) modifier else modifier.clickable(onClick = spectrum.ask), Alignment.BottomCenter) {
         Canvas(Modifier.matchParentSize()) {
-            frame // dibaca supaya digambar ulang tiap bingkai
+            spectrum.frame.longValue // dibaca supaya digambar ulang tiap bingkai
             val step = size.width / Bands
             val w = step * .55f
             when (style) {
