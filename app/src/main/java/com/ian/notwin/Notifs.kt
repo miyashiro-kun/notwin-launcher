@@ -74,7 +74,8 @@ fun InlineNotif(item: Notif) {
 /**
  * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya. Saat salah satu dibuka,
  * kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan.
- * Bagian atasnya tetap solid, hanya tepi bawah dekat taskbar yang memudar.
+ * Kalau terdorong sampai ke belakang taskbar, tepi bawahnya memudar. Selama kartu yang dibuka
+ * masih muat di ruang kosong, start menu tetap solid.
  */
 @Composable
 fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
@@ -85,18 +86,21 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
     val grow by animateFloatAsState(if (full) 1f else 0f, spring(.85f, 300f), label = "dorong")
     val shift = remember { mutableIntStateOf(0) }
     BackHandler(full) { expanded = null }
+    // 0 = tidak terdorong (solid), 1 = terdorong cukup jauh; naik bertahap supaya gradasinya tidak muncul mendadak
+    fun Density.fadeStrength() = grow.coerceIn(0f, 1f) * (shift.intValue / 48.dp.toPx()).coerceIn(0f, 1f)
     Layout({
         Box(Modifier.graphicsLayer {
-            compositingStrategy = if (grow > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            compositingStrategy = if (fadeStrength() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         }.drawWithContent {
             drawContent()
-            if (grow > 0f) {
+            val strength = fadeStrength()
+            if (strength > 0f) {
                 // batas bawah yang masih terlihat di atas taskbar
                 val end = (size.height - shift.intValue).coerceAtLeast(1f)
                 val fade = minOf(96.dp.toPx(), end * .45f)
                 drawRect(
                     Brush.verticalGradient(
-                        listOf(Color.Black, Color.Black.copy(alpha = (1f - grow).coerceIn(0f, 1f))),
+                        listOf(Color.Black, Color.Black.copy(alpha = 1f - strength)),
                         startY = end - fade, endY = end,
                     ),
                     blendMode = BlendMode.DstIn,
