@@ -3,6 +3,10 @@ package com.ian.notwin
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.*
+import android.app.Notification
+import android.app.PendingIntent
+import android.service.notification.StatusBarNotification
+import androidx.compose.runtime.*
 import android.content.pm.ApplicationInfo
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -12,7 +16,34 @@ import android.service.notification.NotificationListenerService
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
-class NotifListener : NotificationListenerService()
+class Notif(val key: String, val pkg: String, val title: String, val text: String, val time: Long, val open: PendingIntent?, val auto: Boolean, val clearable: Boolean)
+
+class NotifListener : NotificationListenerService() {
+    companion object {
+        var items by mutableStateOf(emptyList<Notif>())
+        private var service: NotifListener? = null
+        fun dismiss(key: String) { runCatching { service?.cancelNotification(key) } }
+    }
+    override fun onListenerConnected() { service = this; refresh() }
+    override fun onListenerDisconnected() { service = null; items = emptyList() }
+    override fun onNotificationPosted(sbn: StatusBarNotification?) = refresh()
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
+
+    private fun refresh() {
+        items = runCatching {
+            activeNotifications.filter {
+                val n = it.notification
+                it.packageName != packageName && n.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
+                    !it.isOngoing && !n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
+            }.map {
+                val n = it.notification
+                Notif(it.key, it.packageName, n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
+                    n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty(), it.postTime,
+                    n.contentIntent, n.flags and Notification.FLAG_AUTO_CANCEL != 0, it.isClearable)
+            }.filter { it.title.isNotEmpty() || it.text.isNotEmpty() }.sortedByDescending { it.time }
+        }.getOrDefault(emptyList())
+    }
+}
 
 data class App(val pkg: String, val label: String, val icon: ImageBitmap, val installed: Long, val category: String)
 

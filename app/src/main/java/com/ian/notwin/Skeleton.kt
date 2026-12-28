@@ -89,6 +89,13 @@ fun layoutBones(style: Int): List<Bone> {
             Bone(76f, 84f, 48f, 48f, 14f, 2), card(10f, 200f, 180f, 60f)) + bottom()
         10 -> listOf(Bone(40f, 10f, 120f, 120f, 60f), Bone(72f, 42f, 56f, 56f, 28f, 2), Bone(60f, 144f, 80f, 10f), card(10f, 210f, 180f, 46f)) +
             icons(219f, 4) + bottom()
+        11 -> List(5) { val a = 3.14159f * (1f + (it + .5f) / 5); Bone(88f + 76f * kotlin.math.cos(a), 130f + 76f * kotlin.math.sin(a), 24f, 24f, 8f) } +
+            Bone(76f, 108f, 48f, 24f, 8f, 2) + card(10f, 160f, 180f, 90f) + bottom()
+        12 -> List(9) { val d = 30f + it * 17 % 24; Bone(20f + it % 3 * 62f, 30f + it / 3 * 72f, d, d, d / 2) } + bottom()
+        13 -> listOf(Bone(10f, 14f, 100f, 34f, 8f, 2), card(10f, 70f, 180f, 120f), card(10f, 198f, 180f, 60f)) +
+            List(5) { Bone(20f + it * 34f, 110f + it % 2 * 30f, 26f, 26f, 9f) } + bottom()
+        14 -> List(4) { Bone(20f + it * 42f, 10f, 34f, 46f, 8f, 2) } + List(6) { card(10f, 66f + it * 33f, 180f, 27f) } + bottom()
+        15 -> Bone(60f, 14f, 80f, 80f, 30f, 2) + List(8) { Bone(12f + it % 4 * 46f, 112f + it / 4 * 50f, 40f, 40f, if (it % 2 == 0) 20f else 10f) } + bottom()
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +

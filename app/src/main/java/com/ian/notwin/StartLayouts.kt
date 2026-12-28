@@ -1,5 +1,9 @@
 package com.ian.notwin
 
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.rotate
 import android.app.Activity
 import android.content.*
 import android.graphics.BitmapFactory
@@ -46,7 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup")
 const val MaxPins = 8
 
 object StartLayout {
@@ -290,7 +294,12 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             7 -> BentoHome(s, openAll)
             8 -> TerminalHome(s, openAll)
             9 -> DeckHome(s, openAll)
-            else -> VinylHome(s, openAll)
+            10 -> VinylHome(s, openAll)
+            11 -> FanHome(s, openAll)
+            12 -> BubbleHome(s, openAll)
+            13 -> WaveHome(s, openAll)
+            14 -> FlipHome(s, openAll)
+            else -> MorphHome(s, openAll)
         }
     }
     if (editing) PinEditor(s) { editing = false }
@@ -789,4 +798,170 @@ private fun VinylHome(s: MenuState, openAll: () -> Unit) {
         s.featured(5).forEach { LiveIcon(it, s, 46) }
     }
     BottomBar(s, "Semua aplikasi", false, openAll)
+}
+
+// ---------- layout ekspresif 11 sampai 15 ----------
+
+/** 0 ke 1 dengan pegas memantul, berurutan menurut [i]. */
+@Composable
+private fun rememberPop(i: Int): Animatable<Float, AnimationVector1D> {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { delay(i * 45L); a.animateTo(1f, spring(.45f, 220f)) }
+    return a
+}
+
+@Composable
+private fun rememberLoop(millis: Int): State<Float> = rememberInfiniteTransition(label = "loop")
+    .animateFloat(0f, 2 * Math.PI.toFloat(), infiniteRepeatable(tween(millis, easing = LinearEasing)), label = "fase")
+
+/** Layout 11: aplikasi mekar seperti kipas dari bawah. */
+@Composable
+private fun FanHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val list = s.featured(8)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(230.dp), Alignment.BottomCenter) {
+        val outer = maxWidth / 2 - 30.dp
+        list.forEachIndexed { i, app ->
+            val pop = rememberPop(i)
+            val back = i >= 5
+            val count = if (back) list.size - 5 else minOf(list.size, 5)
+            val j = if (back) i - 5 else i
+            val target = Math.PI * (1.0 + (j + .5) / count)
+            val radius = if (back) outer * .56f else outer
+            val angle = (Math.PI + (target - Math.PI) * pop.value).toFloat()
+            LiveIcon(app, s, 52, Modifier.offset(radius * (kotlin.math.cos(angle) * pop.value), radius * (kotlin.math.sin(angle) * pop.value))
+                .graphicsLayer { rotationZ = (1f - pop.value) * -120f })
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(now.fmt("HH:mm"), 28, Purple, bold = true)
+            Label("${s.wx.temp}°", 13, modifier = Modifier.clickable(onClick = s.openDetail))
+        }
+    }
+    LayoutPlayer(2, Modifier.fillMaxWidth())
+    BottomBar(s, "Semua aplikasi", true, openAll)
+}
+
+/** Layout 12: gelembung beragam ukuran yang mengapung. */
+@Composable
+private fun BubbleHome(s: MenuState, openAll: () -> Unit) {
+    val phase = rememberLoop(5200)
+    val list = s.featured(9)
+    val sizes = listOf(84, 62, 70, 58, 92, 64, 72, 80, 60)
+    Label("Halo, ${StartLayout.userName}", 18, Purple, bold = true)
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        list.chunked(3).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                row.forEachIndexed { c, app ->
+                    val i = r * 3 + c
+                    val pop = rememberPop(i)
+                    Box(Modifier.graphicsLayer {
+                        scaleX = pop.value; scaleY = pop.value
+                        translationY = kotlin.math.sin(phase.value + i * 1.7f) * 6.dp.toPx()
+                        translationX = kotlin.math.cos(phase.value + i) * 3.dp.toPx()
+                    }) { LiveIcon(app, s, sizes[i]) }
+                }
+            }
+        }
+    }
+    BottomBar(s, "Semua aplikasi", false, openAll)
+}
+
+/** Layout 13: ikon berselancar di atas ombak. */
+@Composable
+private fun WaveHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val phase = rememberLoop(2800)
+    val color = Purple
+    Label(now.fmt("HH:mm"), 56, color, bold = true)
+    Label(now.fmt("EEEE, d MMMM"), 13)
+    Box(Modifier.fillMaxWidth().height(170.dp).clip(Big).background(Tile)) {
+        Canvas(Modifier.fillMaxSize()) {
+            for (layer in 0..2) {
+                val path = Path()
+                path.moveTo(0f, size.height)
+                var x = 0f
+                while (x <= size.width + 8f) {
+                    path.lineTo(x, size.height * (.58f + layer * .11f) + kotlin.math.sin(x / size.width * 7f + phase.value + layer * 2f) * 14.dp.toPx())
+                    x += 8f
+                }
+                path.lineTo(size.width, size.height); path.close()
+                drawPath(path, color.copy(alpha = .14f + layer * .08f))
+            }
+        }
+        Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            s.featured(10).forEachIndexed { i, app ->
+                val pop = rememberPop(i)
+                Box(Modifier.graphicsLayer {
+                    val w = phase.value + i * .9f
+                    translationY = kotlin.math.sin(w) * 24.dp.toPx() + (1f - pop.value) * 160.dp.toPx()
+                    rotationZ = kotlin.math.cos(w) * 12f
+                }) { LiveIcon(app, s, 56) }
+            }
+        }
+    }
+    LayoutPlayer(1, Modifier.fillMaxWidth())
+    BottomBar(s, "Semua aplikasi", true, openAll)
+}
+
+/** Layout 14: ubin membalik seperti papan jadwal bandara. */
+@Composable
+private fun FlipHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+        now.fmt("HHmm").forEachIndexed { i, digit ->
+            val turn = remember { Animatable(-90f) }
+            LaunchedEffect(digit) { turn.snapTo(-90f); turn.animateTo(0f, spring(.4f, 200f)) }
+            Box(Modifier.size(58.dp, 76.dp).graphicsLayer { rotationX = turn.value }.clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF17151A)), Alignment.Center) { Label(digit.toString(), 46, Color.White, bold = true) }
+            if (i == 1) Spacer(Modifier.width(8.dp))
+        }
+    }
+    s.featured(6).forEachIndexed { i, app ->
+        val pop = rememberPop(i * 2)
+        Row(Modifier.fillMaxWidth().graphicsLayer {
+            rotationX = (1f - pop.value) * -90f; transformOrigin = TransformOrigin(.5f, 0f); alpha = pop.value.coerceIn(0f, 1f)
+        }.clip(RoundedCornerShape(16.dp)).background(Tile).clickable { s.launch(app.pkg) }.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Image(app.icon, null, Modifier.size(30.dp).appIcon())
+            Label(app.label.uppercase(), 13, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), bold = true)
+            Icon(Ic.Next, null, Modifier.size(16.dp), Purple)
+        }
+    }
+    BottomBar(s, "Semua aplikasi", false, openAll)
+}
+
+/** Layout 15: ubin yang bentuknya terus berubah. */
+@Composable
+private fun MorphHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    val phase = rememberLoop(6000)
+    fun morph(i: Int): RoundedCornerShape {
+        fun c(k: Int) = (32 + 18 * kotlin.math.sin(phase.value + i + k * 1.6f)).toInt()
+        return RoundedCornerShape(c(0), c(1), c(2), c(3))
+    }
+    Box(Modifier.fillMaxWidth().height(160.dp), Alignment.Center) {
+        val color = Theme.accent
+        Canvas(Modifier.size(150.dp)) {
+            rotate(phase.value * 57.2958f) {
+                for (i in 0..7) rotate(i * 45f) { drawCircle(color, size.minDimension * .2f, center.copy(y = size.minDimension * .22f)) }
+            }
+            drawCircle(color, size.minDimension * .36f)
+        }
+        Label(now.fmt("HH:mm"), 34, OnAccent, bold = true)
+    }
+    s.featured(8).chunked(4).forEachIndexed { r, row ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            row.forEachIndexed { c, app ->
+                val i = r * 4 + c
+                val pop = rememberPop(i)
+                Box(Modifier.weight(1f).aspectRatio(1f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                    .clip(morph(i)).background(Picked).clickable { s.launch(app.pkg) }, Alignment.Center) {
+                    Image(app.icon, app.label, Modifier.size(44.dp).appIcon())
+                }
+            }
+            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    BottomBar(s, "Semua aplikasi", true, openAll)
 }

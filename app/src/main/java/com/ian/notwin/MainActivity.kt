@@ -107,8 +107,10 @@ class MainActivity : ComponentActivity() {
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().tap { open = false }, Alignment.BottomCenter) {
-                MenuAnimator(open, MenuAnim.selected) {
+                WithNotifs(open) {
+                  MenuAnimator(open, MenuAnim.selected) {
                     StartMenu(apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true }, { layouts = true })
+                  }
                 }
             }
             Row(

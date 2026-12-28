@@ -86,7 +86,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             Entry("Akses penggunaan", "Untuk daftar aplikasi di taskbar", Ic.Usage) {
                 system(Settings.ACTION_USAGE_ACCESS_SETTINGS)
             },
-            if (hasListener) Entry("Akses notifikasi", "Untuk judul dan cover lagu", Ic.Bell) {
+            if (hasListener) Entry("Akses notifikasi", "Untuk daftar notifikasi, judul dan cover lagu", Ic.Bell) {
                 system(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             } else null,
         ),
