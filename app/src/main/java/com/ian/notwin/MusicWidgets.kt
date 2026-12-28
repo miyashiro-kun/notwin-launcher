@@ -49,6 +49,8 @@ val MusicStyles = listOf(
     "Seekbar gelombang", "Visualizer gelap", "Latar ambient", "Multi aksi", "Ringkas 3 tingkat", "Spektrum",
     "Piringan hitam", "Kaset", "Radio retro", "Orbit", "Tiket konser",
     "Lanskap suara", "Tumpukan sampul", "Jeli", "Perahu",
+    "Osiloskop", "Sinar laser",
+    "Aurora", "Pita sutra", "Cairan", "Tali gitar",
 )
 
 object MusicStyle {
@@ -239,7 +241,8 @@ private fun palette(style: Int): Pal {
     if (style == 8) return Pal(Color(0xFF6E6478), Color.Transparent, Color.White, Color.White)
     if (MusicStyle.followAccent) {
         val a = Theme.accent
-        return if (style == 7 || style == 11 || style == 12 || style == 15 || style == 17) Pal(lerp(Color.Black, a, .25f), lerp(Color.Black, a, .45f), Color.White, lerp(Color.White, a, .35f))
+        return if (style == 7 || style == 11 || style == 12 || style == 15 || style == 17 || style == 21 || style == 22 || style == 23 || style == 26)
+            Pal(lerp(Color.Black, a, .25f), lerp(Color.Black, a, .45f), Color.White, lerp(Color.White, a, .35f))
         else Pal(lerp(Tile, a, .12f), lerp(Tile, a, .24f), if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20), a)
     }
     return when (style) {
@@ -261,6 +264,12 @@ private fun palette(style: Int): Pal {
         18 -> p(0xFFEFE9FF, 0xFFDCD2FA, 0xFF5B3FD6, 0xFF211A3A)
         19 -> p(0xFFE9F7D9, 0xFFD3ECB8, 0xFF3F7D2E, 0xFF1F2A17)
         20 -> p(0xFFFFE9D6, 0xFFFFF8F0, 0xFF1F7A99, 0xFF2A2430)
+        21 -> p(0xFF0B1714, 0xFF162C26, 0xFF42F5A7, 0xFFE6FFF4)
+        22 -> p(0xFF120C1F, 0xFF251A3B, 0xFFFF4DA6, 0xFFF7EFFF)
+        23 -> p(0xFF0A1420, 0xFF16283B, 0xFF5CF2C7, 0xFFEAFBF7)
+        24 -> p(0xFFFFF1F6, 0xFFFFDCE8, 0xFFD93B7A, 0xFF331826)
+        25 -> p(0xFFE8F6FF, 0xFFCDE9FC, 0xFF0077C2, 0xFF102433)
+        26 -> p(0xFF1B1410, 0xFF30231C, 0xFFFFB454, 0xFFFFF4E6)
         else -> p(0xFFE3F1F0, 0xFFCFE4E3, 0xFF3F7375)
     }
 }
@@ -303,6 +312,12 @@ private fun MusicFace(style: Int) {
                     18 -> CoverStack(track, a, p)
                     19 -> Jelly(track, a, p)
                     20 -> Boat(track, a, p)
+                    21 -> Oscilloscope(track, a, p)
+                    22 -> LaserBeams(track, a, p)
+                    23 -> Aurora(track, a, p)
+                    24 -> SilkRibbon(track, a, p)
+                    25 -> LiquidWave(track, a, p)
+                    26 -> GuitarStrings(track, a, p)
                     else -> Compact(track, a, p)
                 }
             }
@@ -1490,5 +1505,468 @@ private fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
         Play(t, a, p, 36)
         NextBtn(a, p, 32)
         Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+    }
+}
+
+// ---------- osiloskop ----------
+
+/**
+ * Visualizer berupa jejak osiloskop CRT (gelombang harmonik berlapis) di atas kisi tipis.
+ * Geser atau ketuk langsung di area layar osiloskop untuk mencari posisi lagu.
+ */
+@Composable
+private fun Oscilloscope(t: Track, a: Actions, p: Pal) = Column(
+    Modifier.fillMaxSize().padding(14.dp),
+    Arrangement.SpaceBetween,
+) {
+    val spectrum = rememberSpectrum(t.playing)
+    val spin = rememberSpin(t.playing, 180f)
+    val energy by animateFloatAsState(if (t.playing) 1f else .18f, spring(.5f, 180f), label = "osiloskop")
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Art(t.art, Modifier.size(40.dp), 10, a::openPlayerAccess)
+        Titles(t, p, Modifier.weight(1f).padding(horizontal = 10.dp), 14)
+        if (spectrum.granted) Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+        else Line("Ketuk: suara", 9, p.accent, Modifier.clickable(onClick = spectrum.ask))
+    }
+
+    Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(p.strip)) {
+        Scrubber(t, a, Modifier.fillMaxSize()) { at ->
+            val phase = spin.floatValue * PI.toFloat() / 180f
+            val midY = size.height / 2f
+
+            // kisi tipis ala layar CRT
+            for (i in 1..3) {
+                val y = size.height * i / 4f
+                drawLine(p.ink.copy(alpha = .08f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+            }
+            for (i in 1..7) {
+                val x = size.width * i / 8f
+                drawLine(p.ink.copy(alpha = .08f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+            }
+
+            val bass = spectrum.level.take(6).average().toFloat()
+            val mid = spectrum.level.slice(6..16).average().toFloat()
+            val treble = spectrum.level.slice(17..30).average().toFloat()
+
+            val wave = Path()
+            val steps = 90
+            for (i in 0..steps) {
+                val u = i / steps.toFloat()
+                val x = u * size.width
+                val env = sin(u * PI.toFloat()) // ujung kiri & kanan merapat ke tengah
+                val y1 = sin(u * 10f + phase * 2f) * (10f + bass * 22f)
+                val y2 = sin(u * 24f - phase * 3.5f) * (4f + mid * 14f)
+                val y3 = sin(u * 42f + phase * 5f) * (2f + treble * 10f)
+                val y = midY + (y1 + y2 + y3).dp.toPx() * .55f * env * energy
+                if (i == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
+            }
+
+            // jejak samar untuk bagian yang belum diputar
+            drawPath(wave, p.ink.copy(alpha = .28f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            // jejak menyala + glow untuk bagian yang sudah diputar
+            clipRect(right = size.width * at) {
+                drawPath(wave, p.accent.copy(alpha = .28f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(wave, p.accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            }
+            // garis penanda posisi seek
+            val cx = size.width * at
+            drawLine(p.accent.copy(alpha = .7f), Offset(cx, 6.dp.toPx()), Offset(cx, size.height - 6.dp.toPx()), 1.5.dp.toPx())
+            drawCircle(p.accent, 3.5.dp.toPx(), Offset(cx, midY))
+        }
+        Line(clock(t.position), 9, p.sub, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 4.dp))
+        Line(clock(t.duration), 9, p.sub, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 4.dp))
+    }
+
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Btn(Ic.Shuffle, "Acak", p.ink, 30, 18, a::shuffle)
+        Prev(a, p, 34)
+        Play(t, a, p, 42)
+        NextBtn(a, p, 34)
+        Btn(Ic.Repeat, "Ulang", p.ink, 30, 18, a::repeat)
+    }
+}
+
+// ---------- sinar laser ----------
+
+/**
+ * Visualizer berupa 5 berkas sinar laser panggung yang menyapu dari bawah-tengah
+ * mengikuti level spektrum. Ketuk "Ketuk: suara" bila izin audio belum aktif.
+ */
+@Composable
+private fun LaserBeams(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
+    val spectrum = rememberSpectrum(t.playing)
+    val spin = rememberSpin(t.playing, 65f)
+    val sway by animateFloatAsState(if (t.playing) 1f else .15f, spring(.45f, 160f), label = "laser")
+
+    Canvas(Modifier.fillMaxSize()) {
+        val origin = Offset(size.width / 2f, size.height + 12.dp.toPx())
+        val phase = spin.floatValue * PI.toFloat() / 180f
+        val beamColors = listOf(
+            p.accent,
+            lerp(p.accent, Color(0xFF42E8FF), .45f),
+            Color.White,
+            lerp(p.accent, Color(0xFFB16CFF), .45f),
+            p.accent,
+        )
+
+        // pendaran lampu dasar di titik asal sinar
+        drawCircle(
+            Brush.radialGradient(listOf(p.accent.copy(alpha = .38f * sway), Color.Transparent), origin, 130.dp.toPx()),
+            130.dp.toPx(),
+            origin,
+        )
+
+        // 5 kipas berkas sinar
+        val baseAngles = listOf(-48f, -24f, 0f, 24f, 48f)
+        baseAngles.forEachIndexed { i, deg ->
+            val level = spectrum.level[(i * 5 + 2).coerceIn(0, 31)]
+            val sweep = sin(phase * (1.2f + i * .35f) + i * 1.1f) * (10f + level * 14f) * sway
+            val rad = (deg + sweep - 90f) * PI.toFloat() / 180f
+            val length = size.height * 1.35f
+            val spread = (0.04f + level * 0.10f) * sway
+
+            val pLeft = origin + Offset(cos(rad - spread), sin(rad - spread)) * length
+            val pRight = origin + Offset(cos(rad + spread), sin(rad + spread)) * length
+            val beam = Path().apply {
+                moveTo(origin.x, origin.y)
+                lineTo(pLeft.x, pLeft.y)
+                lineTo(pRight.x, pRight.y)
+                close()
+            }
+            val color = beamColors[i]
+            drawPath(
+                beam,
+                Brush.linearGradient(
+                    listOf(color.copy(alpha = .34f + level * .28f), color.copy(alpha = .03f)),
+                    origin,
+                    origin + Offset(cos(rad), sin(rad)) * length,
+                ),
+            )
+            // inti sinar tipis
+            drawLine(
+                color.copy(alpha = .45f + level * .45f),
+                origin,
+                origin + Offset(cos(rad), sin(rad)) * length,
+                (1.2f + level * 1.6f).dp.toPx(),
+            )
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(46.dp), 12, a::openPlayerAccess)
+            Titles(t, p, Modifier.weight(1f).padding(horizontal = 12.dp), 15)
+            Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+        }
+
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (!spectrum.granted) {
+                Line("Ketuk: ikuti suara", 9, p.accent, Modifier.padding(bottom = 4.dp).clickable(onClick = spectrum.ask))
+            }
+            Row(
+                Modifier.clip(Round).background(p.strip.copy(alpha = .85f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                Arrangement.spacedBy(8.dp),
+                Alignment.CenterVertically,
+            ) {
+                Btn(Ic.Shuffle, "Acak", p.ink, 28, 16, a::shuffle)
+                Prev(a, p, 32)
+                Play(t, a, p, 40)
+                NextBtn(a, p, 32)
+                Btn(Ic.Repeat, "Ulang", p.ink, 28, 16, a::repeat)
+            }
+            Spacer(Modifier.height(6.dp))
+            WaveSeekBar(t.progress, t.playing, p.accent, dot = true, onSeek = a::seek)
+        }
+    }
+}
+
+// ---------- aurora ----------
+
+/**
+ * Tirai cahaya aurora berlapis dengan kurva Bezier yang meliuk mengikuti spektrum.
+ * Geser atau ketuk langsung di area latar untuk seek.
+ */
+@Composable
+private fun Aurora(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
+    val spectrum = rememberSpectrum(t.playing)
+    val spin = rememberSpin(t.playing, 42f)
+    val flow by animateFloatAsState(if (t.playing) 1f else .22f, spring(.45f, 120f), label = "aurora")
+
+    Scrubber(t, a, Modifier.fillMaxSize()) { at ->
+        val phase = spin.floatValue * PI.toFloat() / 180f
+        val colors = listOf(
+            p.accent,
+            lerp(p.accent, Color(0xFF56CCF2), .55f),
+            lerp(p.accent, Color(0xFFB388FF), .65f),
+        )
+        colors.forEachIndexed { layer, c ->
+            val energy = spectrum.level[(layer * 8 + 3).coerceIn(0, 31)]
+            val baseY = size.height * (.44f + layer * .14f)
+            val amp = (18f + energy * 34f).dp.toPx() * flow
+            val path = Path().apply {
+                moveTo(0f, size.height)
+                lineTo(0f, baseY + sin(phase + layer) * amp * .5f)
+                val c1x = size.width * .28f
+                val c1y = baseY - cos(phase * 1.4f + layer * 1.7f) * amp
+                val c2x = size.width * .68f
+                val c2y = baseY + sin(phase * 1.1f + layer * 2.3f) * amp
+                cubicTo(c1x, c1y, c2x, c2y, size.width, baseY - sin(phase + layer) * amp * .4f)
+                lineTo(size.width, size.height)
+                close()
+            }
+            drawPath(
+                path,
+                Brush.verticalGradient(
+                    listOf(c.copy(alpha = .42f - layer * .07f), Color.Transparent),
+                    startY = baseY - amp,
+                    endY = size.height,
+                ),
+            )
+            // garis tepi cahaya halus
+            val edge = Path().apply {
+                moveTo(0f, baseY + sin(phase + layer) * amp * .5f)
+                cubicTo(
+                    size.width * .28f, baseY - cos(phase * 1.4f + layer * 1.7f) * amp,
+                    size.width * .68f, baseY + sin(phase * 1.1f + layer * 2.3f) * amp,
+                    size.width, baseY - sin(phase + layer) * amp * .4f,
+                )
+            }
+            drawPath(edge, c.copy(alpha = .55f - layer * .1f), style = Stroke(2.dp.toPx()))
+        }
+        // garis progres tipis di paling bawah
+        drawLine(p.ink.copy(alpha = .18f), Offset(0f, size.height - 2.dp.toPx()), Offset(size.width, size.height - 2.dp.toPx()), 4.dp.toPx())
+        drawLine(p.accent, Offset(0f, size.height - 2.dp.toPx()), Offset(size.width * at, size.height - 2.dp.toPx()), 4.dp.toPx())
+    }
+
+    Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(46.dp), 12, a::openPlayerAccess)
+            Titles(t, p, Modifier.weight(1f).padding(horizontal = 12.dp), 15)
+            Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Line("${clock(t.position)} / ${clock(t.duration)}", 10, p.sub)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Prev(a, p, 34)
+                Play(t, a, p, 44)
+                NextBtn(a, p, 34)
+            }
+            if (spectrum.granted) Btn(Ic.Share, "Bagikan", p.ink, 30, 18, a::share)
+            else Line("Suara", 10, p.accent, Modifier.clickable(onClick = spectrum.ask))
+        }
+    }
+}
+
+// ---------- pita sutra ----------
+
+/**
+ * 3 pita sutra mengalir yang saling melilit dengan animasi fluid.
+ * Tombol putar berubah bentuk dan memantul secara ekspresif saat lagu berjalan.
+ */
+@Composable
+private fun SilkRibbon(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
+    val spectrum = rememberSpectrum(t.playing)
+    val spin = rememberSpin(t.playing, 95f)
+    val energy by animateFloatAsState(if (t.playing) 1f else .2f, spring(.4f, 180f), label = "pita")
+    val pillW by animateDpAsState(if (t.playing) 76.dp else 52.dp, spring(.45f, 280f), label = "lebar")
+    val pillR by animateDpAsState(if (t.playing) 14.dp else 26.dp, spring(.5f, 280f), label = "sudut")
+
+    Canvas(Modifier.fillMaxSize()) {
+        val phase = spin.floatValue * PI.toFloat() / 180f
+        val midY = size.height * .52f
+        val palettes = listOf(
+            p.accent.copy(alpha = .75f),
+            lerp(p.accent, Color(0xFFFF8F6B), .55f).copy(alpha = .65f),
+            lerp(p.accent, Color(0xFF7B61FF), .5f).copy(alpha = .5f),
+        )
+        palettes.forEachIndexed { i, color ->
+            val level = spectrum.level[(i * 6 + 1).coerceIn(0, 31)]
+            val ribbon = Path()
+            val steps = 48
+            for (s in 0..steps) {
+                val u = s / steps.toFloat()
+                val x = u * size.width
+                val env = sin(u * PI.toFloat())
+                val wave = sin(u * (5f + i * 1.4f) + phase * (1.5f + i * .4f) + i * 1.8f)
+                val y = midY + wave * (14f + level * 26f).dp.toPx() * energy * env
+                if (s == 0) ribbon.moveTo(x, y) else ribbon.lineTo(x, y)
+            }
+            drawPath(ribbon, color, style = Stroke((9f - i * 2f + level * 8f).dp.toPx(), cap = StrokeCap.Round))
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(44.dp), 12, a::openPlayerAccess)
+            Titles(t, p, Modifier.weight(1f).padding(horizontal = 10.dp), 15)
+            Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            WaveSeekBar(t.progress, t.playing, p.accent, dot = true, onSeek = a::seek)
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Btn(Ic.Shuffle, "Acak", p.ink, 30, 18, a::shuffle)
+                Prev(a, p, 34)
+                Box(
+                    Modifier.size(pillW, 42.dp).clip(RoundedCornerShape(pillR)).background(p.accent).clickable(onClick = a::play),
+                    Alignment.Center,
+                ) { Icon(playPainter(t), if (t.playing) "Jeda" else "Putar", Modifier.size(22.dp), p.onAccent) }
+                NextBtn(a, p, 34)
+                Btn(Ic.Repeat, "Ulang", p.ink, 30, 18, a::repeat)
+            }
+        }
+    }
+}
+
+// ---------- cairan ----------
+
+/**
+ * Efek cairan naik-turun mengikuti progres lagu dengan 2 lapisan ombak dan gelembung mengapung.
+ * Geser mendatar di mana saja pada area cairan untuk seek.
+ */
+@Composable
+private fun LiquidWave(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
+    val spin = rememberSpin(t.playing, 130f)
+    val swell by animateFloatAsState(if (t.playing) 1f else .22f, spring(.45f, 150f), label = "cairan")
+    var held by remember { mutableStateOf<Float?>(null) }
+    val shownProgress by animateFloatAsState(held ?: t.progress, spring(.45f, 180f), label = "isi")
+    val actions by rememberUpdatedState(a)
+
+    Canvas(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            detectTapGestures { actions.seek((it.x / size.width).coerceIn(0f, 1f)) }
+        }.pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = { held = (it.x / size.width).coerceIn(0f, 1f) },
+                onDragEnd = { held?.let { actions.seek(it) }; held = null },
+                onDragCancel = { held = null },
+            ) { change, _ -> held = (change.position.x / size.width).coerceIn(0f, 1f) }
+        },
+    ) {
+        val phase = spin.floatValue * PI.toFloat() / 180f
+        val topY = size.height * (0.86f - 0.68f * shownProgress.coerceIn(0f, 1f))
+
+        fun liquidPath(shift: Float, ampDp: Float) = Path().apply {
+            moveTo(0f, size.height)
+            for (i in 0..40) {
+                val u = i / 40f
+                val x = u * size.width
+                val y = topY + sin(u * 2.5f * PI.toFloat() + phase * 2f + shift) * ampDp.dp.toPx() * swell
+                lineTo(x, y)
+            }
+            lineTo(size.width, size.height)
+            close()
+        }
+
+        drawPath(liquidPath(2.4f, 8f), p.accent.copy(alpha = .32f))
+        drawPath(liquidPath(0f, 6f), p.accent.copy(alpha = .68f))
+
+        // gelembung lembut naik dari bawah
+        repeat(8) { i ->
+            val bx = size.width * ((i * 37 + 12) % 90 + 5) / 100f
+            val rise = ((spin.floatValue / 360f + i * 0.13f) % 1f)
+            val by = size.height - rise * (size.height - topY).coerceAtLeast(10f)
+            if (by > topY + 6.dp.toPx()) {
+                drawCircle(Color.White.copy(alpha = .38f * (1f - rise)), (2.5f + (i % 3) * 1.5f).dp.toPx(), Offset(bx, by))
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Art(t.art, Modifier.size(48.dp), 14, a::openPlayerAccess)
+            Titles(t, p, Modifier.weight(1f).padding(horizontal = 12.dp), 15)
+            Line("${(shownProgress * 100).roundToInt()}%", 12, p.accent, bold = true)
+        }
+        Row(
+            Modifier.align(Alignment.CenterHorizontally).clip(Round).background(p.strip.copy(alpha = .85f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            Arrangement.spacedBy(8.dp),
+            Alignment.CenterVertically,
+        ) {
+            Prev(a, p, 34)
+            Play(t, a, p, 44)
+            NextBtn(a, p, 34)
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Line(clock(t.position), 10, p.ink, bold = true)
+            Line(clock(t.duration), 10, p.ink, bold = true)
+        }
+    }
+}
+
+// ---------- tali gitar ----------
+
+/**
+ * 6 senar elastis yang bergetar saat musik diputar.
+ * Geser jari melintasi senar untuk memetik dengan pantulan pegas.
+ */
+@Composable
+private fun GuitarStrings(t: Track, a: Actions, p: Pal) = Column(
+    Modifier.fillMaxSize().padding(14.dp),
+    Arrangement.SpaceBetween,
+) {
+    val spectrum = rememberSpectrum(t.playing)
+    val spin = rememberSpin(t.playing, 220f)
+    var pluckY by remember { mutableStateOf<Float?>(null) }
+    var pluckX by remember { mutableFloatStateOf(.5f) }
+    val pluckForce by animateFloatAsState(if (pluckY != null) 1f else 0f, spring(.25f, 320f), label = "petik")
+
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Art(t.art, Modifier.size(40.dp), 10, a::openPlayerAccess)
+        Titles(t, p, Modifier.weight(1f).padding(horizontal = 10.dp), 14)
+        if (!spectrum.granted) Line("Ketuk: suara", 9, p.accent, Modifier.clickable(onClick = spectrum.ask))
+        else Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
+    }
+
+    Canvas(
+        Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(p.strip)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    pluckX = (down.position.x / size.width).coerceIn(0f, 1f)
+                    pluckY = down.position.y
+                    drag(down.id) {
+                        it.consume()
+                        pluckX = (it.position.x / size.width).coerceIn(0f, 1f)
+                        pluckY = it.position.y
+                    }
+                    pluckY = null
+                }
+            },
+    ) {
+        val phase = spin.floatValue * PI.toFloat() / 180f
+        val count = 6
+        repeat(count) { i ->
+            val yBase = size.height * (i + 1) / (count + 1)
+            val level = spectrum.level[(i * 4 + 1).coerceIn(0, 31)]
+            val fingerDist = pluckY?.let { abs(it - yBase) } ?: 999f
+            val pulled = if (fingerDist < 22.dp.toPx()) ((pluckY ?: yBase) - yBase) * pluckForce else 0f
+            val vibrate = sin(phase * (2.5f + i * .7f) + i) * (if (t.playing) (2f + level * 14f).dp.toPx() else 0f)
+            val strokeW = (1.1f + (count - i) * .35f).dp.toPx()
+
+            val stringPath = Path().apply {
+                moveTo(10.dp.toPx(), yBase)
+                quadraticTo(
+                    size.width * pluckX,
+                    yBase + pulled + vibrate,
+                    size.width - 10.dp.toPx(),
+                    yBase,
+                )
+            }
+            val color = if (i / count.toFloat() <= t.progress) p.accent else p.ink.copy(alpha = .5f)
+            drawPath(stringPath, color, style = Stroke(strokeW, cap = StrokeCap.Round))
+        }
+    }
+
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Line(clock(t.position), 10, p.sub)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Prev(a, p, 34)
+            Play(t, a, p, 42)
+            NextBtn(a, p, 34)
+        }
+        Line(clock(t.duration), 10, p.sub)
     }
 }
