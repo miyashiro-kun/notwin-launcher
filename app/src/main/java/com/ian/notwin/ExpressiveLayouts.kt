@@ -33,13 +33,13 @@ import java.util.Locale
 // ---------- widget sesuai pilihan di Pengaturan ----------
 
 @Composable
-private fun ChosenClock(s: MenuState, modifier: Modifier) =
+fun ChosenClock(s: MenuState, modifier: Modifier) =
     Square(130f, modifier) {
         if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, s.wx.city, Modifier.fillMaxSize())
     }
 
 @Composable
-private fun ChosenWeather(s: MenuState, modifier: Modifier, onClick: () -> Unit = s.openDetail) {
+fun ChosenWeather(s: MenuState, modifier: Modifier, onClick: () -> Unit = s.openDetail) {
     val style = WeatherStyle.selected
     Square(if (style == 0) 130f else 170f, modifier) {
         if (style == 0) ClassicWeather(s.wx) else WeatherCard(style, s.wx, Modifier.fillMaxSize())
@@ -50,14 +50,14 @@ private fun ChosenWeather(s: MenuState, modifier: Modifier, onClick: () -> Unit 
 // ---------- potongan expressive ----------
 
 @Composable
-private fun rememberTime(pattern: String): String {
+fun rememberTime(pattern: String): String {
     val now by produceState(Date()) { while (true) { value = Date(); delay(1000 - System.currentTimeMillis() % 1000) } }
     return SimpleDateFormat(pattern, Locale("id")).format(now)
 }
 
 /** Tombol yang bentuknya berubah dari pil menjadi kotak membulat saat ditekan. */
 @Composable
-private fun MorphButton(
+fun MorphButton(
     icon: ImageVector, label: String, modifier: Modifier, filled: Boolean, text: String? = null, onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -78,7 +78,7 @@ private fun MorphButton(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppDot(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
+fun AppDot(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     Box(modifier, Alignment.Center) {
         Box(
@@ -94,13 +94,13 @@ private fun AppDot(app: App, s: MenuState, size: Int, modifier: Modifier = Modif
 private fun MenuState.dock(count: Int) = (pins + recent + apps).distinctBy { it.pkg }.take(count)
 
 @Composable
-private fun DockRow(s: MenuState) =
+fun DockRow(s: MenuState) =
     Row(Modifier.fillMaxWidth().rise(5).clip(Round).background(Picked).padding(8.dp), Arrangement.SpaceEvenly) {
         s.dock(5).forEach { AppDot(it, s, 46) }
     }
 
 @Composable
-private fun Footer(s: MenuState, openAll: () -> Unit) = BottomBar(s, "Semua aplikasi", true, openAll)
+fun Footer(s: MenuState, openAll: () -> Unit) = BottomBar(s, "Semua aplikasi", true, openAll)
 
 @Composable
 fun MosaicHome(s: MenuState, openAll: () -> Unit) {
