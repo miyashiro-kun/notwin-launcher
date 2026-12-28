@@ -116,7 +116,7 @@ private fun PowerButton(size: Int = 44, trigger: (@Composable (() -> Unit) -> Un
             val ok = io {
                 Adb.shell(command)?.let { runCatching { it.inputStream.readBytes() }; it.destroy(); true } ?: false
             }
-            if (!ok) Toast.makeText(ctx, "Butuh ADB tersambung. Atur di Pengaturan", Toast.LENGTH_SHORT).show()
+            if (!ok) Toast.makeText(ctx, "Butuh root atau ADB. Atur di Pengaturan", Toast.LENGTH_SHORT).show()
         }
     }
     Box {
