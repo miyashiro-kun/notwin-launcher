@@ -100,13 +100,7 @@ private fun DockRow(s: MenuState) =
     }
 
 @Composable
-private fun Footer(s: MenuState, openAll: () -> Unit) =
-    Row(Modifier.fillMaxWidth().rise(6), Arrangement.spacedBy(8.dp)) {
-        MorphButton(Ic.Grid, "Semua aplikasi", Modifier.weight(1f).height(56.dp), true, "Semua aplikasi", openAll)
-        MorphButton(Ic.Settings, "Pengaturan", Modifier.size(56.dp), false, onClick = s.openSettings)
-    }
-
-// ---------- 21: Mozaik ----------
+private fun Footer(s: MenuState, openAll: () -> Unit) = BottomBar(s, "Semua aplikasi", true, openAll)
 
 @Composable
 fun MosaicHome(s: MenuState, openAll: () -> Unit) {
