@@ -63,6 +63,14 @@ fun musicBones(style: Int): List<Bone> {
             dot(204f, 122f), dot(270f, 122f), dot(212f, 168f), dot(240f, 168f), dot(268f, 168f)) + titles(190f, 30f, 90f)
         16 -> listOf(dot(0f, 136f, 11f, 0), dot(300f, 136f, 11f, 0), art(18f, 32f, 62f), dot(150f, 112f, 18f, 2), dot(92f, 112f), dot(208f, 112f)) +
             titles(94f, 44f) + List(30) { Bone(24f + it * 8.6f, 147f, 2f + it % 3 * 1.5f, 30f, 0f, if (it < 13) 2 else 1) }
+        17 -> listOf(art(14f, 10f, 40f), dot(266f, 30f, 20f, 2), dot(112f, 180f), dot(188f, 180f)) + titles(64f, 16f) +
+            List(6) { Bone(40f - it * 7f, 74f + it * 16f, 220f + it * 14f, 2.5f, 1f, if (it == 5) 2 else 1) }
+        18 -> listOf(Bone(40f, 30f, 136f, 136f, 22f), Bone(22f, 24f, 136f, 136f, 22f, 0), art(30f, 32f, 120f), Bone(188f, 118f, 96f, 46f, 16f, 2),
+            dot(214f, 180f), dot(260f, 180f)) + titles(190f, 24f, 90f)
+        19 -> listOf(dot(150f, 100f, 58f), dot(150f, 100f, 46f, 2), dot(150f, 100f, 32f, 0), dot(30f, 100f, 18f), dot(270f, 100f, 18f),
+            dot(274f, 26f, 9f, 2)) + titles(16f, 12f) + seek(16f, 182f, 268f)
+        20 -> listOf(art(14f, 12f, 44f), dot(262f, 40f, 16f, 2), Bone(0f, 112f, 300f, 86f, 0f, 2), Bone(118f, 100f, 36f, 12f, 4f, 0),
+            Bone(134f, 76f, 4f, 24f, 1f), Bone(60f, 160f, 180f, 30f, 15f, 0)) + titles(68f, 18f)
         else -> listOf(art(14f, 12f, 44f), Bone(0f, 66f, 300f, 1.5f, 0f), Bone(0f, 136f, 300f, 1.5f, 0f), Bone(14f, 152f, 110f, 9f), Bone(14f, 170f, 70f, 9f)) +
             titles(70f, 18f, 90f) + three(202f, 34f) + seek(14f, 98f, 272f) + seek(190f, 164f, 80f)
     }
