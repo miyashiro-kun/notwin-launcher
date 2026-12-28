@@ -144,7 +144,7 @@ fun Avatar(size: Int, onClick: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 private fun PinTile(app: App, s: MenuState, modifier: Modifier, card: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
-    Box(modifier) {
+    Box(modifier.rise(2 + s.pins.indexOf(app).coerceAtLeast(0), From.Pop)) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (card) Tile else Color.Transparent)
                 .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true })
@@ -270,9 +270,9 @@ private fun AllAppsButton(text: String, modifier: Modifier, filled: Boolean, onC
 @Composable
 private fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PowerButton()
-        Box(Modifier.weight(1f).padding(horizontal = 8.dp), Alignment.Center) { AllAppsButton(text, Modifier, filled, openAll) }
-        CircleBtn(Ic.Settings, "Pengaturan", onClick = s.openSettings)
+        Box(Modifier.rise(7, From.Left)) { PowerButton() }
+        Box(Modifier.weight(1f).padding(horizontal = 8.dp).rise(8), Alignment.Center) { AllAppsButton(text, Modifier, filled, openAll) }
+        Box(Modifier.rise(9, From.Right)) { CircleBtn(Ic.Settings, "Pengaturan", onClick = s.openSettings) }
     }
 
 // ---------- layout ringkas: tingginya mengikuti isi dan menempel di bawah ----------
@@ -281,11 +281,12 @@ private fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -
 @Composable
 fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
-    Column(
+    MenuScene {
+      StaggerColumn(
+        Gap,
         Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
             .background(sheet).tap {}.verticalScroll(rememberScrollState()).padding(Gap),
-        Arrangement.spacedBy(Gap),
-    ) {
+      ) {
         when (style) {
             1 -> PinnedHome(s, openAll)
             2 -> ClockHome(s, openAll) { editing = true }
@@ -301,6 +302,7 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             14 -> FlipHome(s, openAll)
             else -> MorphHome(s, openAll)
         }
+      }
     }
     if (editing) PinEditor(s) { editing = false }
 }
@@ -309,14 +311,14 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
 private fun PinnedHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(Gap)) {
-        CardBox(Modifier.weight(1f).fillMaxHeight().clickable(onClick = s.openDetail)) {
+        CardBox(Modifier.weight(1f).fillMaxHeight().rise(1, From.Left).clickable(onClick = s.openDetail)) {
             Spacer(Modifier.weight(1f))
             Label("${now.fmt("HH:mm")} • ${s.wx.temp}°", 17, bold = true)
             Label("Titik embun ${s.wx.dew}°", 12)
             Label("Kelembapan ${s.wx.humidity}%", 12)
             Spacer(Modifier.weight(1f))
         }
-        LayoutPlayer(0, Modifier.weight(1f).fillMaxHeight())
+        LayoutPlayer(0, Modifier.weight(1f).fillMaxHeight().rise(2, From.Right))
     }
     CardBox(Modifier.fillMaxWidth()) {
         SectionHead("Disematkan", Ic.Next, "Semua aplikasi", openAll)
@@ -351,11 +353,11 @@ private fun PinnedHome(s: MenuState, openAll: () -> Unit) {
 private fun ClockHome(s: MenuState, openAll: () -> Unit, edit: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().height(148.dp), Arrangement.spacedBy(Gap)) {
-        Column(Modifier.weight(1.8f).fillMaxHeight().clip(Big).background(Tile), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1.8f).fillMaxHeight().rise(1, From.Left).clip(Big).background(Tile), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(now.fmt("HH:mm"), color = Purple, fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             Label(now.fmt("EEE, d MMM").uppercase(), 16, Purple, bold = true)
         }
-        Column(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile).clickable(onClick = s.openDetail),
+        Column(Modifier.weight(1f).fillMaxHeight().rise(2, From.Right).clip(Big).background(Tile).clickable(onClick = s.openDetail),
             Arrangement.Center, Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(36.dp))
             Text("${s.wx.temp}°", color = Dark, fontSize = 30.sp, lineHeight = 36.sp)
@@ -433,22 +435,22 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
     val shown = s.apps.matching(s.query, sort.intValue).filter {
         searching || tab == null || (if (tab == "") it in s.pins else it.category == tab)
     }
-    Column(
+    MenuScene { Column(
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
             .background(sheet).tap {}.padding(Gap),
         Arrangement.spacedBy(Gap),
     ) {
         if (!searching) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().rise(0, From.Left), Arrangement.SpaceBetween) {
                 Row(Modifier.clip(Round).background(Tile).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ic.Clock, null, Modifier.size(16.dp), Purple)
                     Label(now.fmt("HH:mm • EEE, d MMM"), 12, modifier = Modifier.padding(start = 6.dp))
                 }
                 WeatherChip(s)
             }
-            LayoutPlayer(3, Modifier.fillMaxWidth())
+            LayoutPlayer(3, Modifier.fillMaxWidth().rise(2, From.Right))
         }
-        Column(Modifier.weight(1f).clip(Big).background(Tile).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(Modifier.weight(1f).rise(4).clip(Big).background(Tile).padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Label(if (searching) "Hasil pencarian" else "Semua Aplikasi", 14, Purple, Modifier.weight(1f), bold = true)
                 SortButton(s, sort)
@@ -462,7 +464,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f)) {
                 items(shown, key = { it.pkg }) { app ->
                     var menu by remember { mutableStateOf(false) }
-                    Box {
+                    Box(Modifier.rise(5 + shown.indexOf(app) % 12, From.Pop)) {
                         AppItem(app, { menu = true }) { s.launch(app.pkg) }
                         AppMenu(app, menu, app in s.pins, { s.togglePin(app) }) { menu = false }
                     }
@@ -470,13 +472,13 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
                 if (searching) item(span = { GridItemSpan(maxLineSpan) }) { WebRow(s.query) }
             }
         }
-        SearchBar(s, Modifier.focusRequester(focus))
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        SearchBar(s, Modifier.rise(6).focusRequester(focus))
+        Row(Modifier.fillMaxWidth().rise(7), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             PowerButton()
             Box(Modifier.clip(Round).background(Tile).padding(horizontal = 14.dp, vertical = 8.dp)) { Label("${s.apps.size} aplikasi", 12) }
             CircleBtn(Ic.Settings, "Pengaturan", onClick = s.openSettings)
         }
-    }
+    } }
 }
 
 /** Layout 5: sidebar. */
@@ -489,13 +491,13 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
     val now = rememberNow()
     val sort = rememberSort(s.prefs)
     val searching = s.query.isNotEmpty()
-    Row(
+    MenuScene { Row(
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
             .background(sheet).tap {}.padding(Gap),
     ) {
-        Column(Modifier.width(78.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.width(78.dp).fillMaxHeight().rise(0, From.Left), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Gap)) {
-                CardBox(Modifier.fillMaxWidth()) {
+                CardBox(Modifier.fillMaxWidth().rise(2, From.Pop)) {
                     listOf("HH", "mm").forEach {
                         Text(now.fmt(it), Modifier.fillMaxWidth(), Purple, 38.sp, fontWeight = FontWeight.Bold,
                             lineHeight = 40.sp, textAlign = TextAlign.Center)
@@ -520,9 +522,9 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
         }
         VerticalDivider(Modifier.padding(horizontal = 8.dp), color = Dark.copy(alpha = .15f))
         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
-            SearchBar(s, Modifier.focusRequester(focus))
-            if (!searching) LayoutPlayer(4, Modifier.fillMaxWidth())
-            Column(Modifier.weight(1f).clip(Big).background(Tile).padding(8.dp)) {
+            SearchBar(s, Modifier.rise(1, From.Right).focusRequester(focus))
+            if (!searching) LayoutPlayer(4, Modifier.fillMaxWidth().rise(3, From.Right))
+            Column(Modifier.weight(1f).rise(4).clip(Big).background(Tile).padding(8.dp)) {
                 Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Label(if (searching) "Hasil pencarian" else "Semua Aplikasi", 14, Purple, Modifier.weight(1f), bold = true)
                     SortButton(s, sort)
@@ -530,7 +532,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(s.apps.matching(s.query, sort.intValue), key = { it.pkg }) { app ->
                         var menu by remember { mutableStateOf(false) }
-                        Box {
+                        Box(Modifier.rise(5 + s.apps.indexOf(app) % 10, From.Right)) {
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Picked)
                                     .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true })
@@ -547,8 +549,9 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
                 }
             }
         }
-    }
+    } }
 }
+
 
 // ---------- halaman pilihan ----------
 
@@ -623,7 +626,7 @@ private fun MenuState.featured(n: Int) =
 @OptIn(ExperimentalFoundationApi::class)
 private fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
-    Box(modifier.size(size.dp).clip(RoundedCornerShape(30)).background(Picked)
+    Box(modifier.rise(2 + s.apps.indexOf(app) % 8, From.Pop).size(size.dp).clip(RoundedCornerShape(30)).background(Picked)
         .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }), Alignment.Center) {
         Image(app.icon, app.label, Modifier.size((size * .68f).dp).appIcon())
         AppMenu(app, menu, app in s.pins, { s.togglePin(app) }) { menu = false }
@@ -632,6 +635,7 @@ private fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Mod
 
 @Composable
 private fun MiniControls(m: NowPlaying, color: Color) = Row(verticalAlignment = Alignment.CenterVertically) {
+    PlayerListButton()
     listOf(Triple(R.drawable.ic_prev, "Sebelumnya", m.prev), Triple(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", m.play),
         Triple(R.drawable.ic_next, "Berikutnya", m.next)).forEach { (icon, label, click) ->
         Box(Modifier.size(40.dp).clip(Round).clickable(onClick = click), Alignment.Center) {

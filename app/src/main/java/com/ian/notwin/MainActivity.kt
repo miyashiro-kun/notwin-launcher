@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
         Page(animations) { MenuAnimScreen(prefs) { animations = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
         Page(personalize) { PersonalizeScreen(prefs) { personalize = false } }
+        if (PlayerPanel.open) PlayerSheet()
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
     }
 }

@@ -163,11 +163,13 @@ fun StartMenu(
                         enter = expandVertically(tween(350)) + fadeIn(tween(300)),
                         exit = shrinkVertically(tween(350)) + fadeOut(tween(200)),
                     ) {
-                        Column(Modifier.padding(bottom = Gap), Arrangement.spacedBy(Gap)) {
-                            Widgets(wx, openDetail)
-                            MusicPlayer()
-                            Favorites(pins, launch)
-                            ShortcutButton(prefs, version, openPicker)
+                        CompositionLocalProvider(LocalBorn provides born) {
+                            StaggerColumn(Gap, Modifier.padding(bottom = Gap)) {
+                                Widgets(wx, openDetail)
+                                MusicPlayer()
+                                Favorites(pins, launch)
+                                ShortcutButton(prefs, version, openPicker)
+                            }
                         }
                     }
                 }
@@ -272,11 +274,11 @@ private fun AppRow(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
 private fun Widgets(wx: Wx, openDetail: () -> Unit) {
     val style = WeatherStyle.selected
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
-        Square(if (style == 0) 130f else 170f, Modifier.weight(1f)) {
+        Square(if (style == 0) 130f else 170f, Modifier.weight(1f).rise(1, From.Left)) {
             if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
         }
-        Square(130f, Modifier.weight(1f)) {
+        Square(130f, Modifier.weight(1f).rise(2, From.Right)) {
             if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
         }
     }
@@ -292,7 +294,7 @@ private fun Favorites(pins: List<App>, launch: (String) -> Unit) {
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { a ->
                         Column(
-                            Modifier.weight(1f).clip(Soft).clickable { launch(a.pkg) }.padding(vertical = 8.dp),
+                            Modifier.weight(1f).rise(4 + pins.indexOf(a), From.Pop).clip(Soft).clickable { launch(a.pkg) }.padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Image(a.icon, null, Modifier.size(46.dp).appIcon())

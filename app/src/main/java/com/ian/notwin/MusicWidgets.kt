@@ -144,7 +144,7 @@ private class Actions(val ctx: Context, val t: Track) {
     }
     /** Tanpa akses notifikasi judul lagu tidak terbaca; ketuk sampul untuk memberi izin. */
     fun openPlayerAccess() {
-        if (t.mc != null) return
+        if (t.mc != null) { PlayerPanel.open = true; return }
         val declared = runCatching { ctx.packageManager.getServiceInfo(ComponentName(ctx, NotifListener::class.java), 0) }.isSuccess
         if (declared) ctx.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         else Toast.makeText(ctx, "Ini APK lite. Pasang APK full untuk info lagu", Toast.LENGTH_LONG).show()
@@ -179,7 +179,13 @@ private fun palette(style: Int): Pal {
 }
 
 @Composable
-fun MusicPlayer(style: Int = MusicStyle.selected) {
+fun MusicPlayer(style: Int = MusicStyle.selected) = Box {
+    MusicFace(style)
+    PlayerListButton(Modifier.align(Alignment.TopEnd).padding(4.dp))
+}
+
+@Composable
+private fun MusicFace(style: Int) {
     val track = rememberTrack()
     if (style == 0) { ClassicPlayer(track); return }
     val p = palette(style)
@@ -581,13 +587,21 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
 @Composable
 fun LayoutPlayer(variant: Int, modifier: Modifier) {
     if (variant != 0 && MusicStyle.selected != 0) { Box(modifier) { MusicPlayer() }; return }
+    Box(modifier) {
+        LayoutFace(variant, Modifier.fillMaxWidth().then(if (variant == 0) Modifier.fillMaxHeight() else Modifier))
+        PlayerListButton(Modifier.align(Alignment.TopEnd).padding(4.dp))
+    }
+}
+
+@Composable
+private fun LayoutFace(variant: Int, modifier: Modifier) {
     val t = rememberTrack()
     val a = Actions(LocalContext.current, t)
     val ink = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
     val p = Pal(Tile, Picked, ink, Theme.accent)
     if (variant == 0) {
         Row(modifier.clip(Big).background(Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(t.art, Modifier.size(62.dp), 14, a::openPlayerAccess)
+            Art(t.art, Modifier.size(62.dp).rise(3, From.Pop), 14, a::openPlayerAccess)
             Column(Modifier.weight(1f).padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Line(t.title, 13, p.ink, Modifier.basicMarquee(), bold = true)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -609,8 +623,8 @@ fun LayoutPlayer(variant: Int, modifier: Modifier) {
             Image(blur, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = .35f)
         }
         Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art(t.art, Modifier.size(if (compact) 72.dp else 96.dp), 18, a::openPlayerAccess)
-            Column(Modifier.weight(1f).padding(start = 10.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+            Art(t.art, Modifier.size(if (compact) 72.dp else 96.dp).rise(3, From.Pop), 18, a::openPlayerAccess)
+            Column(Modifier.weight(1f).padding(start = 10.dp).rise(5, From.Right), Arrangement.Center, Alignment.CenterHorizontally) {
                 Line(t.title, if (compact) 13 else 16, p.accent, Modifier.basicMarquee(), bold = true)
                 Line(t.artist, if (compact) 10 else 12, p.sub)
                 WaveSeekBar(t.progress, t.playing, p.accent, onSeek = a::seek)
