@@ -24,7 +24,8 @@ import android.service.media.MediaBrowserService
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -92,22 +93,6 @@ fun PlayerSheet() {
     val controls = mc?.transportControls
     fun custom(name: String) { controls?.sendCustomAction(name, Bundle()) }
 
-    // jejak folder yang sedang dibuka; kosong berarti akar
-    val path = remember { mutableStateListOf<Pair<String, String>>() }
-    var entries by remember { mutableStateOf<List<MediaBrowser.MediaItem>?>(null) }
-    var queueTab by remember { mutableStateOf(false) }
-    DisposableEffect(browser, path.lastOrNull()?.first) {
-        val b = browser
-        val id = path.lastOrNull()?.first ?: b?.root
-        entries = null
-        val callback = object : MediaBrowser.SubscriptionCallback() {
-            override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) { entries = children }
-            override fun onError(parentId: String) { entries = emptyList() }
-        }
-        if (b != null && id != null) b.subscribe(id, callback)
-        onDispose { if (b != null && id != null && b.isConnected) b.unsubscribe(id) }
-    }
-
     fun clock(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
     val accent = MaterialTheme.colorScheme
     Dialog({ PlayerPanel.open = false }, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -130,13 +115,14 @@ fun PlayerSheet() {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Tile).padding(16.dp),
                 Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val corner by animateDpAsState(if (playing) 24.dp else 56.dp, spring(.6f, 200f), label = "sudut")
-                    Box(Modifier.size(112.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(accent.primaryContainer), Alignment.Center) {
+                    val spin = remember { Animatable(0f) }
+                    LaunchedEffect(playing) { while (playing) spin.animateTo(spin.value + 30f, tween(1000, easing = LinearEasing)) }
+                    Box(Modifier.size(128.dp).graphicsLayer { rotationZ = spin.value }.clip(RoundedCornerShape(50)).background(accent.primaryContainer), Alignment.Center) {
                         if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Icon(Ic.Music, null, Modifier.size(48.dp), accent.onPrimaryContainer)
                     }
                     Column(Modifier.weight(1f).padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
-                        Text(title ?: "Belum ada lagu", Modifier.basicMarquee(), Dark, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        Text(title ?: "Belum ada lagu", Modifier.basicMarquee(), Dark, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, maxLines = 1)
                         Text(meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -159,70 +145,41 @@ fun PlayerSheet() {
                     RoundControl(PlayerIcons.Repeat, "Ulang", 44, Color.Transparent, Dark) { custom("namida_widget_repeat") }
                 }
             }
-            Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(4.dp)) {
-                listOf("Perpustakaan", "Antrean").forEachIndexed { i, name ->
-                    val on = queueTab == (i == 1)
-                    Box(Modifier.weight(1f).height(38.dp).clip(Round).background(if (on) accent.primary else Color.Transparent)
-                        .clickable { queueTab = i == 1 }, Alignment.Center) {
-                        Text(name, color = if (on) accent.onPrimary else Dark, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-            if (!queueTab && path.isNotEmpty()) AssistChip({ path.removeAt(path.lastIndex) }, { Text("‹ ${path.last().second}") },
-                Modifier.align(Alignment.Start))
-
-            @Composable
-            fun Line(title: String, sub: String, active: Boolean, folder: Boolean, click: () -> Unit) = Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (active) Picked else Tile)
-                    .clickable(onClick = click).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (active) accent.primary else accent.primaryContainer), Alignment.Center) {
-                    Icon(if (folder) Ic.Queue else if (active) PlayerIcons.Bars else Ic.Music, null, Modifier.size(20.dp),
-                        if (active) accent.onPrimary else accent.onPrimaryContainer)
-                }
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(title, color = Dark, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (sub.isNotEmpty()) Text(sub, color = Purple, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                if (folder) Icon(Ic.Next, null, Modifier.size(18.dp), Dark)
-            }
-
-            // lagu yang sedang diputar langsung dibawa ke paling atas
+            val queue = mc?.queue.orEmpty()
+            val activeAt = queue.indexOfFirst { it.queueId == state?.activeQueueItemId }
             val listState = rememberLazyListState()
-            val activeAt = if (queueTab) mc?.queue.orEmpty().indexOfFirst { it.queueId == state?.activeQueueItemId }
-                else entries.orEmpty().indexOfFirst { it.mediaId == meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) }
-            var shownTab by remember { mutableStateOf<Boolean?>(null) }
-            LaunchedEffect(queueTab, activeAt) {
-                if (activeAt < 0) { if (shownTab != queueTab) listState.scrollToItem(0); return@LaunchedEffect }
-                if (shownTab == queueTab) listState.animateScrollToItem(activeAt) else listState.scrollToItem(activeAt)
-                shownTab = queueTab
+            LaunchedEffect(activeAt) { if (activeAt >= 0) listState.animateScrollToItem(activeAt) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.Bottom) {
+                Text("Antrean", Modifier.weight(1f), Dark, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                if (queue.isNotEmpty()) Text("${queue.size} lagu", color = Purple, style = MaterialTheme.typography.labelLarge)
             }
-
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (queueTab) {
-                    val queue = mc?.queue.orEmpty()
-                    if (queue.isEmpty()) item { Line("Antrean tidak dikirim di sini", "Buka lewat Perpustakaan", false, true) { queueTab = false; path.clear() } }
-                    items(queue) { q ->
-                        Line(q.description.title?.toString().orEmpty(), q.description.subtitle?.toString().orEmpty(),
-                            q.queueId == state?.activeQueueItemId, false) { controls?.skipToQueueItem(q.queueId) }
-                    }
-                } else {
-                    val list = entries
-                    if (list.isNullOrEmpty()) item {
-                        Line(if (failed) "Tidak bisa tersambung" else if (list == null) "Memuat..." else "Daftar kosong",
-                            "Ketuk untuk membuka Namida", false, false) {
-                            ctx.packageManager.getLaunchIntentForPackage(service?.packageName ?: Namida)?.let(ctx::startActivity)
+            if (queue.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
+                Icon(Ic.Queue, null, Modifier.size(48.dp), Purple)
+                Text("Antrean masih kosong", Modifier.padding(12.dp), Dark)
+                Button({ ctx.packageManager.getLaunchIntentForPackage(service?.packageName ?: Namida)?.let(ctx::startActivity) }) { Text("Buka Namida") }
+            } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                itemsIndexed(queue) { i, q ->
+                    val on = i == activeAt
+                    val top by animateDpAsState(if (on || i == 0) 32.dp else 8.dp, spring(.6f, 300f), label = "atas")
+                    val bottom by animateDpAsState(if (on || i == queue.lastIndex) 32.dp else 8.dp, spring(.6f, 300f), label = "bawah")
+                    val ink = if (on) accent.onPrimary else Dark
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = if (on) 5.dp else 0.dp)
+                            .clip(RoundedCornerShape(top.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp)))
+                            .background(if (on) accent.primary else Tile)
+                            .clickable { controls?.skipToQueueItem(q.queueId) }
+                            .padding(horizontal = 16.dp, vertical = if (on) 18.dp else 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.width(36.dp)) {
+                            if (on) Icon(PlayerIcons.Bars, "Sedang diputar", tint = ink)
+                            else Text("${i + 1}", color = Purple, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
                         }
-                    }
-                    items(list.orEmpty()) { m ->
-                        val d = m.description
-                        val id = m.mediaId.orEmpty()
-                        Line(d.title?.toString().orEmpty(), if (m.isBrowsable) "" else d.subtitle?.toString().orEmpty(),
-                            id == meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID), m.isBrowsable) {
-                            if (m.isBrowsable) path.add(id to d.title?.toString().orEmpty())
-                            else controls?.playFromMediaId(id, Bundle())
+                        Column(Modifier.weight(1f)) {
+                            Text(q.description.title?.toString().orEmpty(), color = ink, fontSize = if (on) 17.sp else 14.sp,
+                                fontWeight = if (on) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(q.description.subtitle?.toString().orEmpty(), color = ink.copy(alpha = .65f), fontSize = 12.sp,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -261,5 +218,5 @@ fun PlayerListPill(modifier: Modifier = Modifier) =
     Row(modifier.clip(Round).background(Picked).clickable { PlayerPanel.open = true }.padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Queue, null, Modifier.size(16.dp), Dark)
-        Text("Playlist & antrean", Modifier.padding(start = 8.dp), Dark, fontSize = 12.sp)
+        Text("Antrean", Modifier.padding(start = 8.dp), Dark, fontSize = 12.sp)
     }
