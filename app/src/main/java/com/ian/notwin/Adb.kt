@@ -19,7 +19,8 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 
 /**
- * ADB bawaan: hak shell tanpa Shizuku. Panggil dari thread latar. Dua cara:
+ * Perintah shell lewat root atau ADB bawaan (tanpa Shizuku). Panggil dari thread latar. Tiga cara:
+ *  - Root (su): tanpa pairing, tanpa PC, tanpa Wireless debugging.
  *  - Wireless debugging (Android 11+): pairing dengan kode, tetapi sistem menampilkan notifikasi wireless.
  *  - USB: PC menjalankan `adb tcpip 5555` sekali lewat kabel, lalu aplikasi tersambung ke localhost.
  *    Tidak memakai Wireless debugging, jadi tidak ada notifikasi wireless.
@@ -39,7 +40,28 @@ object Adb {
         private set(v) { sp().edit().putBoolean("usb", v).apply() }
     val wirelessPaired: Boolean get() = Build.VERSION.SDK_INT >= 30 && sp().getBoolean("paired", false)
     val usbReady: Boolean get() = sp().getBoolean("usb_ok", false)
-    val paired: Boolean get() = if (usbMode) usbReady else wirelessPaired
+    var rootMode: Boolean
+        get() = sp().getBoolean("root", false)
+        private set(v) { sp().edit().putBoolean("root", v).apply() }
+    val paired: Boolean get() = rootMode || if (usbMode) usbReady else wirelessPaired
+
+    /** Menjalankan perintah sebagai root. null bila tidak ada su, ditolak, atau perintah gagal. */
+    private fun su(cmd: String): Process? = try {
+        ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start()
+            .takeIf { it.waitFor() == 0 }
+            .also { if (it == null) lastError = "Root ditolak atau perintah gagal" }
+    } catch (t: Throwable) {
+        lastError = "Root: ${t.message ?: t}"
+        null
+    }
+
+    /** Meminta izin root (dialog Magisk/KernelSU muncul di sini) lalu memakainya bila diberikan. */
+    fun enableRoot(): Boolean {
+        val ok = su("id -u")?.inputStream?.bufferedReader()?.use { it.readText().trim() } == "0"
+        rootMode = ok
+        if (ok) try { manager?.disconnect() } catch (_: Throwable) { }
+        return ok
+    }
 
     @Synchronized
     private fun get(): Manager = manager ?: Manager().also { manager = it }
@@ -48,6 +70,7 @@ object Adb {
         val ok = get().pair("127.0.0.1", port, code)
         if (ok) {
             sp().edit().putBoolean("paired", true).apply()
+            rootMode = false
             switchMode(false)
         }
         return ok
@@ -74,12 +97,13 @@ object Adb {
             if (ok) break
             try { Thread.sleep(1500) } catch (_: InterruptedException) { break }
         }
-        if (ok) { sp().edit().putBoolean("usb_ok", true).apply(); switchMode(true) }
+        if (ok) { sp().edit().putBoolean("usb_ok", true).apply(); rootMode = false; switchMode(true) }
         return ok
     }
 
     @Synchronized
     fun connect(): Boolean {
+        if (rootMode) return su("true") != null
         val m = get()
         if (!m.isConnected) {
             if (usbMode) m.connect("127.0.0.1", USB_PORT) else m.autoConnect(app, 6000)
@@ -89,6 +113,7 @@ object Adb {
 
     fun shell(cmd: String): Process? {
         if (!paired) return null
+        if (rootMode) return su(cmd)
         return try {
             if (!connect()) throw IOException(if (usbMode) "adb tcpip 5555 mati? Jalankan lagi dari PC" else "Wireless debugging mati?")
             AdbProcess(get().openStream("shell:$cmd"))
