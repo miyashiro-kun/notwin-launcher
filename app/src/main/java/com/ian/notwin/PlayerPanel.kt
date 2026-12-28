@@ -83,15 +83,15 @@ fun PlayerSheet() {
 
     // jejak folder yang sedang dibuka; kosong berarti akar
     val path = remember { mutableStateListOf<Pair<String, String>>() }
-    var items by remember { mutableStateOf<List<MediaBrowser.MediaItem>?>(null) }
+    var entries by remember { mutableStateOf<List<MediaBrowser.MediaItem>?>(null) }
     var queueTab by remember { mutableStateOf(false) }
     DisposableEffect(browser, path.lastOrNull()?.first) {
         val b = browser
         val id = path.lastOrNull()?.first ?: b?.root
-        items = null
+        entries = null
         val callback = object : MediaBrowser.SubscriptionCallback() {
-            override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) { items = children }
-            override fun onError(parentId: String) { items = emptyList() }
+            override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) { entries = children }
+            override fun onError(parentId: String) { entries = emptyList() }
         }
         if (b != null && id != null) b.subscribe(id, callback)
         onDispose { if (b != null && id != null && b.isConnected) b.unsubscribe(id) }
@@ -159,7 +159,7 @@ fun PlayerSheet() {
                             q.queueId == state?.activeQueueItemId) { controls?.skipToQueueItem(q.queueId) }
                     }
                 } else {
-                    val list = items
+                    val list = entries
                     if (list.isNullOrEmpty()) item {
                         Line(if (failed) "Tidak bisa tersambung ke pemutar" else if (list == null) "Memuat..." else "Daftar kosong",
                             "Ketuk untuk membuka Namida", false) {
