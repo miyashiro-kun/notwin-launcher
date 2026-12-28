@@ -95,7 +95,7 @@ fun layoutBones(style: Int): List<Bone> {
         13 -> listOf(Bone(10f, 14f, 100f, 34f, 8f, 2), card(10f, 70f, 180f, 120f), card(10f, 198f, 180f, 60f)) +
             List(5) { Bone(20f + it * 34f, 110f + it % 2 * 30f, 26f, 26f, 9f) } + bottom()
         14 -> List(4) { Bone(20f + it * 42f, 10f, 34f, 46f, 8f, 2) } + List(6) { card(10f, 66f + it * 33f, 180f, 27f) } + bottom()
-        15 -> Bone(60f, 14f, 80f, 80f, 30f, 2) + List(8) { Bone(12f + it % 4 * 46f, 112f + it / 4 * 50f, 40f, 40f, if (it % 2 == 0) 20f else 10f) } + bottom()
+        15 -> listOf(Bone(60f, 14f, 80f, 80f, 30f, 2)) + List(8) { Bone(12f + it % 4 * 46f, 112f + it / 4 * 50f, 40f, 40f, if (it % 2 == 0) 20f else 10f) } + bottom()
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +
