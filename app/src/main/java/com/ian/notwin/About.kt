@@ -74,10 +74,10 @@ fun UpdatePopup() {
 }
 
 @Composable
-fun AboutScreen(updateOnly: Boolean, close: () -> Unit) {
+fun AboutScreen(close: () -> Unit) {
     val ctx = LocalContext.current
     BackHandler(onBack = close)
-    LaunchedEffect(Unit) { if (updateOnly) Updater.check() }
+    LaunchedEffect(Unit) { Updater.check() }
     fun link(url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     Column(
         Modifier.fillMaxSize().background(PageBg).verticalScroll(rememberScrollState()).systemBarsPadding().padding(16.dp),
@@ -85,26 +85,24 @@ fun AboutScreen(updateOnly: Boolean, close: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundAction(Ic.Back, "Kembali", close)
-            Text(if (updateOnly) "Update aplikasi" else "Tentang", Modifier.padding(start = 12.dp), Dark,
+            Text("Tentang", Modifier.padding(start = 12.dp), Dark,
                 style = MaterialTheme.typography.headlineSmall)
         }
-        if (!updateOnly) {
-            val icon = remember { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }
-            val colors = MaterialTheme.colorScheme
-            Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
-                .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(icon, null, Modifier.size(84.dp))
-                Text("Notwin Launcher", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Versi ${BuildConfig.VERSION_NAME}", color = Color.White.copy(alpha = .85f))
-            }
-            Panel {
-                Text("Tentang aplikasi", color = Dark, style = MaterialTheme.typography.titleMedium)
-                Text("Launcher Android dengan start menu, beragam layout dan widget jam, cuaca serta musik, " +
-                    "daftar notifikasi, dan tema yang bisa disesuaikan.", color = Dark, fontSize = 14.sp)
-            }
+        val icon = remember { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
+            .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(icon, null, Modifier.size(84.dp))
+            Text("Notwin Launcher", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Versi ${BuildConfig.VERSION_NAME}", color = Color.White.copy(alpha = .85f))
+        }
+        Panel {
+            Text("Tentang aplikasi", color = Dark, style = MaterialTheme.typography.titleMedium)
+            Text("Launcher Android dengan start menu, beragam layout dan widget jam, cuaca serta musik, " +
+                "daftar notifikasi, dan tema yang bisa disesuaikan.", color = Dark, fontSize = 14.sp)
         }
         UpdatePanel()
-        if (!updateOnly) Panel {
+        Panel {
             Text("Profil pembuat", color = Dark, style = MaterialTheme.typography.titleMedium)
             listOf("TikTok" to "https://www.tiktok.com/@miyashiro_ia", "Instagram" to "https://www.instagram.com/miyashiro_ia/")
                 .forEach { (name, url) ->
