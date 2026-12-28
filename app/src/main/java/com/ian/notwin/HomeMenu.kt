@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
 class HomeMenuActions(
     val settings: () -> Unit, val theme: () -> Unit, val wallpaper: () -> Unit, val layouts: () -> Unit,
     val animations: () -> Unit, val startIcon: () -> Unit, val weather: () -> Unit, val clock: () -> Unit,
-    val music: () -> Unit, val location: () -> Unit, val shortcut: () -> Unit,
+    val music: () -> Unit, val shortcut: () -> Unit,
 )
 
 /**
@@ -123,7 +123,6 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                     Item("Jam", Ic.Clock, ClockStyles[ClockStyle.selected]) { go(actions.clock) }
                     Item("Musik", Ic.Music, MusicStyles[MusicStyle.selected]) { go(actions.music) }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    Item("Lokasi cuaca", Ic.Place) { go(actions.location) }
                     Item("Tombol shortcut", Ic.Bolt) { go(actions.shortcut) }
                 }
                 else -> {
