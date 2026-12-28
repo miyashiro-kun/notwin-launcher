@@ -1,5 +1,10 @@
 package com.ian.notwin
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -50,7 +55,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali")
 const val MaxPins = 8
 
 object StartLayout {
@@ -97,7 +102,7 @@ private fun CircleBtn(icon: ImageVector, label: String, size: Int = 44, onClick:
 
 /** Mematikan layar dan membuka menu daya hanya bisa lewat ADB bawaan. */
 @Composable
-private fun PowerButton(size: Int = 44) {
+private fun PowerButton(size: Int = 44, trigger: (@Composable (() -> Unit) -> Unit)? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var show by remember { mutableStateOf(false) }
@@ -111,7 +116,7 @@ private fun PowerButton(size: Int = 44) {
         }
     }
     Box {
-        CircleBtn(Ic.Power, "Daya", size) { show = true }
+        if (trigger != null) trigger { show = true } else CircleBtn(Ic.Power, "Daya", size) { show = true }
         DropdownMenu(show, { show = false }, shape = RoundedCornerShape(20.dp)) {
             DropdownMenuItem({ Text("Matikan layar") }, { run("input keyevent 223") })
             DropdownMenuItem({ Text("Menu daya") }, { run("input keyevent --longpress 26") })
@@ -300,7 +305,12 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             12 -> BubbleHome(s, openAll)
             13 -> WaveHome(s, openAll)
             14 -> FlipHome(s, openAll)
-            else -> MorphHome(s, openAll)
+            15 -> MorphHome(s, openAll)
+            16 -> DashboardHome(s, openAll)
+            17 -> MagazineHome(s, openAll)
+            18 -> PagedHome(s, openAll)
+            19 -> TimelineHome(s, openAll)
+            else -> ControlHome(s, openAll)
         }
       }
     }
@@ -842,7 +852,7 @@ private fun FanHome(s: MenuState, openAll: () -> Unit) {
         }
     }
     LayoutPlayer(2, Modifier.fillMaxWidth())
-    BottomBar(s, "Semua aplikasi", true, openAll)
+    FanFooter(s, openAll)
 }
 
 /** Layout 12: gelembung beragam ukuran yang mengapung. */
@@ -867,7 +877,7 @@ private fun BubbleHome(s: MenuState, openAll: () -> Unit) {
             }
         }
     }
-    BottomBar(s, "Semua aplikasi", false, openAll)
+    BubbleFooter(s, openAll)
 }
 
 /** Layout 13: ikon berselancar di atas ombak. */
@@ -905,7 +915,7 @@ private fun WaveHome(s: MenuState, openAll: () -> Unit) {
         }
     }
     LayoutPlayer(1, Modifier.fillMaxWidth())
-    BottomBar(s, "Semua aplikasi", true, openAll)
+    SlideFooter(s, openAll)
 }
 
 /** Layout 14: ubin membalik seperti papan jadwal bandara. */
@@ -932,7 +942,7 @@ private fun FlipHome(s: MenuState, openAll: () -> Unit) {
             Icon(Ic.Next, null, Modifier.size(16.dp), Purple)
         }
     }
-    BottomBar(s, "Semua aplikasi", false, openAll)
+    BoardFooter(s, openAll)
 }
 
 /** Layout 15: ubin yang bentuknya terus berubah. */
@@ -967,5 +977,238 @@ private fun MorphHome(s: MenuState, openAll: () -> Unit) {
             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    BottomBar(s, "Semua aplikasi", true, openAll)
+    ShapeFooter(s, openAll)
+}
+
+// ---------- baris bawah khas tiap layout ekspresif ----------
+
+@Composable
+private fun Key(icon: ImageVector, label: String, modifier: Modifier, shape: Shape, bg: Color, ink: Color, onClick: () -> Unit) =
+    Box(modifier.clip(shape).background(bg).clickable(onClick = onClick), Alignment.Center) {
+        Icon(icon, label, Modifier.size(22.dp), ink)
+    }
+
+/** Kipas: busur dengan tombol utama besar menonjol di tengah. */
+@Composable
+private fun FanFooter(s: MenuState, openAll: () -> Unit) =
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally), Alignment.Bottom) {
+        Box(Modifier.rise(7, From.Left)) {
+            PowerButton { open -> Key(Ic.Power, "Daya", Modifier.size(48.dp), CircleShape, Tile, Dark, open) }
+        }
+        Key(Ic.Grid, "Semua aplikasi", Modifier.padding(bottom = 14.dp).rise(8, From.Pop).size(76.dp), CircleShape, Purple, OnAccent, openAll)
+        Key(Ic.Settings, "Pengaturan", Modifier.rise(9, From.Right).size(48.dp), CircleShape, Tile, Dark, s.openSettings)
+    }
+
+/** Gelembung: tiga gelembung beda ukuran yang ikut mengapung. */
+@Composable
+private fun BubbleFooter(s: MenuState, openAll: () -> Unit) {
+    val phase = rememberLoop(3600)
+    fun Modifier.float(i: Int) = graphicsLayer { translationY = kotlin.math.sin(phase.value + i * 2f) * 5.dp.toPx() }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+        Box(Modifier.float(0)) { PowerButton { open -> Key(Ic.Power, "Daya", Modifier.size(52.dp), CircleShape, Tile, Dark, open) } }
+        Row(Modifier.float(1).height(60.dp).clip(Round).background(Purple).clickable(onClick = openAll).padding(horizontal = 26.dp),
+            verticalAlignment = Alignment.CenterVertically) { Label("${s.apps.size} aplikasi", 15, OnAccent, bold = true) }
+        Key(Ic.Settings, "Pengaturan", Modifier.float(2).size(44.dp), CircleShape, Picked, Dark, s.openSettings)
+    }
+}
+
+/** Ombak: geser tombolnya ke kanan untuk membuka semua aplikasi. */
+@Composable
+private fun SlideFooter(s: MenuState, openAll: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val x = remember { Animatable(0f) }
+    val open by rememberUpdatedState(openAll)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp).clip(Round).background(Tile)) {
+        val end = with(LocalDensity.current) { (maxWidth - 60.dp).toPx() }
+        Label("Geser untuk semua aplikasi  ›››", 13, Purple, Modifier.align(Alignment.Center))
+        Key(Ic.Grid, "Semua aplikasi", Modifier.graphicsLayer { translationX = x.value }.padding(5.dp).size(50.dp)
+            .pointerInput(end) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { scope.launch { if (x.value > end * .6f) open(); x.animateTo(0f, spring(.5f, 300f)) } },
+                    onDragCancel = { scope.launch { x.animateTo(0f) } },
+                ) { _, d -> scope.launch { x.snapTo((x.value + d).coerceIn(0f, end)) } }
+            }, CircleShape, Purple, OnAccent, openAll)
+    }
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        PowerButton { show -> Label("⏻  Daya", 13, modifier = Modifier.clip(Round).clickable(onClick = show).padding(12.dp)) }
+        Label("Pengaturan  ⚙", 13, modifier = Modifier.clip(Round).clickable(onClick = s.openSettings).padding(12.dp))
+    }
+}
+
+/** Papan flip: tombol kotak bergaya papan keberangkatan. */
+@Composable
+private fun BoardFooter(s: MenuState, openAll: () -> Unit) {
+    @Composable
+    fun Plate(text: String, modifier: Modifier, onClick: () -> Unit) =
+        Box(modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF17151A)).clickable(onClick = onClick), Alignment.Center) {
+            Text(text, color = Color(0xFFFFC857), fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.Black))
+        }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.weight(1f).rise(7, From.Left)) { PowerButton { open -> Plate("DAYA", Modifier.fillMaxWidth(), open) } }
+        Plate("SEMUA · ${s.apps.size} ›", Modifier.weight(2f).rise(8), openAll)
+        Plate("ATUR", Modifier.weight(1f).rise(9, From.Right), s.openSettings)
+    }
+}
+
+/** Bentuk hidup: tiap tombol punya bentuk sendiri yang bergerak. */
+@Composable
+private fun ShapeFooter(s: MenuState, openAll: () -> Unit) {
+    val phase = rememberLoop(4000)
+    val corner = (30 + 20 * kotlin.math.sin(phase.value)).toInt()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        PowerButton { open ->
+            Key(Ic.Power, "Daya", Modifier.size(56.dp), RoundedCornerShape(50, 50, 12, 50), Picked, Dark, open)
+        }
+        Row(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(corner, 50 - corner, corner, 50 - corner))
+            .background(Purple).clickable(onClick = openAll), Arrangement.Center, Alignment.CenterVertically) {
+            Label("Semua aplikasi", 14, OnAccent, bold = true)
+        }
+        Box(Modifier.size(56.dp), Alignment.Center) {
+            Box(Modifier.matchParentSize().graphicsLayer { rotationZ = phase.value * 57.2958f }
+                .clip(RoundedCornerShape(34)).background(Picked))
+            Key(Ic.Settings, "Pengaturan", Modifier.size(56.dp), CircleShape, Color.Transparent, Dark, s.openSettings)
+        }
+    }
+}
+
+// ---------- layout 16 sampai 20 ----------
+
+/** Layout 16: dasbor dengan notifikasi di dalamnya dan rel aplikasi di kanan. */
+@Composable
+private fun DashboardHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().rise(1, From.Left).clip(Big).background(Theme.accent).padding(16.dp)) {
+                Label(now.fmt("HH:mm"), 44, OnAccent, bold = true)
+                Label("${now.fmt("EEE, d MMM")} · ${s.wx.temp}°", 13, OnAccent)
+            }
+            val notes = NotifListener.items.take(3)
+            if (notes.isEmpty()) CardBox(Modifier.fillMaxWidth()) { Label("Tidak ada notifikasi baru", 12) }
+            notes.forEachIndexed { i, n -> Box(Modifier.rise(2 + i, From.Left)) { InlineNotif(n) } }
+            LayoutPlayer(4, Modifier.fillMaxWidth())
+        }
+        Column(Modifier.clip(Round).background(Tile).padding(6.dp), Arrangement.spacedBy(8.dp)) {
+            s.featured(6).forEach { LiveIcon(it, s, 50) }
+            Key(Ic.Grid, "Semua aplikasi", Modifier.size(50.dp), CircleShape, Purple, OnAccent, openAll)
+            Key(Ic.Settings, "Pengaturan", Modifier.size(50.dp), CircleShape, Picked, Dark, s.openSettings)
+        }
+    }
+}
+
+/** Layout 17: judul tanggal raksasa dan daftar dua kolom. */
+@Composable
+private fun MagazineHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    Row(Modifier.fillMaxWidth().rise(0, From.Left), verticalAlignment = Alignment.Bottom) {
+        Text(now.fmt("dd"), color = Purple, fontSize = 92.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black)
+        Column(Modifier.weight(1f).padding(start = 12.dp, bottom = 12.dp)) {
+            Label(now.fmt("EEEE").uppercase(), 20, bold = true)
+            Label(now.fmt("MMMM · HH:mm"), 13, Purple)
+        }
+        Column(Modifier.padding(bottom = 12.dp).clickable(onClick = s.openDetail), horizontalAlignment = Alignment.End) {
+            Sprite(6, s.wx, Modifier.size(34.dp))
+            Label("${s.wx.temp}°", 22)
+        }
+    }
+    HorizontalDivider(thickness = 3.dp, color = Purple)
+    s.featured(10).chunked(2).forEachIndexed { r, row ->
+        Row(Modifier.fillMaxWidth().rise(1 + r, if (r % 2 == 0) From.Left else From.Right), Arrangement.spacedBy(12.dp)) {
+            row.forEachIndexed { c, app ->
+                Row(Modifier.weight(1f).clip(Round).clickable { s.launch(app.pkg) }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Label("%02d".format(r * 2 + c + 1), 11, Purple, bold = true)
+                    Image(app.icon, null, Modifier.padding(horizontal = 8.dp).size(28.dp).appIcon())
+                    Label(app.label, 13)
+                }
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    FilledTonalButton(openAll, Modifier.fillMaxWidth()) { Text("Baca semua ${s.apps.size} aplikasi →") }
+}
+
+/** Layout 18: kartu widget digeser di atas, aplikasi berhalaman di bawah. */
+@Composable
+private fun PagedHome(s: MenuState, openAll: () -> Unit) {
+    val now = rememberNow()
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.size(132.dp).rise(1, From.Pop).clip(CircleShape).background(Purple), Arrangement.Center, Alignment.CenterHorizontally) {
+            Label(now.fmt("HH:mm"), 30, OnAccent, bold = true)
+        }
+        Column(Modifier.size(132.dp).rise(2, From.Pop).clip(Big).background(Tile).clickable(onClick = s.openDetail), Arrangement.Center, Alignment.CenterHorizontally) {
+            Sprite(6, s.wx, Modifier.size(44.dp))
+            Label("${s.wx.temp}° · ${s.wx.humidity}%", 15)
+        }
+        LayoutPlayer(0, Modifier.size(280.dp, 132.dp).rise(3, From.Right))
+    }
+    val pages = s.featured(24).chunked(8)
+    val pager = rememberPagerState { pages.size }
+    HorizontalPager(pager, Modifier.fillMaxWidth().height(176.dp).clip(Big).background(Tile)) { p ->
+        Column(Modifier.padding(8.dp)) { PinGrid(pages[p], s, 4) }
+    }
+    Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+        repeat(pages.size) { i ->
+            val w by animateDpAsState(if (i == pager.currentPage) 24.dp else 8.dp, spring(.5f, 300f), label = "titik")
+            Box(Modifier.padding(3.dp).size(w, 8.dp).clip(Round).background(Purple))
+        }
+        Spacer(Modifier.weight(1f))
+        ExtendedFloatingActionButton(openAll) { Text("Semua") }
+    }
+}
+
+/** Layout 19: aplikasi terakhir sebagai linimasa. */
+@Composable
+private fun TimelineHome(s: MenuState, openAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(48, s.openLayouts)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Label("Jejakmu, ${StartLayout.userName}", 17, Purple, bold = true)
+            Label("Lanjutkan dari terakhir dibuka", 12)
+        }
+        Key(Ic.Settings, "Pengaturan", Modifier.size(44.dp), CircleShape, Tile, Dark, s.openSettings)
+    }
+    Column {
+        s.recent.ifEmpty { s.apps }.take(5).forEachIndexed { i, app ->
+            Row(Modifier.fillMaxWidth().height(62.dp).rise(1 + i, From.Right), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(28.dp).fillMaxHeight(), Alignment.Center) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(Picked))
+                    Box(Modifier.size(if (i == 0) 18.dp else 12.dp).clip(Round).background(Purple))
+                }
+                Row(Modifier.weight(1f).padding(vertical = 4.dp).clip(Big).background(if (i == 0) Picked else Tile)
+                    .clickable { s.launch(app.pkg) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(app.icon, null, Modifier.size(32.dp).appIcon())
+                    Label(app.label, 14, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                    Icon(Ic.Next, null, Modifier.size(16.dp), Purple)
+                }
+            }
+        }
+    }
+    OutlinedButton(openAll, Modifier.fillMaxWidth()) { Text("Semua aplikasi") }
+}
+
+/** Layout 20: pusat kendali, pemutar besar, aplikasi di baris bawah. */
+@Composable
+private fun ControlHome(s: MenuState, openAll: () -> Unit) {
+    val ctx = LocalContext.current
+    fun system(action: String) { runCatching { ctx.startActivity(Intent(action)) } }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        listOf<Triple<ImageVector, String, () -> Unit>>(
+            Triple(Ic.Wifi, "Wi-Fi", { system(android.provider.Settings.ACTION_WIFI_SETTINGS) }),
+            Triple(Ic.Headphones, "Bluetooth", { system(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) }),
+            Triple(Ic.Volume, "Suara", { system(android.provider.Settings.ACTION_SOUND_SETTINGS) }),
+            Triple(Ic.Settings, "Setelan", s.openSettings),
+        ).forEachIndexed { i, (icon, label, click) ->
+            Column(Modifier.weight(1f).rise(1 + i, From.Pop), horizontalAlignment = Alignment.CenterHorizontally) {
+                Key(icon, label, Modifier.fillMaxWidth().height(58.dp), RoundedCornerShape(if (i % 2 == 0) 50 else 30), if (i % 2 == 0) Picked else Tile, Dark, click)
+                Label(label, 11)
+            }
+        }
+    }
+    MusicPlayer()
+    NotifListener.items.firstOrNull()?.let { InlineNotif(it) }
+    Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        Key(Ic.Grid, "Semua aplikasi", Modifier.size(48.dp), CircleShape, Purple, OnAccent, openAll)
+        s.featured(10).forEach { LiveIcon(it, s, 48) }
+    }
 }
