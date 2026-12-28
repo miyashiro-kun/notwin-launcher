@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openLocation: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
-    if (page != 0) { AboutScreen(page == 1) { page = 0 }; return }
+    var about by remember { mutableStateOf(false) }
+    if (about) { AboutScreen { about = false }; return }
     val ctx = LocalContext.current
     fun system(action: String) { ctx.startActivity(Intent(action)) }
 
@@ -111,8 +111,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             },
         ),
         "Aplikasi" to listOf(
-            Entry("Update aplikasi", Updater.release?.let { "Versi ${it.name} tersedia" } ?: "Versi ${BuildConfig.VERSION_NAME}", Ic.Check) { page = 1 },
-            Entry("Tentang", "Info aplikasi dan profil pembuat", Ic.Info) { page = 2 },
+            Entry("Tentang", Updater.release?.let { "Update ${it.name} tersedia" } ?: "Info aplikasi, update, dan profil pembuat", Ic.Info) { about = true },
         ),
     )
 
