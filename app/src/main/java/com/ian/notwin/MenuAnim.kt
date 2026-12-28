@@ -40,6 +40,16 @@ val MenuAnimNames = listOf(
     "Kisi-kisi" to "Terbuka bilah demi bilah dari atas",
     "Pusaran" to "Berputar membesar dari tengah",
     "Zoom" to "Mendarat dari depan layar",
+    "Wajik" to "Membuka seperti berlian dari tengah",
+    "Kunci kamera" to "Bilah rana mengembang dari tengah",
+    "Kertas lipat" to "Terbuka vertikal seperti akordeon",
+    "Kaca pecah" to "Mendarat dengan sedikit guncangan",
+    "Helikopter" to "Berputar datar sambil turun",
+    "Kompas" to "Ayunan cepat dengan putaran Y 3D",
+    "Pita" to "Memanjang ke samping lalu melebar",
+    "Teleskop" to "Meluncur miring dari sudut kanan atas",
+    "Sinyal" to "Muncul berkedip cepat seperti layar CRT",
+    "Melayang" to "Naik perlahan dengan skala halus",
 )
 
 object MenuAnim {
@@ -70,13 +80,22 @@ private fun enterSpec(style: Int): AnimationSpec<Float> = when (style) {
     11 -> tween(600, easing = LinearOutSlowInEasing)
     12 -> spring(.7f, 200f)
     13 -> spring(.7f, 260f)
+    14, 15 -> tween(500, easing = FastOutSlowInEasing)
+    16 -> spring(.62f, 240f)
+    17 -> tween(620, easing = LinearOutSlowInEasing)
+    18 -> spring(.52f, 190f)
+    19 -> spring(.6f, 210f)
+    20 -> tween(480, easing = FastOutSlowInEasing)
+    21 -> spring(.68f, 260f)
+    22 -> tween(420, easing = LinearEasing)
+    23 -> tween(650, easing = CubicBezierEasing(.2f, .8f, .2f, 1f))
     else -> tween(460, easing = FastOutSlowInEasing)
 }
 
 private fun exitSpec(style: Int): AnimationSpec<Float> = tween(
-    when (style) { 2, 6, 7 -> 340; 9, 10, 11 -> 380; else -> 280 },
+    when (style) { 2, 6, 7, 14, 15 -> 340; 9, 10, 11, 22 -> 380; else -> 280 },
     // ancang-ancang sedikit sebelum pergi
-    easing = if (style == 0 || style == 5 || style == 8) CubicBezierEasing(.36f, -.4f, .66f, 0f) else FastOutLinearInEasing,
+    easing = if (style in listOf(0, 5, 8, 17, 19)) CubicBezierEasing(.36f, -.4f, .66f, 0f) else FastOutLinearInEasing,
 )
 
 /** Lingkaran dari kiri bawah, atau celah yang melebar dari tengah. */
@@ -122,6 +141,35 @@ private class Blinds(val t: Float) : Shape {
                 if (q > 0f) addRect(Rect(0f, h * i, size.width, h * (i + q) + if (q == 1f) 1f else 0f))
             }
         })
+    }
+}
+
+/** Wajik (diamond) yang mengembang dari tengah. */
+private class Diamond(val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val p = t.coerceIn(0f, 1f)
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val rx = size.width * p
+        val ry = size.height * p
+        return Outline.Generic(Path().apply {
+            moveTo(cx, cy - ry)
+            lineTo(cx + rx, cy)
+            lineTo(cx, cy + ry)
+            lineTo(cx - rx, cy)
+            close()
+        })
+    }
+}
+
+/** Tirai vertikal yang membuka dari tengah ke atas dan bawah. */
+private class VerticalSplit(val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val p = t.coerceIn(0f, 1f)
+        val half = size.height / 2f
+        return Outline.Rounded(
+            RoundRect(Rect(0f, half * (1 - p), size.width, half * (1 + p)), CornerRadius((1 - p) * 60f))
+        )
     }
 }
 
@@ -175,9 +223,66 @@ private fun GraphicsLayerScope.menuTransform(style: Int, t: Float) {
             rotationZ = -180f * away
             scaleX = t.coerceAtLeast(0f); scaleY = scaleX
         }
-        else -> {
+        13 -> {
             alpha = t.coerceIn(0f, 1f)
             scaleX = 1f + .3f * away; scaleY = scaleX
+        }
+        14 -> {
+            alpha = if (t > 0f) 1f else 0f
+            shape = Diamond(t); clip = true
+        }
+        15 -> {
+            alpha = if (t > 0f) 1f else 0f
+            shape = VerticalSplit(t); clip = true
+            scaleX = .9f + .1f * t
+        }
+        16 -> {
+            transformOrigin = TransformOrigin(.5f, .5f)
+            cameraDistance = 14f * density
+            rotationX = 65f * away
+            scaleY = .1f + .9f * t.coerceAtLeast(0f)
+        }
+        17 -> {
+            val p = t.coerceIn(0f, 1f)
+            val shake = sin(p * 6f * PI.toFloat()) * (1f - p) * 14.dp.toPx()
+            translationX = shake
+            scaleX = .8f + .2f * t; scaleY = scaleX
+        }
+        18 -> {
+            cameraDistance = 18f * density
+            rotationX = -35f * away
+            rotationZ = 180f * away
+            translationY = -away * size.height * .6f
+            scaleX = .4f + .6f * t.coerceAtLeast(0f); scaleY = scaleX
+        }
+        19 -> {
+            transformOrigin = TransformOrigin(.5f, .5f)
+            cameraDistance = 16f * density
+            rotationY = 180f * away
+            scaleX = .5f + .5f * t.coerceAtLeast(0f); scaleY = scaleX
+        }
+        20 -> {
+            transformOrigin = TransformOrigin(0f, 1f)
+            val p = t.coerceIn(0f, 1f)
+            scaleX = (p * 1.8f).coerceIn(0.05f, 1f)
+            scaleY = ((p - .35f) / .65f).coerceIn(0.06f, 1f)
+        }
+        21 -> {
+            translationX = away * size.width * .6f
+            translationY = -away * size.height * .6f
+            scaleX = .5f + .5f * t.coerceAtLeast(0f); scaleY = scaleX
+        }
+        22 -> {
+            val p = t.coerceIn(0f, 1f)
+            val blink = if (p < .35f && ((p * 20).toInt() % 2 == 0)) .25f else 1f
+            alpha = if (p > 0f) blink else 0f
+            scaleX = (p * 2.5f).coerceIn(0f, 1f)
+            scaleY = ((p - .3f) / .7f).coerceIn(0.02f, 1f)
+        }
+        else -> {
+            alpha = t.coerceIn(0f, 1f)
+            translationY = away * 48.dp.toPx()
+            scaleX = .94f + .06f * t; scaleY = scaleX
         }
     }
 }
