@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -72,19 +73,21 @@ fun InlineNotif(item: Notif) {
 }
 
 /**
- * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya. Saat salah satu dibuka,
- * kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan.
+ * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya dan baru muncul setelah
+ * animasi masuk start menu selesai ([settled]). Saat salah satu dibuka, kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan.
  * Kalau terdorong sampai ke belakang taskbar, tepi bawahnya memudar. Selama kartu yang dibuka
  * masih muat di ruang kosong, start menu tetap solid.
  */
 @Composable
-fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
+fun WithNotifs(open: Boolean, settled: Boolean, menu: @Composable () -> Unit) {
     var expanded by remember { mutableStateOf<String?>(null) }
     val exists = NotifListener.items.any { it.key == expanded }
     LaunchedEffect(open, exists) { if (!open || !exists) expanded = null }
     val full = open && exists && StartLayout.selected !in NoStack
     val grow by animateFloatAsState(if (full) 1f else 0f, spring(.85f, 300f), label = "dorong")
     val shift = remember { mutableIntStateOf(0) }
+    // tinggi ruang kosong di atas start menu, dasar hitungan tumpukan
+    val room = remember { mutableIntStateOf(0) }
     BackHandler(full) { expanded = null }
     // 0 = tidak terdorong (solid), 1 = terdorong cukup jauh; naik bertahap supaya gradasinya tidak muncul mendadak
     fun Density.fadeStrength() = grow.coerceIn(0f, 1f) * (shift.intValue / 48.dp.toPx()).coerceIn(0f, 1f)
@@ -111,17 +114,18 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
         Box(if (full) Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { expanded = null } } else Modifier)
         Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(
-                open && StartLayout.selected !in NoStack,
+                open && settled && StartLayout.selected !in NoStack,
                 enter = slideInVertically(spring(.7f, 300f)) { it / 4 } + fadeIn(tween(250, 100)),
                 exit = fadeOut(tween(120)),
-            ) { NotifList(expanded, full) { expanded = it } }
+            ) { NotifList(expanded, full, room) { expanded = it } }
         }
     }) { measurables, c ->
         val m = measurables[0].measure(c.copy(minHeight = 0))
         val free = (c.maxHeight - m.height).coerceAtLeast(0)
         val base = (free + 6.dp.roundToPx()).coerceAtMost(c.maxHeight)
-        val most = maxOf(base, (c.maxHeight * .8f).toInt())
-        val cap = base + ((most - base) * grow.coerceIn(0f, 1f)).toInt()
+        room.intValue = base
+        // batas luar saja; tinggi daftar diatur NotifList mengikuti kartu yang sedang membesar/mengecil
+        val cap = maxOf(base, (c.maxHeight * .8f).toInt())
         val scrim = measurables[1].measure(if (full) Constraints.fixed(c.maxWidth, c.maxHeight) else Constraints.fixed(0, 0))
         val n = measurables[2].measure(Constraints(c.maxWidth, c.maxWidth, 0, cap))
         shift.intValue = (n.height - base).coerceAtLeast(0)
@@ -134,10 +138,12 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
 }
 
 @Composable
-private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Unit) =
+private fun NotifList(expanded: String?, full: Boolean, room: IntState, expand: (String?) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
         val list = NotifListener.items
-        if (list.isEmpty() || (!full && maxHeight < 76.dp)) return@BoxWithConstraints
+        val density = LocalDensity.current
+        val space0 = with(density) { room.intValue.toDp() }
+        if (list.isEmpty() || (!full && space0 < 76.dp)) return@BoxWithConstraints
         val state = rememberLazyListState()
         // kalau kartu yang dibuka terpotong di bawah, gulir seperlunya saja
         LaunchedEffect(expanded, full) {
@@ -149,25 +155,30 @@ private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Uni
             if (over > 0) state.animateScrollBy(minOf(over, item.offset).toFloat())
         }
         // tinggi satu kartu tertutup, dipakai untuk menghitung berapa kartu yang muat utuh
-        val density = LocalDensity.current
         var card by remember { mutableIntStateOf(with(density) { 82.dp.roundToPx() }) }
-        val opened by rememberUpdatedState(expanded)
+        // kartu yang pernah dibuka, beserta tingginya saat ini (ikut animasi buka dan tutup)
+        val touched = remember { mutableStateListOf<String>() }
+        val heights = remember { mutableStateMapOf<String, Int>() }
         LaunchedEffect(state) {
-            snapshotFlow { state.layoutInfo.visibleItemsInfo.filter { it.key != opened }.minOfOrNull { it.size } }
+            snapshotFlow { state.layoutInfo.visibleItemsInfo.filter { it.key !in touched }.minOfOrNull { it.size } }
                 .collect { if (it != null && it > 0) card = it }
         }
+        // Tumpukan dihitung sama persis saat tertutup maupun terbuka, lalu ditambah selisih tinggi
+        // kartu yang dibuka. Notifikasi berikutnya tetap di bawahnya dan start menu bergeser mulus.
         var stacked = false
-        var limit = maxHeight
-        if (!full) with(density) {
+        var limit = space0
+        with(density) {
             val gap = 3.dp.roundToPx()
             val top = Gap.roundToPx()
-            val space = maxHeight.roundToPx() - top + gap
+            val space = room.intValue - top + gap
             // semua muat: tidak perlu ditumpuk
             if (list.size > space / (card + gap)) {
                 stacked = true
                 val fit = ((space - Peek.roundToPx()) / (card + gap)).coerceAtLeast(1)
-                limit = minOf(maxHeight, (top + fit * (card + gap) - gap + Peek.roundToPx()).toDp())
+                limit = minOf(space0, (top + fit * (card + gap) - gap + Peek.roundToPx()).toDp())
             }
+            val extra = heights.values.sumOf { (it - card).coerceAtLeast(0) }
+            limit = minOf(maxHeight, limit + extra.toDp())
         }
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = limit).padding(horizontal = Gap),
@@ -184,8 +195,12 @@ private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Uni
                 val top = if (i == 0 || open || behind) 26.dp else 6.dp
                 val bottom = if (i == list.lastIndex || open || behind || cover) 26.dp else 6.dp
                 // indeks lebih kecil digambar di atas, supaya kartu berikutnya tersembunyi di belakangnya
-                val pile = Modifier.zIndex(-i.toFloat()).graphicsLayer {
-                    val depth = if (stacked) state.stackDepth(i) else 0f
+                DisposableEffect(item.key) { onDispose { heights.remove(item.key) } }
+                val measure = if (item.key in touched) Modifier.onSizeChanged { heights[item.key] = it.height } else Modifier
+                val pile = Modifier.zIndex(-i.toFloat()).then(measure).graphicsLayer {
+                    // kartu yang sedang membesar/mengecil tidak ikut ditahan di belakang
+                    val moving = open || (heights[item.key] ?: 0) > card + 8
+                    val depth = if (stacked && !moving) state.stackDepth(i) else 0f
                     if (depth > 0f) {
                         val info = state.layoutInfo
                         val own = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return@graphicsLayer
@@ -197,6 +212,7 @@ private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Uni
                     }
                 }
                 NotifCard(item, open, RoundedCornerShape(top, top, bottom, bottom), pile) {
+                    if (item.key !in touched) touched.add(item.key)
                     expand(if (open) null else item.key)
                 }
             }
