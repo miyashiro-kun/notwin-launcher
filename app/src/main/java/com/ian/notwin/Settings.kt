@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openLocation: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
     var about by remember { mutableStateOf(false) }
     if (about) { AboutScreen { about = false }; return }
     val ctx = LocalContext.current
@@ -78,7 +78,6 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, openStartIcon),
         ),
         "Start menu" to listOf(
-            Entry("Lokasi cuaca", place, Ic.Place, openLocation),
             Entry("Tombol shortcut", shortcut, Ic.Bolt, openPicker),
         ),
         "Izin" to listOfNotNull(
