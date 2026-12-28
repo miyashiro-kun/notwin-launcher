@@ -77,7 +77,7 @@ private fun ShapeCell(shape: Int, on: Boolean, modifier: Modifier, pick: () -> U
 }
 
 @Composable
-fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
+fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, close: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(Theme.accent.toArgb(), it) } }
@@ -109,7 +109,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, close: () -> Unit) {
 
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = PageBg) {
-        Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState(if (toWallpaper) Int.MAX_VALUE else 0)).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             TopBar(close) {
                 RoundAction(Ic.Reset, "Warna bawaan") { choose(0xFF6A4C9C.toInt()) }
                 RoundAction(Ic.Done, "Selesai", close)

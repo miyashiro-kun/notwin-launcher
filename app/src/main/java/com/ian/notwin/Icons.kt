@@ -48,6 +48,8 @@ object Ic {
     val Rewind = solid("M11.500 6v12L3 12ZM21 6v12l-8.500-6Z")
     val Forward = solid("M3 6l8.500 6L3 18ZM12.500 6L21 12l-8.500 6Z")
     val ThumbUp = solid("M3 10h4v11H3ZM9 21V10l4-7c1.500 0 2.500 1 2.200 2.500L14.500 9H19c1.300 0 2.300 1.200 2 2.500l-1.600 8c-.200.900-1 1.500-2 1.500Z")
+    val Image = line("M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M4 16l5-5l5 5l2-2l4 4M15.5 8.5h.01")
+    val Widgets = line("M4 4h6v6H4zM4 14h6v6H4zM14 14h6v6h-6zM17 3l4 4l-4 4l-4-4Z")
     val Cast = line("M3 8V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12a8 8 0 0 1 8 8M3 16a4 4 0 0 1 4 4M3 20h.01")
     val Share = line("M18 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M6 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M8.600 10.500l6.800-3M8.600 13.500l6.800 3")
     val Volume = line("M4 9h3l5-4v14l-5-4H4ZM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11")

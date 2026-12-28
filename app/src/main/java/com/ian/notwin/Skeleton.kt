@@ -53,6 +53,16 @@ fun musicBones(style: Int): List<Bone> {
             seek(14f, 76f, 272f) + five(130f) + seek(200f, 176f, 80f)
         11 -> listOf(art(14f, 14f, 44f)) + titles(70f, 20f) + three(112f, 170f) +
             List(24) { val h = 12f + (it * 23 % 55); Bone(14f + it * 11.5f, 138f - h, 7f, h, 3f, 2) }
+        12 -> listOf(Bone(12f, 12f, 174f, 174f, 87f), Bone(62f, 62f, 74f, 74f, 37f, 0), Bone(182f, 22f, 5f, 92f, 3f, 2),
+            dot(244f, 88f, 25f, 2), dot(222f, 134f), dot(266f, 134f), dot(222f, 172f), dot(266f, 172f)) + titles(204f, 20f, 80f)
+        13 -> listOf(Bone(14f, 10f, 272f, 138f, 14f), Bone(28f, 18f, 244f, 48f, 8f, 0), Bone(52f, 72f, 196f, 56f, 28f, 0),
+            dot(92f, 100f, 20f, 2), dot(208f, 100f, 20f, 2)) + List(5) { Bone(14f + it * 55f, 156f, 51f, 32f, 6f, if (it == 2) 2 else 1) }
+        14 -> listOf(Bone(14f, 14f, 272f, 66f, 12f), Bone(120f, 24f, 4f, 44f, 2f, 2), dot(58f, 140f, 44f), dot(258f, 136f, 26f),
+            dot(132f, 162f), dot(169f, 162f, 20f, 2), dot(206f, 162f)) + titles(118f, 108f, 90f)
+        15 -> listOf(dot(95f, 99f, 76f), dot(95f, 99f, 57f, 0), dot(171f, 99f, 7f, 2), dot(236f, 122f, 22f, 2),
+            dot(204f, 122f), dot(270f, 122f), dot(212f, 168f), dot(240f, 168f), dot(268f, 168f)) + titles(190f, 30f, 90f)
+        16 -> listOf(dot(0f, 136f, 11f, 0), dot(300f, 136f, 11f, 0), art(18f, 32f, 62f), dot(150f, 112f, 18f, 2), dot(92f, 112f), dot(208f, 112f)) +
+            titles(94f, 44f) + List(30) { Bone(24f + it * 8.6f, 147f, 2f + it % 3 * 1.5f, 30f, 0f, if (it < 13) 2 else 1) }
         else -> listOf(art(14f, 12f, 44f), Bone(0f, 66f, 300f, 1.5f, 0f), Bone(0f, 136f, 300f, 1.5f, 0f), Bone(14f, 152f, 110f, 9f), Bone(14f, 170f, 70f, 9f)) +
             titles(70f, 18f, 90f) + three(202f, 34f) + seek(14f, 98f, 272f) + seek(190f, 164f, 80f)
     }

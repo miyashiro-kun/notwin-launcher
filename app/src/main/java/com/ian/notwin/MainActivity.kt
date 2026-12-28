@@ -13,6 +13,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,6 +36,8 @@ import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
     private var open by mutableStateOf(false)
     private var refresh by mutableIntStateOf(0)
+    /** Titik sentuh context menu layar utama; null berarti tertutup. */
+    private var homeMenu by mutableStateOf<Offset?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,7 +77,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onResume() { super.onResume(); refresh++ }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null }
 
     private fun launch(pkg: String) {
         packageManager.getLaunchIntentForPackage(pkg)?.let { open = false; startActivity(it) }
@@ -94,6 +101,8 @@ class MainActivity : ComponentActivity() {
         var location by remember { mutableStateOf(false) }
         var startIcon by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf(false) }
+        var toWallpaper by remember { mutableStateOf(false) }
+        val haptic = LocalHapticFeedback.current
         var version by remember { mutableIntStateOf(0) }
         val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
@@ -103,15 +112,32 @@ class MainActivity : ComponentActivity() {
         val byPkg = apps.associateBy { it.pkg }
 
         BackHandler { open = false }
-        LaunchedEffect(open) { if (!open) { query = ""; focusSearch = 0 } }
+        LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth().tap { open = false }, Alignment.BottomCenter) {
+            val showHomeMenu = { at: Offset ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                homeMenu = at
+            }
+            Box(
+                Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
+                    detectTapGestures(onTap = { open = false }, onLongPress = { if (!open) showHomeMenu(it) })
+                },
+                Alignment.BottomCenter,
+            ) {
                 WithNotifs(open) {
                   MenuAnimator(open, MenuAnim.selected) {
                     StartMenu(apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true }, { layouts = true })
                   }
                 }
+                HomeMenu(homeMenu, prefs, HomeMenuActions(
+                    settings = { settings = true },
+                    theme = { toWallpaper = false; personalize = true },
+                    wallpaper = { toWallpaper = true; personalize = true },
+                    layouts = { layouts = true }, animations = { animations = true }, startIcon = { startIcon = true },
+                    weather = { weather = true }, clock = { clock = true }, music = { music = true },
+                    location = { location = true }, shortcut = { picker = true },
+                ), showHomeMenu) { homeMenu = null }
             }
             Row(
                 Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp))
@@ -169,7 +195,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         Page(settings) {
-            SettingsScreen(prefs, { version++ }, { personalize = true }, { settings = false; picker = true },
+            SettingsScreen(prefs, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },
                 { weather = true }, { clock = true }, { location = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
@@ -180,7 +206,7 @@ class MainActivity : ComponentActivity() {
         Page(layouts) { StartLayoutScreen(prefs) { layouts = false } }
         Page(animations) { MenuAnimScreen(prefs) { animations = false } }
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
-        Page(personalize) { PersonalizeScreen(prefs) { personalize = false } }
+        Page(personalize) { PersonalizeScreen(prefs, toWallpaper) { personalize = false } }
         if (PlayerPanel.open) PlayerSheet()
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
     }
