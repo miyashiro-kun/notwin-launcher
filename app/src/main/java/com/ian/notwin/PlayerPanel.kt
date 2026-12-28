@@ -1,6 +1,11 @@
 package com.ian.notwin
 
 import android.content.ComponentName
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
@@ -44,6 +49,7 @@ private fun browserService(c: Context): ComponentName? =
             .firstOrNull()?.serviceInfo?.let { ComponentName(it.packageName, it.name) }
     }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun PlayerSheet() {
     val ctx = LocalContext.current
@@ -97,80 +103,106 @@ fun PlayerSheet() {
         onDispose { if (b != null && id != null && b.isConnected) b.unsubscribe(id) }
     }
 
+    fun clock(ms: Long) = "%d:%02d".format(ms / 60000, ms / 1000 % 60)
+    val accent = MaterialTheme.colorScheme
     Dialog({ PlayerPanel.open = false }, DialogProperties(usePlatformDefaultWidth = false)) {
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, spring(.7f, 300f)) }
         Column(
-            Modifier.fillMaxWidth(.95f).fillMaxHeight(.9f).clip(RoundedCornerShape(32.dp))
-                .background(PageBg).padding(16.dp),
+            Modifier.fillMaxWidth(.96f).fillMaxHeight(.94f)
+                .graphicsLayer { translationY = (1f - enter.value) * 300.dp.toPx(); alpha = enter.value.coerceIn(0f, 1f) }
+                .clip(RoundedCornerShape(36.dp)).background(PageBg)
+                .background(Brush.verticalGradient(listOf(Theme.accent.copy(alpha = .38f), Color.Transparent), endY = 900f))
+                .padding(16.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
         ) {
-            val art = remember(meta?.getString(MediaMetadata.METADATA_KEY_TITLE), mc) { mc?.art() }
+            val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            val art = remember(title, mc) { mc?.art() }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (art != null) Image(art, null, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(meta?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Belum ada lagu", color = Dark, fontSize = 16.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Purple, fontSize = 13.sp, maxLines = 1)
-                }
-                IconButton({ PlayerPanel.open = false }) { Icon(Ic.Close, "Tutup", Modifier.size(22.dp), Dark) }
+                Text("Sedang diputar", Modifier.weight(1f), Dark, style = MaterialTheme.typography.titleMedium)
+                FilledTonalIconButton({ PlayerPanel.open = false }) { Icon(Ic.Close, "Tutup", Modifier.size(20.dp)) }
             }
+            // sampul membulat jadi lingkaran saat jeda, melebar saat diputar
+            val corner by animateDpAsState(if (playing) 32.dp else 90.dp, spring(.6f, 200f), label = "sudut")
+            val side by animateDpAsState(if (playing) 180.dp else 148.dp, spring(.5f, 200f), label = "sampul")
+            Box(Modifier.height(188.dp), Alignment.Center) {
+                Box(Modifier.size(side).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(accent.primaryContainer), Alignment.Center) {
+                    if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Ic.Music, null, Modifier.size(64.dp), accent.onPrimaryContainer)
+                }
+            }
+            Text(title ?: "Belum ada lagu", Modifier.basicMarquee(), Dark, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+            Text(meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Purple, maxLines = 1)
             WaveSeekBar(if (duration > 0) position.toFloat() / duration else 0f, playing, Purple) {
                 if (duration > 0) controls?.seekTo((it * duration).toLong())
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton({ custom("namida_widget_shuffle") }) { Text("Acak") }
-                listOf<Triple<Int, String, () -> Unit>>(
-                    Triple(R.drawable.ic_prev, "Sebelumnya", { controls?.skipToPrevious() }),
-                    Triple(if (playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", { if (playing) controls?.pause() else controls?.play() }),
-                    Triple(R.drawable.ic_next, "Berikutnya", { controls?.skipToNext() }),
-                ).forEach { (icon, label, click) ->
-                    IconButton(click) { Icon(painterResource(icon), label, Modifier.size(26.dp), Dark) }
-                }
-                TextButton({ custom("namida_widget_repeat") }) { Text("Ulang") }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                Text(clock(position.coerceIn(0L, maxOf(duration, 0L))), color = Dark, fontSize = 12.sp)
+                Text(clock(duration), color = Dark, fontSize = 12.sp)
             }
-            // suka, plus semua tombol tambahan yang dipasang di notifikasi pemutar
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ custom("namida_widget_shuffle") }) { Icon(Ic.Shuffle, "Acak", Modifier.size(22.dp), Dark) }
+                FilledTonalIconButton({ controls?.skipToPrevious() }, Modifier.size(52.dp)) { Icon(painterResource(R.drawable.ic_prev), "Sebelumnya", Modifier.size(24.dp)) }
+                FilledIconButton({ if (playing) controls?.pause() else controls?.play() }, Modifier.size(96.dp, 68.dp),
+                    shape = RoundedCornerShape(if (playing) 22.dp else 34.dp)) {
+                    Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play), "Putar atau jeda", Modifier.size(32.dp))
+                }
+                FilledTonalIconButton({ controls?.skipToNext() }, Modifier.size(52.dp)) { Icon(painterResource(R.drawable.ic_next), "Berikutnya", Modifier.size(24.dp)) }
+                IconButton({ custom("namida_widget_repeat") }) { Icon(Ic.Repeat, "Ulang", Modifier.size(22.dp), Dark) }
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 val liked = meta?.getRating(MediaMetadata.METADATA_KEY_USER_RATING)?.hasHeart() == true
-                AssistChip({ custom("favourite") }, { Text(if (liked) "Disukai" else "Suka") })
+                FilterChip(liked, { custom("favourite") }, { Text(if (liked) "Disukai" else "Suka") },
+                    leadingIcon = { Icon(if (liked) Ic.HeartFull else Ic.Heart, null, Modifier.size(18.dp)) })
                 state?.customActions.orEmpty().filter { it.action !in listOf("favourite", "shuffle", "repeatMode") }.forEach { c ->
                     AssistChip({ controls?.sendCustomAction(c, c.extras) }, { Text(c.name.toString()) })
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!queueTab, { queueTab = false }, { Text("Perpustakaan") })
-                FilterChip(queueTab, { queueTab = true }, { Text("Antrean") })
-                if (!queueTab && path.isNotEmpty()) AssistChip({ path.removeAt(path.lastIndex) }, { Text("Kembali") })
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf("Perpustakaan", "Antrean").forEachIndexed { i, name ->
+                    SegmentedButton(queueTab == (i == 1), { queueTab = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                }
             }
+            if (!queueTab && path.isNotEmpty()) AssistChip({ path.removeAt(path.lastIndex) }, { Text("‹ ${path.last().second}") })
 
             @Composable
-            fun Line(title: String, sub: String, active: Boolean, click: () -> Unit) = Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (active) Picked else Tile)
-                    .clickable(onClick = click).padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                Text(title, color = Dark, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sub.isNotEmpty()) Text(sub, color = Purple, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            fun Line(title: String, sub: String, active: Boolean, folder: Boolean, click: () -> Unit) = ListItem(
+                headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.clip(RoundedCornerShape(if (active) 32.dp else 16.dp)).clickable(onClick = click),
+                supportingContent = if (sub.isEmpty()) null else { { Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                leadingContent = {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(if (folder) 14.dp else 22.dp))
+                        .background(if (active) accent.primary else accent.primaryContainer), Alignment.Center) {
+                        Icon(if (folder) Ic.Queue else Ic.Music, null, Modifier.size(22.dp),
+                            if (active) accent.onPrimary else accent.onPrimaryContainer)
+                    }
+                },
+                trailingContent = if (folder) { { Icon(Ic.Next, null, Modifier.size(18.dp)) } } else null,
+                colors = ListItemDefaults.colors(containerColor = if (active) Picked else Tile,
+                    headlineColor = Dark, supportingColor = Purple, trailingIconColor = Dark),
+            )
 
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (queueTab) {
                     val queue = mc?.queue.orEmpty()
-                    if (queue.isEmpty()) item { Line("Antrean tidak dikirim di sini", "Buka lewat tab Perpustakaan", false) { queueTab = false; path.clear() } }
+                    if (queue.isEmpty()) item { Line("Antrean tidak dikirim di sini", "Buka lewat Perpustakaan", false, true) { queueTab = false; path.clear() } }
                     items(queue) { q ->
                         Line(q.description.title?.toString().orEmpty(), q.description.subtitle?.toString().orEmpty(),
-                            q.queueId == state?.activeQueueItemId) { controls?.skipToQueueItem(q.queueId) }
+                            q.queueId == state?.activeQueueItemId, false) { controls?.skipToQueueItem(q.queueId) }
                     }
                 } else {
                     val list = entries
                     if (list.isNullOrEmpty()) item {
-                        Line(if (failed) "Tidak bisa tersambung ke pemutar" else if (list == null) "Memuat..." else "Daftar kosong",
-                            "Ketuk untuk membuka Namida", false) {
+                        Line(if (failed) "Tidak bisa tersambung" else if (list == null) "Memuat..." else "Daftar kosong",
+                            "Ketuk untuk membuka Namida", false, false) {
                             ctx.packageManager.getLaunchIntentForPackage(service?.packageName ?: Namida)?.let(ctx::startActivity)
                         }
                     }
                     items(list.orEmpty()) { m ->
                         val d = m.description
                         val id = m.mediaId.orEmpty()
-                        Line(d.title?.toString().orEmpty(), if (m.isBrowsable) "Buka daftar" else d.subtitle?.toString().orEmpty(),
-                            id == meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)) {
+                        Line(d.title?.toString().orEmpty(), if (m.isBrowsable) "" else d.subtitle?.toString().orEmpty(),
+                            id == meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID), m.isBrowsable) {
                             if (m.isBrowsable) path.add(id to d.title?.toString().orEmpty())
                             else controls?.playFromMediaId(id, Bundle())
                         }
@@ -180,3 +212,11 @@ fun PlayerSheet() {
         }
     }
 }
+
+@Composable
+fun PlayerListPill(modifier: Modifier = Modifier) =
+    Row(modifier.clip(Round).background(Picked).clickable { PlayerPanel.open = true }.padding(horizontal = 16.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Ic.Queue, null, Modifier.size(16.dp), Dark)
+        Text("Playlist & antrean", Modifier.padding(start = 8.dp), Dark, fontSize = 12.sp)
+    }
