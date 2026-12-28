@@ -1,6 +1,8 @@
-name: Build APK (manual)
+name: Build APK dan Release
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,6 +18,8 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "Secret KEYSTORE_BASE64 is empty"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+      - name: Nomor versi
+        run: echo "VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
       - name: Build signed release APK
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
@@ -31,3 +35,8 @@ jobs:
         with:
           name: notwin-launcher-release
           path: app/build/outputs/apk/*/release/*.apk
+
+      - name: Terbitkan GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.$VERSION_CODE" app/build/outputs/apk/*/release/*.apk --target "$GITHUB_SHA" --title "Notwin 1.$VERSION_CODE" --generate-notes
