@@ -1,5 +1,10 @@
 package com.ian.notwin
 
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.ComponentName
 import androidx.compose.animation.core.*
@@ -26,7 +31,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
@@ -108,80 +112,82 @@ fun PlayerSheet() {
     val accent = MaterialTheme.colorScheme
     Dialog({ PlayerPanel.open = false }, DialogProperties(usePlatformDefaultWidth = false)) {
         val enter = remember { Animatable(0f) }
-        LaunchedEffect(Unit) { enter.animateTo(1f, spring(.7f, 300f)) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, spring(.75f, 300f)) }
         Column(
-            Modifier.fillMaxWidth(.96f).fillMaxHeight(.94f)
+            Modifier.fillMaxWidth(.95f).fillMaxHeight(.94f)
                 .graphicsLayer { translationY = (1f - enter.value) * 300.dp.toPx(); alpha = enter.value.coerceIn(0f, 1f) }
                 .clip(RoundedCornerShape(36.dp)).background(PageBg)
-                .background(Brush.verticalGradient(listOf(Theme.accent.copy(alpha = .38f), Color.Transparent), endY = 900f))
-                .padding(16.dp),
-            Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
+                .background(Brush.verticalGradient(listOf(Theme.accent.copy(alpha = .28f), Color.Transparent), endY = 800f))
+                .padding(14.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,
         ) {
             val title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE)
             val art = remember(title, mc) { mc?.art() }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Sedang diputar", Modifier.weight(1f), Dark, style = MaterialTheme.typography.titleMedium)
-                FilledTonalIconButton({ PlayerPanel.open = false }) { Icon(Ic.Close, "Tutup", Modifier.size(20.dp)) }
+                Text("Sedang diputar", Modifier.weight(1f).padding(start = 8.dp), Dark, style = MaterialTheme.typography.titleMedium)
+                RoundControl(PlayerIcons.Down, "Tutup", 40, Tile, Dark) { PlayerPanel.open = false }
             }
-            // sampul membulat jadi lingkaran saat jeda, melebar saat diputar
-            val corner by animateDpAsState(if (playing) 32.dp else 90.dp, spring(.6f, 200f), label = "sudut")
-            val side by animateDpAsState(if (playing) 180.dp else 148.dp, spring(.5f, 200f), label = "sampul")
-            Box(Modifier.height(188.dp), Alignment.Center) {
-                Box(Modifier.size(side).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(accent.primaryContainer), Alignment.Center) {
-                    if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                    else Icon(Ic.Music, null, Modifier.size(64.dp), accent.onPrimaryContainer)
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Tile).padding(16.dp),
+                Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val corner by animateDpAsState(if (playing) 24.dp else 56.dp, spring(.6f, 200f), label = "sudut")
+                    Box(Modifier.size(112.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(accent.primaryContainer), Alignment.Center) {
+                        if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Icon(Ic.Music, null, Modifier.size(48.dp), accent.onPrimaryContainer)
+                    }
+                    Column(Modifier.weight(1f).padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
+                        Text(title ?: "Belum ada lagu", Modifier.basicMarquee(), Dark, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                        Text(meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                WaveSeekBar(if (duration > 0) position.toFloat() / duration else 0f, playing, Purple) {
+                    if (duration > 0) controls?.seekTo((it * duration).toLong())
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                    Text(clock(position.coerceIn(0L, maxOf(duration, 0L))), color = Dark.copy(alpha = .7f), fontSize = 12.sp)
+                    Text(clock(duration), color = Dark.copy(alpha = .7f), fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    RoundControl(PlayerIcons.Shuffle, "Acak", 44, Color.Transparent, Dark) { custom("namida_widget_shuffle") }
+                    RoundControl(PlayerIcons.Previous, "Sebelumnya", 54, Picked, Dark) { controls?.skipToPrevious() }
+                    val playCorner by animateDpAsState(if (playing) 24.dp else 36.dp, spring(.6f, 300f), label = "putar")
+                    Box(Modifier.size(84.dp, 68.dp).clip(RoundedCornerShape(playCorner.coerceAtLeast(0.dp))).background(accent.primary)
+                        .clickable { if (playing) controls?.pause() else controls?.play() }, Alignment.Center) {
+                        Icon(if (playing) PlayerIcons.Pause else PlayerIcons.Play, "Putar atau jeda", Modifier.size(34.dp), accent.onPrimary)
+                    }
+                    RoundControl(PlayerIcons.Next, "Berikutnya", 54, Picked, Dark) { controls?.skipToNext() }
+                    RoundControl(PlayerIcons.Repeat, "Ulang", 44, Color.Transparent, Dark) { custom("namida_widget_repeat") }
                 }
             }
-            Text(title ?: "Belum ada lagu", Modifier.basicMarquee(), Dark, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-            Text(meta?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(), color = Purple, maxLines = 1)
-            WaveSeekBar(if (duration > 0) position.toFloat() / duration else 0f, playing, Purple) {
-                if (duration > 0) controls?.seekTo((it * duration).toLong())
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(clock(position.coerceIn(0L, maxOf(duration, 0L))), color = Dark, fontSize = 12.sp)
-                Text(clock(duration), color = Dark, fontSize = 12.sp)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ custom("namida_widget_shuffle") }) { Icon(Ic.Shuffle, "Acak", Modifier.size(22.dp), Dark) }
-                FilledTonalIconButton({ controls?.skipToPrevious() }, Modifier.size(52.dp)) { Icon(painterResource(R.drawable.ic_prev), "Sebelumnya", Modifier.size(24.dp)) }
-                FilledIconButton({ if (playing) controls?.pause() else controls?.play() }, Modifier.size(96.dp, 68.dp),
-                    shape = RoundedCornerShape(if (playing) 22.dp else 34.dp)) {
-                    Icon(painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play), "Putar atau jeda", Modifier.size(32.dp))
-                }
-                FilledTonalIconButton({ controls?.skipToNext() }, Modifier.size(52.dp)) { Icon(painterResource(R.drawable.ic_next), "Berikutnya", Modifier.size(24.dp)) }
-                IconButton({ custom("namida_widget_repeat") }) { Icon(Ic.Repeat, "Ulang", Modifier.size(22.dp), Dark) }
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                val liked = meta?.getRating(MediaMetadata.METADATA_KEY_USER_RATING)?.hasHeart() == true
-                FilterChip(liked, { custom("favourite") }, { Text(if (liked) "Disukai" else "Suka") },
-                    leadingIcon = { Icon(if (liked) Ic.HeartFull else Ic.Heart, null, Modifier.size(18.dp)) })
-                state?.customActions.orEmpty().filter { it.action !in listOf("favourite", "shuffle", "repeatMode") }.forEach { c ->
-                    AssistChip({ controls?.sendCustomAction(c, c.extras) }, { Text(c.name.toString()) })
-                }
-            }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(4.dp)) {
                 listOf("Perpustakaan", "Antrean").forEachIndexed { i, name ->
-                    SegmentedButton(queueTab == (i == 1), { queueTab = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                    val on = queueTab == (i == 1)
+                    Box(Modifier.weight(1f).height(38.dp).clip(Round).background(if (on) accent.primary else Color.Transparent)
+                        .clickable { queueTab = i == 1 }, Alignment.Center) {
+                        Text(name, color = if (on) accent.onPrimary else Dark, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
-            if (!queueTab && path.isNotEmpty()) AssistChip({ path.removeAt(path.lastIndex) }, { Text("‹ ${path.last().second}") })
+            if (!queueTab && path.isNotEmpty()) AssistChip({ path.removeAt(path.lastIndex) }, { Text("‹ ${path.last().second}") },
+                Modifier.align(Alignment.Start))
 
             @Composable
-            fun Line(title: String, sub: String, active: Boolean, folder: Boolean, click: () -> Unit) = ListItem(
-                headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                modifier = Modifier.clip(RoundedCornerShape(if (active) 32.dp else 16.dp)).clickable(onClick = click),
-                supportingContent = if (sub.isEmpty()) null else { { Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-                leadingContent = {
-                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(if (folder) 14.dp else 22.dp))
-                        .background(if (active) accent.primary else accent.primaryContainer), Alignment.Center) {
-                        Icon(if (folder) Ic.Queue else Ic.Music, null, Modifier.size(22.dp),
-                            if (active) accent.onPrimary else accent.onPrimaryContainer)
-                    }
-                },
-                trailingContent = if (folder) { { Icon(Ic.Next, null, Modifier.size(18.dp)) } } else null,
-                colors = ListItemDefaults.colors(containerColor = if (active) Picked else Tile,
-                    headlineColor = Dark, supportingColor = Purple, trailingIconColor = Dark),
-            )
+            fun Line(title: String, sub: String, active: Boolean, folder: Boolean, click: () -> Unit) = Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (active) Picked else Tile)
+                    .clickable(onClick = click).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (active) accent.primary else accent.primaryContainer), Alignment.Center) {
+                    Icon(if (folder) Ic.Queue else if (active) PlayerIcons.Bars else Ic.Music, null, Modifier.size(20.dp),
+                        if (active) accent.onPrimary else accent.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(title, color = Dark, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (sub.isNotEmpty()) Text(sub, color = Purple, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (folder) Icon(Ic.Next, null, Modifier.size(18.dp), Dark)
+            }
 
             // lagu yang sedang diputar langsung dibawa ke paling atas
             val listState = rememberLazyListState()
@@ -223,6 +229,31 @@ fun PlayerSheet() {
             }
         }
     }
+}
+
+@Composable
+private fun RoundControl(icon: ImageVector, label: String, size: Int, bg: Color, ink: Color, onClick: () -> Unit) =
+    Box(Modifier.size(size.dp).clip(Round).background(bg).clickable(onClick = onClick), Alignment.Center) {
+        Icon(icon, label, Modifier.size((size * .48f).dp), ink)
+    }
+
+/** Ikon kontrol bersudut tumpul, khusus panel pemutar. */
+private object PlayerIcons {
+    private fun icon(path: String, filled: Boolean) = ImageVector.Builder("player", 24.dp, 24.dp, 24f, 24f).addPath(
+        PathParser().parsePathString(path).toNodes(),
+        fill = if (filled) SolidColor(Color.Black) else null,
+        stroke = SolidColor(Color.Black), strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+    ).build()
+
+    val Play = icon("M8 5L19 12L8 19Z", true)
+    val Pause = icon("M7 5h2v14H7zM15 5h2v14h-2z", true)
+    val Previous = icon("M18 6L9 12L18 18ZM5 6V18", true)
+    val Next = icon("M6 6L15 12L6 18ZM19 6V18", true)
+    val Shuffle = icon("M3 7h3c5 0 7 10 12 10h3M3 17h3c2 0 3.500 -1.500 4.700 -3.300M13.300 10.300C14.500 8.500 16 7 18 7h3M18 4l3 3l-3 3M18 14l3 3l-3 3", false)
+    val Repeat = icon("M4 11V10a3 3 0 0 1 3-3h13M17 4l3 3l-3 3M20 13v1a3 3 0 0 1-3 3H4M7 20l-3-3l3-3", false)
+    val Down = icon("M6 9l6 6l6-6", false)
+    val Bars = icon("M6 10v4M12 5v14M18 8v8", false)
 }
 
 @Composable
