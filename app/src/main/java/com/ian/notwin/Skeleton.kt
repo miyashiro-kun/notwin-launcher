@@ -71,6 +71,22 @@ fun musicBones(style: Int): List<Bone> {
             dot(274f, 26f, 9f, 2)) + titles(16f, 12f) + seek(16f, 182f, 268f)
         20 -> listOf(art(14f, 12f, 44f), dot(262f, 40f, 16f, 2), Bone(0f, 112f, 300f, 86f, 0f, 2), Bone(118f, 100f, 36f, 12f, 4f, 0),
             Bone(134f, 76f, 4f, 24f, 1f), Bone(60f, 160f, 180f, 30f, 15f, 0)) + titles(68f, 18f)
+        21 -> listOf(art(14f, 14f, 40f), dot(272f, 34f, 9f, 2), Bone(14f, 62f, 272f, 84f, 14f, 0),
+            Bone(22f, 103f, 256f, 3f, 1.5f), Bone(22f, 103f, 120f, 3f, 1.5f, 2), dot(142f, 104f, 5f, 2)) +
+            titles(64f, 18f, 120f) + five(170f)
+        22 -> listOf(art(14f, 14f, 46f), dot(272f, 36f, 9f, 2),
+            Bone(144f, 64f, 12f, 90f, 6f, 2), Bone(98f, 68f, 10f, 86f, 5f), Bone(192f, 68f, 10f, 86f, 5f),
+            Bone(60f, 126f, 180f, 36f, 18f, 0)) + titles(70f, 20f, 130f) + seek(14f, 174f, 272f)
+        23 -> listOf(art(14f, 14f, 46f), dot(272f, 36f, 9f, 2), Bone(0f, 108f, 300f, 90f, 0f, 2),
+            Bone(0f, 134f, 300f, 64f, 0f, 0), dot(150f, 168f, 20f, 2), dot(108f, 168f), dot(192f, 168f)) + titles(70f, 20f, 130f)
+        24 -> listOf(art(14f, 14f, 44f), dot(272f, 36f, 9f, 2),
+            Bone(14f, 84f, 272f, 10f, 5f, 2), Bone(14f, 102f, 272f, 8f, 4f, 1),
+            Bone(112f, 150f, 76f, 40f, 14f, 2), dot(76f, 170f), dot(224f, 170f)) + titles(68f, 18f, 120f)
+        25 -> listOf(art(14f, 14f, 48f), Bone(0f, 102f, 300f, 96f, 0f, 2),
+            Bone(84f, 118f, 132f, 48f, 24f, 0), dot(150f, 142f, 18f, 2)) + titles(72f, 20f, 120f)
+        26 -> listOf(art(14f, 14f, 40f), dot(272f, 34f, 9f, 2), Bone(14f, 64f, 272f, 84f, 14f, 0)) +
+            List(6) { Bone(24f, 76f + it * 11.5f, 252f, 2f, 1f, if (it < 3) 2 else 1) } +
+            titles(64f, 18f, 120f) + three(112f, 170f)
         else -> listOf(art(14f, 12f, 44f), Bone(0f, 66f, 300f, 1.5f, 0f), Bone(0f, 136f, 300f, 1.5f, 0f), Bone(14f, 152f, 110f, 9f), Bone(14f, 170f, 70f, 9f)) +
             titles(70f, 18f, 90f) + three(202f, 34f) + seek(14f, 98f, 272f) + seek(190f, 164f, 80f)
     }
