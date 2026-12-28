@@ -1,5 +1,6 @@
 package com.ian.notwin
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.ComponentName
 import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.Brush
@@ -182,7 +183,18 @@ fun PlayerSheet() {
                     headlineColor = Dark, supportingColor = Purple, trailingIconColor = Dark),
             )
 
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // lagu yang sedang diputar langsung dibawa ke paling atas
+            val listState = rememberLazyListState()
+            val activeAt = if (queueTab) mc?.queue.orEmpty().indexOfFirst { it.queueId == state?.activeQueueItemId }
+                else entries.orEmpty().indexOfFirst { it.mediaId == meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID) }
+            var shownTab by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(queueTab, activeAt) {
+                if (activeAt < 0) { if (shownTab != queueTab) listState.scrollToItem(0); return@LaunchedEffect }
+                if (shownTab == queueTab) listState.animateScrollToItem(activeAt) else listState.scrollToItem(activeAt)
+                shownTab = queueTab
+            }
+
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (queueTab) {
                     val queue = mc?.queue.orEmpty()
                     if (queue.isEmpty()) item { Line("Antrean tidak dikirim di sini", "Buka lewat Perpustakaan", false, true) { queueTab = false; path.clear() } }
