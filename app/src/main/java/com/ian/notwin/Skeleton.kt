@@ -96,6 +96,11 @@ fun layoutBones(style: Int): List<Bone> {
             List(5) { Bone(20f + it * 34f, 110f + it % 2 * 30f, 26f, 26f, 9f) } + bottom()
         14 -> List(4) { Bone(20f + it * 42f, 10f, 34f, 46f, 8f, 2) } + List(6) { card(10f, 66f + it * 33f, 180f, 27f) } + bottom()
         15 -> listOf(Bone(60f, 14f, 80f, 80f, 30f, 2)) + List(8) { Bone(12f + it % 4 * 46f, 112f + it / 4 * 50f, 40f, 40f, if (it % 2 == 0) 20f else 10f) } + bottom()
+        16 -> listOf(Bone(10f, 10f, 132f, 70f, 16f, 2), card(10f, 88f, 132f, 40f), card(10f, 134f, 132f, 40f), card(10f, 180f, 132f, 90f)) + List(7) { Bone(156f, 14f + it * 36f, 30f, 30f, 15f) }
+        17 -> listOf(Bone(10f, 10f, 70f, 60f, 8f, 2), Bone(90f, 30f, 70f, 14f), Bone(10f, 80f, 180f, 4f, 2f, 2)) + List(10) { card(10f + it % 2 * 94f, 94f + it / 2 * 30f, 86f, 22f) } + Bone(10f, 260f, 180f, 26f, 13f)
+        18 -> listOf(Bone(10f, 10f, 70f, 70f, 35f, 2), card(88f, 10f, 70f, 70f), card(166f, 10f, 24f, 70f), card(10f, 92f, 180f, 130f), Bone(130f, 240f, 60f, 30f, 15f, 2)) + List(8) { Bone(22f + it % 4 * 44f, 108f + it / 4 * 54f, 28f, 28f, 9f) }
+        19 -> listOf(Bone(10f, 10f, 34f, 34f, 17f), Bone(54f, 20f, 90f, 12f), Bone(20f, 54f, 3f, 200f, 1f)) + List(5) { card(36f, 56f + it * 41f, 154f, 34f) } + Bone(10f, 268f, 180f, 22f, 11f)
+        20 -> List(4) { Bone(10f + it * 46f, 10f, 40f, 40f, 16f, 2) } + card(10f, 62f, 180f, 130f) + card(10f, 200f, 180f, 36f) + card(10f, 244f, 180f, 44f)
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +
