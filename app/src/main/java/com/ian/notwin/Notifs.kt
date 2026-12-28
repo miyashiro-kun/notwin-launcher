@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +46,17 @@ import kotlin.math.abs
 
 /** Layout yang tidak memakai tumpukan notifikasi di atasnya. */
 private val NoStack = setOf(16, 17, 19, 20)
+
+/** Tinggi bagian kartu berikutnya yang mengintip di bawah tumpukan. */
+private val Peek = 12.dp
+
+/** 0 = kartu tampil utuh, 1 = kartu tertahan di belakang kartu di atasnya. */
+private fun LazyListState.stackDepth(index: Int): Float {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return 0f
+    val floor = info.viewportEndOffset - info.afterContentPadding
+    return ((item.offset + item.size - floor).toFloat() / item.size.coerceAtLeast(1)).coerceIn(0f, 1f)
+}
 
 private fun send(ctx: Context, intent: PendingIntent?, fill: Intent? = null): Boolean = runCatching {
     val options = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
@@ -60,8 +73,8 @@ fun InlineNotif(item: Notif) {
 
 /**
  * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya. Saat salah satu dibuka,
- * kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan
- * dan memudar dengan gradasi transparan.
+ * kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan.
+ * Bagian atasnya tetap solid, hanya tepi bawah dekat taskbar yang memudar.
  */
 @Composable
 fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
@@ -77,13 +90,18 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
             compositingStrategy = if (grow > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         }.drawWithContent {
             drawContent()
-            if (grow > 0f) drawRect(
-                Brush.verticalGradient(
-                    listOf(Color.Black.copy(alpha = 1f - .25f * grow.coerceAtMost(1f)), Color.Black.copy(alpha = (1f - grow).coerceIn(0f, 1f))),
-                    startY = 0f, endY = (size.height - shift.intValue).coerceAtLeast(1f),
-                ),
-                blendMode = BlendMode.DstIn,
-            )
+            if (grow > 0f) {
+                // batas bawah yang masih terlihat di atas taskbar
+                val end = (size.height - shift.intValue).coerceAtLeast(1f)
+                val fade = minOf(96.dp.toPx(), end * .45f)
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(Color.Black, Color.Black.copy(alpha = (1f - grow).coerceIn(0f, 1f))),
+                        startY = end - fade, endY = end,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            }
         }) { menu() }
         // ketuk di luar kartu untuk menutup
         Box(if (full) Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { expanded = null } } else Modifier)
@@ -126,18 +144,55 @@ private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Uni
             val over = item.offset + item.size - info.viewportEndOffset
             if (over > 0) state.animateScrollBy(minOf(over, item.offset).toFloat())
         }
+        // tinggi satu kartu tertutup, dipakai untuk menghitung berapa kartu yang muat utuh
+        val density = LocalDensity.current
+        var card by remember { mutableIntStateOf(with(density) { 82.dp.roundToPx() }) }
+        val opened by rememberUpdatedState(expanded)
+        LaunchedEffect(state) {
+            snapshotFlow { state.layoutInfo.visibleItemsInfo.filter { it.key != opened }.minOfOrNull { it.size } }
+                .collect { if (it != null && it > 0) card = it }
+        }
+        var stacked = false
+        var limit = maxHeight
+        if (!full) with(density) {
+            val gap = 3.dp.roundToPx()
+            val top = Gap.roundToPx()
+            val space = maxHeight.roundToPx() - top + gap
+            // semua muat: tidak perlu ditumpuk
+            if (list.size > space / (card + gap)) {
+                stacked = true
+                val fit = ((space - Peek.roundToPx()) / (card + gap)).coerceAtLeast(1)
+                limit = minOf(maxHeight, (top + fit * (card + gap) - gap + Peek.roundToPx()).toDp())
+            }
+        }
         LazyColumn(
-            Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = Gap),
+            Modifier.fillMaxWidth().heightIn(max = limit).padding(horizontal = Gap),
             state,
-            contentPadding = PaddingValues(top = Gap),
+            contentPadding = PaddingValues(top = Gap, bottom = if (stacked) Peek else 0.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             itemsIndexed(list, key = { _, it -> it.key }) { i, item ->
                 // sudut besar di ujung kelompok, kecil di sambungan, seperti panel notifikasi Android
                 val open = item.key == expanded
-                val top = if (i == 0 || open) 26.dp else 6.dp
-                val bottom = if (i == list.lastIndex || open) 26.dp else 6.dp
-                NotifCard(item, open, RoundedCornerShape(top, top, bottom, bottom), Modifier) {
+                // kartu paling bawah yang utuh dan kartu yang mengintip ikut bersudut besar
+                val behind by remember(i, stacked) { derivedStateOf { stacked && state.stackDepth(i) > .5f } }
+                val cover by remember(i, stacked) { derivedStateOf { stacked && state.stackDepth(i + 1) > .5f } }
+                val top = if (i == 0 || open || behind) 26.dp else 6.dp
+                val bottom = if (i == list.lastIndex || open || behind || cover) 26.dp else 6.dp
+                // indeks lebih kecil digambar di atas, supaya kartu berikutnya tersembunyi di belakangnya
+                val pile = Modifier.zIndex(-i.toFloat()).graphicsLayer {
+                    val depth = if (stacked) state.stackDepth(i) else 0f
+                    if (depth > 0f) {
+                        val info = state.layoutInfo
+                        val own = info.visibleItemsInfo.firstOrNull { it.index == i } ?: return@graphicsLayer
+                        val floor = info.viewportEndOffset - info.afterContentPadding
+                        translationY = floor + Peek.toPx() * depth - (own.offset + own.size)
+                        scaleX = 1f - .08f * depth
+                        alpha = 1f - .2f * depth
+                        transformOrigin = TransformOrigin(.5f, 1f)
+                    }
+                }
+                NotifCard(item, open, RoundedCornerShape(top, top, bottom, bottom), pile) {
                     expand(if (open) null else item.key)
                 }
             }
