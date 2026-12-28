@@ -148,8 +148,10 @@ class MainActivity : ComponentActivity() {
                 },
                 Alignment.BottomCenter,
             ) {
-                WithNotifs(open) {
-                  MenuAnimator(open, MenuAnim.selected) {
+                // notifikasi menunggu animasi masuk start menu selesai
+                var menuSettled by remember { mutableStateOf(false) }
+                WithNotifs(open, menuSettled) {
+                  MenuAnimator(open, MenuAnim.selected, { menuSettled = it }) {
                     StartMenu(apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true }, { layouts = true })
                   }
                 }
