@@ -49,7 +49,6 @@ private fun UpdatePanel() = Panel {
     Text(if (found != null) "Versi ${found.name} tersedia" else "Pembaruan aplikasi", color = Dark,
         style = MaterialTheme.typography.titleMedium)
     Text("Terpasang: ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})", color = Dark.copy(alpha = .7f), fontSize = 13.sp)
-    if (found != null && found.notes.isNotBlank()) Text(found.notes.take(600), color = Dark, fontSize = 13.sp)
     UpdateActions()
     if (Updater.progress == null) FilledTonalButton({ Updater.check() }, Modifier.fillMaxWidth(), !Updater.checking) {
         Text(if (Updater.checking) "Memeriksa…" else "Cek update")
@@ -65,7 +64,6 @@ fun UpdatePopup() {
         title = { Text("Update ${found.name} tersedia") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                if (found.notes.isNotBlank()) Text(found.notes.take(600))
                 UpdateActions()
             }
         },
