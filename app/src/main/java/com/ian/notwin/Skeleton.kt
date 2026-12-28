@@ -129,6 +129,12 @@ fun layoutBones(style: Int): List<Bone> {
             card(10f, 174f, 180f, 34f), card(10f, 214f, 180f, 34f), Bone(10f, 260f, 180f, 30f, 15f, 2))
         25 -> listOf(Bone(10f, 10f, 34f, 280f, 17f), Bone(14f, 16f, 26f, 26f, 13f, 2), Bone(52f, 14f, 90f, 36f, 8f, 2),
             card(52f, 66f, 66f, 66f), card(124f, 66f, 66f, 66f), card(52f, 140f, 138f, 100f)) + List(6) { Bone(16f, 54f + it * 36f, 22f, 22f, 8f, 0) }
+        26 -> listOf(card(10f, 10f, 180f, 30f), Bone(68f, 116f, 64f, 64f, 32f, 2), Bone(10f, 270f, 180f, 22f, 11f)) +
+            List(8) { val a = it * .785f; Bone(86f + 72f * kotlin.math.cos(a), 134f + 72f * kotlin.math.sin(a), 28f, 28f, 14f) }
+        27 -> listOf(card(10f, 10f, 180f, 30f), Bone(44f, 56f, 112f, 20f, 10f), card(30f, 70f, 140f, 170f), Bone(72f, 110f, 56f, 56f, 28f, 2)) + bottom()
+        28 -> listOf(card(10f, 10f, 180f, 30f), Bone(70f, 110f, 60f, 60f, 20f, 2)) + List(12) { Bone(18f + it % 4 * 46f, 56f + it / 4 * 70f, 24f, 24f, 9f) } + bottom()
+        29 -> listOf(card(10f, 10f, 180f, 30f), Bone(78f, 130f, 44f, 44f, 22f, 2)) +
+            List(6) { val a = it * 1.047f; Bone(85f + 70f * kotlin.math.cos(a), 137f + 70f * kotlin.math.sin(a), 30f, 30f, 15f) } + bottom()
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +
