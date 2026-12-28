@@ -1,5 +1,9 @@
 package com.ian.notwin
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -852,8 +856,13 @@ private fun FanHome(s: MenuState, openAll: () -> Unit) {
                 .graphicsLayer { rotationZ = (1f - pop.value) * -120f })
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(now.fmt("HH:mm"), 28, Purple, bold = true)
-            Label("${s.wx.temp}°", 13, modifier = Modifier.clickable(onClick = s.openDetail))
+            Label(now.fmt("HH:mm"), 30, Purple, bold = true)
+            Label(now.fmt("EEE, d MMM"), 11)
+            Row(Modifier.padding(top = 4.dp).clip(Round).background(Tile).clickable(onClick = s.openDetail)
+                .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Sprite(6, s.wx, Modifier.size(20.dp))
+                Label("${s.wx.temp}°", 14, modifier = Modifier.padding(start = 6.dp), bold = true)
+            }
         }
     }
     LayoutPlayer(2, Modifier.fillMaxWidth())
@@ -866,7 +875,20 @@ private fun BubbleHome(s: MenuState, openAll: () -> Unit) {
     val phase = rememberLoop(5200)
     val list = s.featured(9)
     val sizes = listOf(84, 62, 70, 58, 92, 64, 72, 80, 60)
-    Label("Halo, ${StartLayout.userName}", 18, Purple, bold = true)
+    val now = rememberNow()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Avatar(56, s.openLayouts)
+        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp, 28.dp, 28.dp, 28.dp)).background(Tile)
+            .padding(horizontal = 16.dp, vertical = 9.dp)) {
+            Label(greeting(now.fmt("H").toInt()), 12)
+            Label(StartLayout.userName, 18, Purple, bold = true)
+        }
+        Column(Modifier.size(64.dp).clip(CircleShape).background(Picked).clickable(onClick = s.openDetail),
+            Arrangement.Center, Alignment.CenterHorizontally) {
+            Label(now.fmt("HH:mm"), 14, bold = true)
+            Label("${s.wx.temp}°", 12)
+        }
+    }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
         list.chunked(3).forEachIndexed { r, row ->
             Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
@@ -891,8 +913,19 @@ private fun WaveHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     val phase = rememberLoop(2800)
     val color = Purple
-    Label(now.fmt("HH:mm"), 56, color, bold = true)
-    Label(now.fmt("EEEE, d MMMM"), 13)
+    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable(onClick = s.openDetail).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Label(now.fmt("HH:mm"), 44, color, bold = true)
+        Box(Modifier.padding(horizontal = 14.dp).size(2.dp, 40.dp).background(Picked))
+        Column(Modifier.weight(1f)) {
+            Label(now.fmt("EEEE"), 16, bold = true)
+            Label(now.fmt("d MMMM"), 13)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Sprite(6, s.wx, Modifier.size(30.dp))
+            Label("${s.wx.temp}°", 14, bold = true)
+        }
+    }
     Box(Modifier.fillMaxWidth().height(170.dp).clip(Big).background(Tile)) {
         Canvas(Modifier.fillMaxSize()) {
             for (layer in 0..2) {
@@ -1079,15 +1112,62 @@ private fun ShapeFooter(s: MenuState, openAll: () -> Unit) {
 
 // ---------- layout 16 sampai 20 ----------
 
+private fun greeting(hour: Int) = when (hour) {
+    in 4..10 -> "Selamat pagi"
+    in 11..14 -> "Selamat siang"
+    in 15..17 -> "Selamat sore"
+    else -> "Selamat malam"
+}
+
+/** Pemandangan sesuai waktu: langit, matahari atau bulan, dan dua bukit. */
+@Composable
+private fun DayScene(hour: Int, modifier: Modifier) = Canvas(modifier) {
+    val night = hour !in 4..17
+    val (sky, horizon, hill) = when (hour) {
+        in 4..10 -> Triple(Color(0xFF5B8DD9), Color(0xFFFFB98A), Color(0xFF3F7D5A))
+        in 11..14 -> Triple(Color(0xFF1E7FD6), Color(0xFF8ED0F5), Color(0xFF3C8D45))
+        in 15..17 -> Triple(Color(0xFF6B4C9A), Color(0xFFF2813F), Color(0xFF4A3B52))
+        else -> Triple(Color(0xFF0B1030), Color(0xFF2E3566), Color(0xFF141A2E))
+    }
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(sky, horizon)))
+    val y = when (hour) { in 4..10 -> .50f; in 11..14 -> .24f; in 15..17 -> .56f; else -> .28f }
+    val orb = Offset(w * .78f, h * y)
+    val color = if (night) Color(0xFFF1EFD8) else Color(0xFFFFE08A)
+    if (!night) drawCircle(color.copy(alpha = .3f), h * .24f, orb)
+    drawCircle(color, h * .15f, orb)
+    if (night) {
+        drawCircle(sky, h * .13f, orb + Offset(h * .08f, -h * .05f))
+        listOf(.45f to .14f, .58f to .34f, .66f to .10f, .92f to .46f, .52f to .55f).forEach { (x, t) ->
+            drawCircle(Color.White.copy(alpha = .8f), 1.5.dp.toPx(), Offset(w * x, h * t))
+        }
+    }
+    fun hills(top: Float, alpha: Float) = drawPath(Path().apply {
+        moveTo(0f, h * (top + .08f))
+        quadraticBezierTo(w * .28f, h * (top - .14f), w * .58f, h * (top + .06f))
+        quadraticBezierTo(w * .82f, h * (top + .18f), w, h * (top - .02f))
+        lineTo(w, h); lineTo(0f, h); close()
+    }, hill.copy(alpha = alpha))
+    hills(.70f, .6f)
+    hills(.84f, 1f)
+}
+
 /** Layout 16: dasbor dengan notifikasi di dalamnya dan rel aplikasi di kanan. */
 @Composable
 private fun DashboardHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.fillMaxWidth().rise(1, From.Left).clip(Big).background(Theme.accent).padding(16.dp)) {
-                Label(now.fmt("HH:mm"), 44, OnAccent, bold = true)
-                Label("${now.fmt("EEE, d MMM")} · ${s.wx.temp}°", 13, OnAccent)
+            val hour = now.fmt("H").toInt()
+            Box(Modifier.fillMaxWidth().height(132.dp).rise(1, From.Left).clip(Big).clickable(onClick = s.openDetail)) {
+                DayScene(hour, Modifier.matchParentSize())
+                Column(Modifier.fillMaxHeight().padding(16.dp)) {
+                    Label(greeting(hour), 12, Color.White, bold = true)
+                    Label(now.fmt("HH:mm"), 44, Color.White, bold = true)
+                    Spacer(Modifier.weight(1f))
+                    Label("${now.fmt("EEE, d MMM")} · ${s.wx.temp}°", 13, Color.White, bold = true)
+                }
             }
             val notes = NotifListener.items.take(3)
             if (notes.isEmpty()) CardBox(Modifier.fillMaxWidth()) { Label("Tidak ada notifikasi baru", 12) }
@@ -1106,13 +1186,17 @@ private fun DashboardHome(s: MenuState, openAll: () -> Unit) {
 @Composable
 private fun MagazineHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
-    Row(Modifier.fillMaxWidth().rise(0, From.Left), verticalAlignment = Alignment.Bottom) {
-        Text(now.fmt("dd"), color = Purple, fontSize = 92.sp, lineHeight = 92.sp, fontWeight = FontWeight.Black)
-        Column(Modifier.weight(1f).padding(start = 12.dp, bottom = 12.dp)) {
+    Row(Modifier.fillMaxWidth().rise(0, From.Left).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(now.fmt("dd"), color = Purple, fontWeight = FontWeight.Black, style = TextStyle(
+            fontSize = 76.sp, lineHeight = 76.sp, platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+        ))
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Label(now.fmt("EEEE").uppercase(), 20, bold = true)
-            Label(now.fmt("MMMM · HH:mm"), 13, Purple)
+            Label(now.fmt("MMMM yyyy"), 13)
+            Label(now.fmt("HH:mm"), 16, Purple, bold = true)
         }
-        Column(Modifier.padding(bottom = 12.dp).clickable(onClick = s.openDetail), horizontalAlignment = Alignment.End) {
+        Column(Modifier.clip(Big).clickable(onClick = s.openDetail).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(34.dp))
             Label("${s.wx.temp}°", 22)
         }
@@ -1137,7 +1221,7 @@ private fun MagazineHome(s: MenuState, openAll: () -> Unit) {
 @Composable
 private fun PagedHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().clip(Big).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.size(132.dp).rise(1, From.Pop).clip(CircleShape).background(Purple), Arrangement.Center, Alignment.CenterHorizontally) {
             Label(now.fmt("HH:mm"), 30, OnAccent, bold = true)
         }
