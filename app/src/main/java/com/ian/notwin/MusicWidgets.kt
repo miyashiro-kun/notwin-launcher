@@ -179,9 +179,10 @@ private fun palette(style: Int): Pal {
 }
 
 @Composable
-fun MusicPlayer(style: Int = MusicStyle.selected) = Box {
+fun MusicPlayer(style: Int = MusicStyle.selected) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     MusicFace(style)
-    PlayerListButton(Modifier.align(Alignment.TopEnd).padding(4.dp))
+    // di bawah widget supaya tidak menutupi tombol pemutar
+    PlayerListPill(Modifier.padding(top = 6.dp))
 }
 
 @Composable
@@ -587,9 +588,11 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
 @Composable
 fun LayoutPlayer(variant: Int, modifier: Modifier) {
     if (variant != 0 && MusicStyle.selected != 0) { Box(modifier) { MusicPlayer() }; return }
-    Box(modifier) {
-        LayoutFace(variant, Modifier.fillMaxWidth().then(if (variant == 0) Modifier.fillMaxHeight() else Modifier))
-        PlayerListButton(Modifier.align(Alignment.TopEnd).padding(4.dp))
+    // slot kecil (varian 0): panel dibuka lewat sampul
+    if (variant == 0) LayoutFace(variant, modifier)
+    else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        LayoutFace(variant, Modifier.fillMaxWidth())
+        PlayerListPill(Modifier.padding(top = 6.dp))
     }
 }
 
