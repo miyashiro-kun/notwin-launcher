@@ -10,8 +10,10 @@ android {
         applicationId = "com.ian.notwin"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        val build = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
+        buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: ""}\"")
     }
     signingConfigs {
         create("release") {
@@ -30,7 +32,7 @@ android {
         create("full") { dimension = "music" }
     }
     packaging { resources { excludes += "META-INF/versions/**" } }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }

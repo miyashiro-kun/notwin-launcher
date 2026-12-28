@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val colors = appColors()
-            MaterialTheme(colorScheme = colors) { Home() }
+            MaterialTheme(colorScheme = colors) { Home(); UpdatePopup() }
         }
     }
     override fun onStart() { super.onStart(); Screen.visible = true }
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
         getSystemService(LauncherApps::class.java).unregisterCallback(packageWatcher)
         super.onDestroy()
     }
-    override fun onResume() { super.onResume(); refresh++ }
+    override fun onResume() { super.onResume(); refresh++; Updater.check(auto = true) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null }
 
     private fun launch(pkg: String) {
