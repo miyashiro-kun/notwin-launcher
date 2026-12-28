@@ -36,6 +36,10 @@ val MenuAnimNames = listOf(
     "Tirai" to "Membelah dari tengah",
     "Jatuh" to "Turun dari atas lalu memantul",
     "Jeli" to "Kenyal, melar dan mengerut",
+    "Gelombang" to "Terisi dari bawah seperti air",
+    "Kisi-kisi" to "Terbuka bilah demi bilah dari atas",
+    "Pusaran" to "Berputar membesar dari tengah",
+    "Zoom" to "Mendarat dari depan layar",
 )
 
 object MenuAnim {
@@ -62,11 +66,15 @@ private fun enterSpec(style: Int): AnimationSpec<Float> = when (style) {
     6, 7 -> tween(520, easing = FastOutSlowInEasing)
     8 -> tween(750, easing = Bounce)
     9 -> tween(700, easing = LinearOutSlowInEasing)
+    10 -> tween(650, easing = FastOutSlowInEasing)
+    11 -> tween(600, easing = LinearOutSlowInEasing)
+    12 -> spring(.7f, 200f)
+    13 -> spring(.7f, 260f)
     else -> tween(460, easing = FastOutSlowInEasing)
 }
 
 private fun exitSpec(style: Int): AnimationSpec<Float> = tween(
-    when (style) { 2, 6, 7 -> 340; 9 -> 380; else -> 280 },
+    when (style) { 2, 6, 7 -> 340; 9, 10, 11 -> 380; else -> 280 },
     // ancang-ancang sedikit sebelum pergi
     easing = if (style == 0 || style == 5 || style == 8) CubicBezierEasing(.36f, -.4f, .66f, 0f) else FastOutLinearInEasing,
 )
@@ -82,6 +90,38 @@ private class Reveal(val t: Float, val circle: Boolean) : Shape {
             val half = size.width / 2
             Outline.Rounded(RoundRect(Rect(half * (1 - p), 0f, half * (1 + p), size.height), CornerRadius((1 - p) * 120f)))
         }
+    }
+}
+
+/** Permukaan air yang naik dari bawah; riaknya hilang saat penuh atau kosong. */
+private class Wave(val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val p = t.coerceIn(0f, 1f)
+        val amp = sin(p * PI.toFloat()) * 28f * density.density
+        val level = size.height * (1f - p)
+        fun y(i: Int) = level + amp * sin(i / 32f * 3f * PI.toFloat() + p * 7f)
+        return Outline.Generic(Path().apply {
+            moveTo(0f, y(0))
+            for (i in 1..32) lineTo(size.width * i / 32f, y(i))
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        })
+    }
+}
+
+/** Bilah mendatar yang melebar ke bawah, bergiliran dari atas. */
+private class Blinds(val t: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val p = t.coerceIn(0f, 1f)
+        val h = size.height / 7
+        return Outline.Generic(Path().apply {
+            repeat(7) { i ->
+                val q = (p * 1.6f - i * .1f).coerceIn(0f, 1f)
+                // lebih 1 px saat penuh supaya tidak ada garis di sambungan bilah
+                if (q > 0f) addRect(Rect(0f, h * i, size.width, h * (i + q) + if (q == 1f) 1f else 0f))
+            }
+        })
     }
 }
 
@@ -122,12 +162,22 @@ private fun GraphicsLayerScope.menuTransform(style: Int, t: Float) {
         6 -> { alpha = if (t > 0f) 1f else 0f; shape = Reveal(t, true); clip = true }
         7 -> { shape = Reveal(t, false); clip = true; scaleY = .92f + .08f * t }
         8 -> { alpha = fade; translationY = -away * (size.height + 200.dp.toPx()) }
-        else -> {
+        9 -> {
             transformOrigin = TransformOrigin(.5f, 1f)
             val p = t.coerceIn(0f, 1f)
             val wobble = sin(p * 3f * PI.toFloat()) * (1f - p) * .28f
             scaleX = .4f + .6f * t + wobble
             scaleY = .4f + .6f * t - wobble
+        }
+        10 -> { alpha = if (t > 0f) 1f else 0f; shape = Wave(t); clip = true }
+        11 -> { alpha = if (t > 0f) 1f else 0f; shape = Blinds(t); clip = true }
+        12 -> {
+            rotationZ = -180f * away
+            scaleX = t.coerceAtLeast(0f); scaleY = scaleX
+        }
+        else -> {
+            alpha = t.coerceIn(0f, 1f)
+            scaleX = 1f + .3f * away; scaleY = scaleX
         }
     }
 }
