@@ -2,7 +2,11 @@ package com.ian.notwin
 
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import kotlin.math.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +20,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-val StartIcons = listOf("Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack", "Segitiga", "Clover", "Diamond", "Hexagon")
+val StartIcons = listOf("Grid", "Portal", "Spark", "Chevron", "Target", "Loop", "Stack", "Segitiga", "Clover", "Diamond", "Hexagon", "Atom", "Denyut", "Equalizer", "Jelly", "Ubin hidup")
 
 object StartStyle {
     var selected by mutableIntStateOf(0)
@@ -27,7 +31,11 @@ private fun path(d: String) = PathParser().parsePathString(d).toPath()
 
 /** Semua konsep digambar pada bidang 100 x 100. */
 @Composable
-fun StartGlyph(style: Int, color: Color, modifier: Modifier) = Canvas(modifier) {
+fun StartGlyph(style: Int, color: Color, modifier: Modifier) {
+    // hanya ikon bergerak (11 ke atas) yang menjalankan animasi
+    val phase = if (style > 10) rememberInfiniteTransition(label = "start")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "fase") else null
+    Canvas(modifier) {
     scale(size.width / 100f, Offset.Zero) {
         fun line(d: String, w: Float) = drawPath(path(d), color, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
         fun dot(x: Float, y: Float, r: Float) = drawCircle(color, r, Offset(x, y))
@@ -38,12 +46,58 @@ fun StartGlyph(style: Int, color: Color, modifier: Modifier) = Canvas(modifier) 
             drawPath(p, color)
             line(d, 8f)
         }
+        val t = phase?.value ?: 0f
+        val turn = t * 2f * PI.toFloat()
+        val mid = Offset(50f, 50f)
         when (style) {
+            11 -> { // Atom: tiga elektron mengelilingi inti
+                dot(50f, 50f, 11f + sin(turn * 2) * 2f)
+                repeat(3) { i ->
+                    rotate(i * 60f, mid) {
+                        drawOval(color, Offset(8f, 33f), Size(84f, 34f), style = Stroke(5f))
+                        val a = turn * (if (i == 1) -1 else 1) + i * 2.1f
+                        dot(50f + 42f * cos(a), 50f + 17f * sin(a), 7f)
+                    }
+                }
+            }
+            12 -> { // Denyut: cincin memancar dari pusat
+                repeat(3) { i ->
+                    val p = (t + i / 3f) % 1f
+                    drawCircle(color.copy(alpha = 1f - p), 14f + p * 32f, mid, style = Stroke(8f * (1f - p) + 2f))
+                }
+                dot(50f, 50f, 13f + sin(turn * 2) * 3f)
+            }
+            13 -> repeat(4) { i -> // Equalizer
+                val h = 24f + 52f * abs(sin(turn + i * .9f))
+                drawRoundRect(color, Offset(14f + i * 20f, 50f - h / 2), Size(12f, h), CornerRadius(6f))
+            }
+            14 -> { // Jelly: gumpalan yang bergoyang
+                val blob = Path()
+                for (k in 0..60) {
+                    val a = k / 60f * 2f * PI.toFloat()
+                    val r = 34f + 6f * sin(3 * a + turn * 2) + 3f * cos(5 * a - turn)
+                    val x = 50f + r * cos(a)
+                    val y = 50f + r * sin(a)
+                    if (k == 0) blob.moveTo(x, y) else blob.lineTo(x, y)
+                }
+                blob.close()
+                drawPath(blob, color)
+            }
+            15 -> repeat(4) { i -> // Ubin hidup: empat kotak berputar bergantian
+                val p = ((t * 2f - i * .12f) % 1f + 1f) % 1f
+                val e = if (p < .6f) FastOutSlowInEasing.transform(p / .6f) else 1f
+                val x = if (i == 1 || i == 2) 56f else 18f
+                val y = if (i >= 2) 56f else 18f
+                val k = 1f - .35f * sin(e * PI.toFloat())
+                rotate(e * 90f, Offset(x + 13f, y + 13f)) {
+                    drawRoundRect(color, Offset(x + 13f - 13f * k, y + 13f - 13f * k), Size(26f * k, 26f * k), CornerRadius(7f * k))
+                }
+            }
             1 -> { line("M20 88V46A30 30 0 0 1 80 46V88", 14f); dot(50f, 49f, 11f) }
             2 -> line("M50 10L61 39L90 50L61 61L50 90L39 61L10 50L39 39Z", 11f)
             3 -> { line("M15 55L50 20L85 55", 15f); dot(50f, 79f, 13f) }
             4 -> {
-                drawArc(color, -68f, 316f, false, Offset(13f, 13f), androidx.compose.ui.geometry.Size(74f, 74f),
+                drawArc(color, -68f, 316f, false, Offset(13f, 13f), Size(74f, 74f),
                     style = Stroke(13f, cap = StrokeCap.Round))
                 dot(50f, 50f, 14f)
             }
@@ -54,10 +108,11 @@ fun StartGlyph(style: Int, color: Color, modifier: Modifier) = Canvas(modifier) 
             9 -> holed("M50 13L87 50L50 87L13 50Z", 50f, 50f)
             10 -> { line("M50 10L85 30V70L50 90L15 70V30Z", 12f); dot(50f, 50f, 13f) }
             else -> listOf(18f to 18f, 57f to 18f, 18f to 57f, 57f to 57f).forEach { (x, y) ->
-                drawRoundRect(color, Offset(x, y), androidx.compose.ui.geometry.Size(25f, 25f),
-                    androidx.compose.ui.geometry.CornerRadius(7f))
+                drawRoundRect(color, Offset(x, y), Size(25f, 25f),
+                    CornerRadius(7f))
             }
         }
+    }
     }
 }
 
