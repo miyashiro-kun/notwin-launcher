@@ -110,9 +110,12 @@ private fun Footer(s: MenuState, openAll: () -> Unit) =
 
 @Composable
 fun MosaicHome(s: MenuState, openAll: () -> Unit) {
-    Column {
-        Text(rememberTime("EEEE,"), color = Purple, fontSize = 34.sp, fontWeight = FontWeight.Black)
-        Text(rememberTime("d MMMM"), color = Dark, fontSize = 22.sp)
+    Column(
+        Modifier.padding(start = 10.dp).rise(0, From.Left).clip(RoundedCornerShape(28.dp)).background(Tile)
+            .padding(horizontal = 22.dp, vertical = 10.dp),
+    ) {
+        Text(rememberTime("EEEE"), color = Purple, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black)
+        Text(rememberTime("d MMMM yyyy"), color = Dark, fontSize = 15.sp, lineHeight = 20.sp)
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
         ChosenClock(s, Modifier.weight(1.6f).rise(1, From.Left).clip(RoundedCornerShape(48.dp, 16.dp, 48.dp, 16.dp)))
