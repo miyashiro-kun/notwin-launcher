@@ -13,6 +13,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import android.app.Activity
 import android.content.*
 import android.graphics.BitmapFactory
@@ -59,7 +61,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel", "Radar", "Mesin slot", "Telepon putar", "Piano")
 const val MaxPins = 8
 
 object StartLayout {
@@ -276,13 +278,81 @@ private fun AllAppsButton(text: String, modifier: Modifier, filled: Boolean, onC
     }
 }
 
+/** Baris bawah: bentuknya berbeda tiap layout. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.rise(7, From.Left)) { PowerButton() }
-        Box(Modifier.weight(1f).padding(horizontal = 8.dp).rise(8), Alignment.Center) { AllAppsButton(text, Modifier, filled, openAll) }
-        Box(Modifier.rise(9, From.Right)) { CircleBtn(Ic.Settings, "Pengaturan", onClick = s.openSettings) }
+fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) {
+    val power: @Composable (Modifier) -> Unit = { m ->
+        PowerButton { open -> Key(Ic.Power, "Daya", m, CircleShape, Tile, Dark, open) }
     }
+    Box(Modifier.fillMaxWidth().rise(7)) {
+        when (StartLayout.selected % 5) {
+            // tombol melayang yang mekar
+            0 -> {
+                var open by remember { mutableStateOf(false) }
+                val turn by animateFloatAsState(if (open) 135f else 0f, spring(.5f, 300f), label = "putar")
+                Row(Modifier.fillMaxWidth().animateContentSize(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
+                    if (open) {
+                        power(Modifier.size(48.dp))
+                        Key(Ic.Settings, "Pengaturan", Modifier.size(48.dp), CircleShape, Tile, Dark, s.openSettings)
+                        AllAppsButton("Semua", Modifier, filled, openAll)
+                    }
+                    Box(Modifier.size(58.dp).graphicsLayer { rotationZ = turn }.clip(RoundedCornerShape(20.dp)).background(Purple)
+                        .clickable { open = !open }, Alignment.Center) { Text("+", color = OnAccent, fontSize = 30.sp) }
+                }
+            }
+            // satu pil: ketuk untuk semua, geser kiri daya, geser kanan pengaturan
+            1 -> PowerButton { showPower ->
+                val x = remember { Animatable(0f) }
+                val scope = rememberCoroutineScope()
+                Box(Modifier.fillMaxWidth().height(56.dp).clip(Round).background(Tile), Alignment.Center) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween) {
+                        Icon(Ic.Settings, null, Modifier.size(20.dp), Purple)
+                        Icon(Ic.Power, null, Modifier.size(20.dp), Purple)
+                    }
+                    Box(Modifier.graphicsLayer { translationX = x.value }.size(180.dp, 48.dp).clip(Round).background(Purple)
+                        .clickable(onClick = openAll).pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragCancel = { scope.launch { x.animateTo(0f) } },
+                                onDragEnd = {
+                                    if (x.value > 50.dp.toPx()) s.openSettings() else if (x.value < -50.dp.toPx()) showPower()
+                                    scope.launch { x.animateTo(0f, spring(.5f, 300f)) }
+                                },
+                            ) { c, d -> c.consume(); scope.launch { x.snapTo((x.value + d).coerceIn(-90.dp.toPx(), 90.dp.toPx())) } }
+                        }, Alignment.Center) { Text("‹ Geser ›", color = OnAccent, fontWeight = FontWeight.Bold) }
+                }
+            }
+            // blok asimetris
+            2 -> Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(40.dp, 12.dp, 40.dp, 12.dp)).background(Purple)
+                    .clickable(onClick = openAll), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Text("${s.apps.size}", color = OnAccent, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                    Text("aplikasi", color = OnAccent, fontSize = 12.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    power(Modifier.size(64.dp, 44.dp))
+                    Key(Ic.Settings, "Pengaturan", Modifier.size(64.dp, 44.dp), RoundedCornerShape(14.dp), Picked, Dark, s.openSettings)
+                }
+            }
+            // gagang: tarik ke atas atau ketuk; tahan untuk pengaturan
+            3 -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).clip(Big).combinedClickable(onClick = openAll, onLongClick = s.openSettings)
+                    .pointerInput(Unit) { detectVerticalDragGestures { c, d -> if (d < -12f) { c.consume(); openAll() } } }
+                    .padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(72.dp, 6.dp).clip(Round).background(Purple))
+                    Text("Tarik · tahan untuk atur", Modifier.padding(top = 8.dp), Dark, 12.sp)
+                }
+                power(Modifier.size(40.dp))
+            }
+            // tumpukan gelembung bertumpang tindih
+            else -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy((-10).dp), Alignment.CenterVertically) {
+                Key(Ic.Grid, "Semua aplikasi", Modifier.size(72.dp), CircleShape, Purple, OnAccent, openAll)
+                Key(Ic.Settings, "Pengaturan", Modifier.offset(y = 14.dp).size(52.dp), CircleShape, Picked, Dark, s.openSettings)
+                power(Modifier.offset(y = (-8).dp).size(44.dp))
+            }
+        }
+    }
+}
 
 // ---------- layout ringkas: tingginya mengikuti isi dan menempel di bawah ----------
 
@@ -323,6 +393,10 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             27 -> SwipeHome(s, openAll)
             28 -> LensHome(s, openAll)
             29 -> SlingHome(s, openAll)
+            30 -> RadarHome(s, openAll)
+            31 -> SlotHome(s, openAll)
+            32 -> DialHome(s, openAll)
+            33 -> PianoHome(s, openAll)
             else -> ControlHome(s, openAll)
         }
       }
