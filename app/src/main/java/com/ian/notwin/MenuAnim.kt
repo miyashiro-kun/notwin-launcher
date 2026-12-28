@@ -184,13 +184,16 @@ private fun GraphicsLayerScope.menuTransform(style: Int, t: Float) {
 
 /** Menjalankan animasi masuk dan keluar, isi dibuang setelah animasi keluar selesai. */
 @Composable
-fun MenuAnimator(open: Boolean, style: Int, content: @Composable () -> Unit) {
+fun MenuAnimator(open: Boolean, style: Int, onSettled: (Boolean) -> Unit = {}, content: @Composable () -> Unit) {
     val progress = remember { Animatable(0f) }
     var present by remember { mutableStateOf(false) }
+    val settled by rememberUpdatedState(onSettled)
     LaunchedEffect(open) {
+        settled(false)
         if (open) {
             present = true
             progress.animateTo(1f, enterSpec(style))
+            settled(true)
         } else {
             progress.animateTo(0f, exitSpec(style))
             present = false
