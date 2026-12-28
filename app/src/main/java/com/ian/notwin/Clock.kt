@@ -25,7 +25,7 @@ import java.util.Locale
 import kotlin.math.*
 
 private val BasicClockStyles = listOf("Klasik", "Krem", "Neon", "Merah", "Mint", "Biru")
-val ClockStyles = BasicClockStyles + MaterialClockStyles
+val ClockStyles = BasicClockStyles + MaterialClockStyles + ExtraClockStyles
 
 object ClockStyle {
     var selected by mutableIntStateOf(0)
@@ -74,6 +74,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
     val hTurn = (now[Calendar.HOUR] + mTurn) / 12f
     val time = fmt("HH:mm")
 
+    val accent = Theme.accent
     Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp))) {
         scale(size.width / 224f, Offset.Zero) {
             val c = Offset(112f, 112f)
@@ -136,7 +137,10 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                     box(30f, 141f, 164f, 26f, cream, 5f)
                     label(fmt("EEEE • d MMMM").uppercase(), 112f, 159f, 12f, green, condensed = true)
                 }
-                in BasicClockStyles.size..ClockStyles.lastIndex -> materialClock(style - BasicClockStyles.size, now)
+                in BasicClockStyles.size until BasicClockStyles.size + MaterialClockStyles.size ->
+                    materialClock(style - BasicClockStyles.size, now)
+                in BasicClockStyles.size + MaterialClockStyles.size..ClockStyles.lastIndex ->
+                    extraClock(style - BasicClockStyles.size - MaterialClockStyles.size, now, accent)
                 else -> {
                     val orange = Color(0xFFF58220)
                     all(Color(0xFF4256B0))

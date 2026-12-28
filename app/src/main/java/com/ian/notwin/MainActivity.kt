@@ -1,6 +1,10 @@
 package com.ian.notwin
 
 import android.content.*
+import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import android.os.Bundle
 import android.widget.Toast
 import kotlinx.coroutines.launch
@@ -36,6 +40,15 @@ import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
     private var open by mutableStateOf(false)
     private var refresh by mutableIntStateOf(0)
+    /** Naik hanya saat aplikasi dipasang, dihapus, atau diperbarui. */
+    private var packages by mutableIntStateOf(0)
+    private val packageWatcher = object : LauncherApps.Callback() {
+        override fun onPackageAdded(packageName: String?, user: UserHandle?) { packages++ }
+        override fun onPackageRemoved(packageName: String?, user: UserHandle?) { packages++ }
+        override fun onPackageChanged(packageName: String?, user: UserHandle?) { packages++ }
+        override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { packages++ }
+        override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { packages++ }
+    }
     /** Titik sentuh context menu layar utama; null berarti tertutup. */
     private var homeMenu by mutableStateOf<Offset?>(null)
 
@@ -56,6 +69,7 @@ class MainActivity : ComponentActivity() {
                     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("crash", text))
                 }.setNegativeButton("Tutup", null).show()
         }
+        getSystemService(LauncherApps::class.java).registerCallback(packageWatcher, Handler(Looper.getMainLooper()))
         enableEdgeToEdge()
         Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
         IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
@@ -75,6 +89,12 @@ class MainActivity : ComponentActivity() {
             val colors = appColors()
             MaterialTheme(colorScheme = colors) { Home() }
         }
+    }
+    override fun onStart() { super.onStart(); Screen.visible = true }
+    override fun onStop() { super.onStop(); Screen.visible = false }
+    override fun onDestroy() {
+        getSystemService(LauncherApps::class.java).unregisterCallback(packageWatcher)
+        super.onDestroy()
     }
     override fun onResume() { super.onResume(); refresh++ }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null }
@@ -104,7 +124,7 @@ class MainActivity : ComponentActivity() {
         var toWallpaper by remember { mutableStateOf(false) }
         val haptic = LocalHapticFeedback.current
         var version by remember { mutableIntStateOf(0) }
-        val apps by produceState(emptyList<App>(), refresh, IconStyle.key) {
+        val apps by produceState(emptyList<App>(), packages, IconStyle.key) {
             kotlinx.coroutines.delay(150) // tunggu geseran pemilih warna berhenti
             value = io { loadApps(this@MainActivity) }
         }
@@ -114,6 +134,9 @@ class MainActivity : ComponentActivity() {
         BackHandler { open = false }
         LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
+        val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
+            location || startIcon || detail || PlayerPanel.open
+        CompositionLocalProvider(LocalCovered provides covered) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val showHomeMenu = { at: Offset ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -193,6 +216,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
         }
         Page(settings) {
             SettingsScreen(prefs, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },

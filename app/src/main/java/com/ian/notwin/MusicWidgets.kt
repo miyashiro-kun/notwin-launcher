@@ -5,6 +5,9 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.Rating
+import android.media.session.MediaSession
+import android.os.Handler
+import android.os.Looper
 import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.Build
@@ -57,7 +60,7 @@ object MusicStyle {
 
 private class Next(val id: Long, val title: String, val sub: String, val art: ImageBitmap?)
 
-private class Track(
+private data class Track(
     val mc: MediaController?, val title: String, val artist: String, val album: String, val art: ImageBitmap?,
     val playing: Boolean, val position: Long, val duration: Long, val next: List<Next>,
     val liked: Boolean, val output: String, val volume: Float,
@@ -72,39 +75,107 @@ private fun outputName(audio: AudioManager): String {
     return if (devices.any { it.type in wired }) "Earphone kabel" else "Speaker HP"
 }
 
-/** Keadaan pemutar, dibaca ulang setiap setengah detik. */
-@Composable
-private fun rememberTrack(): Track {
-    val ctx = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
-    return remember(tick) {
-        val mc = mediaController(ctx)
-        val audio = ctx.getSystemService(AudioManager::class.java)
-        val state = mc?.playbackState
-        val playing = if (mc != null) state?.state == PlaybackState.STATE_PLAYING else audio.isMusicActive
-        val duration = mc?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+private class Meta(
+    val title: String, val artist: String, val album: String, val art: ImageBitmap?, val duration: Long, val liked: Boolean,
+)
+
+/**
+ * Pembaca sesi media. Metadata (berisi gambar sampul) dan antrean hanya diambil saat pemutar
+ * memberi tahu ada perubahan. Semua fungsinya dipanggil di luar main thread.
+ */
+private class TrackReader(private val ctx: Context) {
+    private val audio = ctx.getSystemService(AudioManager::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private var mc: MediaController? = null
+    private var meta: Meta? = null
+    private var next = emptyList<Next>()
+    private var queueAt = -1L
+    @Volatile private var metaStale = true
+    @Volatile private var queueStale = true
+
+    private val callback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) { metaStale = true }
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) { queueStale = true }
+    }
+
+    private fun follow(found: MediaController?) {
+        if (found?.sessionToken == mc?.sessionToken) return
+        close()
+        mc = found
+        found?.registerCallback(callback, handler)
+        metaStale = true
+        queueStale = true
+    }
+
+    fun close() { runCatching { mc?.unregisterCallback(callback) }; mc = null }
+
+    fun read(): Track {
+        follow(mediaController(ctx))
+        val c = mc
+        val state = c?.playbackState
+        if (metaStale) {
+            metaStale = false
+            val data = c?.metadata
+            meta = data?.let {
+                Meta(
+                    it.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+                    it.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                    it.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
+                    (it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                        ?: it.description.iconBitmap)?.asImageBitmap(),
+                    it.getLong(MediaMetadata.METADATA_KEY_DURATION),
+                    it.getRating(MediaMetadata.METADATA_KEY_USER_RATING)?.hasHeart() == true,
+                )
+            }
+        }
+        val active = state?.activeQueueItemId ?: -1L
+        if (queueStale || active != queueAt) {
+            queueStale = false
+            queueAt = active
+            val queue = c?.queue.orEmpty()
+            val at = queue.indexOfFirst { it.queueId == active }
+            next = if (at < 0) emptyList() else queue.drop(at + 1).take(2).map {
+                val d = it.description
+                Next(it.queueId, d.title?.toString().orEmpty(), d.subtitle?.toString().orEmpty(), d.iconBitmap?.asImageBitmap())
+            }
+        }
+        val playing = if (c != null) state?.state == PlaybackState.STATE_PLAYING else audio.isMusicActive
+        val duration = meta?.duration ?: 0L
         val position = state?.let {
             val moved = if (playing) ((SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else 0L
             (it.position + moved).coerceIn(0L, maxOf(duration, 0L))
         } ?: 0L
-        val queue = mc?.queue.orEmpty()
-        val at = queue.indexOfFirst { it.queueId == state?.activeQueueItemId }
-        val next = if (at < 0) emptyList() else queue.drop(at + 1).take(2).map {
-            val d = it.description
-            Next(it.queueId, d.title?.toString().orEmpty(), d.subtitle?.toString().orEmpty(), d.iconBitmap?.asImageBitmap())
-        }
-        Track(
-            mc,
-            mc?.text(MediaMetadata.METADATA_KEY_TITLE)?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
-            mc?.text(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
-            mc?.text(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
-            mc?.art(), playing, position, duration, next,
-            mc?.metadata?.getRating(MediaMetadata.METADATA_KEY_USER_RATING)?.hasHeart() == true,
-            outputName(audio),
+        return Track(
+            c,
+            meta?.title?.ifEmpty { null } ?: if (playing) "Musik diputar" else "Tidak ada musik",
+            meta?.artist.orEmpty(), meta?.album.orEmpty(), meta?.art, playing, position, duration, next,
+            meta?.liked == true, outputName(audio),
             audio.getStreamVolume(AudioManager.STREAM_MUSIC) / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1).toFloat(),
         )
     }
+}
+
+/** Keadaan terakhir, supaya widget tidak berkedip kosong saat start menu dibuka lagi. */
+private var lastTrack = Track(null, "Tidak ada musik", "", "", null, false, 0L, 0L, emptyList(), false, "Speaker HP", 0f)
+
+/** Diperiksa tiap setengah detik di latar; widget hanya digambar ulang kalau ada yang berubah. */
+@Composable
+private fun rememberTrack(): Track {
+    val ctx = LocalContext.current
+    val live = isLive()
+    val track by produceState(lastTrack, live) {
+        if (!live) return@produceState
+        val reader = TrackReader(ctx.applicationContext)
+        try {
+            while (true) {
+                io { runCatching { reader.read() }.getOrNull() }?.let { value = it; lastTrack = it }
+                delay(500)
+            }
+        } finally {
+            reader.close()
+        }
+    }
+    return track
 }
 
 /** Aksi yang dipakai semua gaya. Acak, ulang, dan suka bergantung pada aplikasi musiknya. */
@@ -463,7 +534,7 @@ private fun Visualizer(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMaxSi
 @Composable
 private fun Ambient(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     // sampul diperkecil ekstrem lalu direntangkan: efek buram di semua versi Android
-    val blur = remember(t.mc?.metadata?.description?.mediaId, t.title, t.art != null) {
+    val blur = remember(t.art) {
         t.art?.let { android.graphics.Bitmap.createScaledBitmap(it.asAndroidBitmap(), 6, 6, true).asImageBitmap() }
     }
     if (blur != null) Image(blur, null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
@@ -636,7 +707,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
     Box(modifier.height(if (compact) 116.dp else 140.dp).clip(Big).background(Tile)) {
         // layout tab: sampul juga menjadi latar samar
         if (variant == 3 && t.art != null) {
-            val blur = remember(t.title) {
+            val blur = remember(t.art) {
                 android.graphics.Bitmap.createScaledBitmap(t.art.asAndroidBitmap(), 8, 8, true).asImageBitmap()
             }
             Image(blur, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = .35f)
@@ -699,8 +770,9 @@ private fun SpectrumStyle(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMa
 @Composable
 private fun rememberSpin(playing: Boolean, degreesPerSecond: Float): FloatState {
     val angle = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
+    val run = playing && isLive()
+    LaunchedEffect(run) {
+        if (!run) return@LaunchedEffect
         var last = withFrameNanos { it }
         while (true) withFrameNanos { now ->
             angle.floatValue = (angle.floatValue + (now - last) / 1e9f * degreesPerSecond) % 360f
@@ -794,7 +866,7 @@ private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize())
         Titles(t, p, Modifier.weight(1f).padding(horizontal = 8.dp), 13)
         Text("A", color = p.accent, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
     }
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         fun x(v: Float) = v.dp.toPx()
         drawRoundRect(Color.Black.copy(alpha = .55f), Offset(x(52f), x(72f)), Size(x(196f), x(56f)), CornerRadius(x(28f)))
         // gulungan pita berpindah dari kiri ke kanan seiring lagu berjalan
@@ -802,9 +874,6 @@ private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize())
             val c = Offset(x(cx), x(100f))
             drawCircle(Color(0xFF4A2E22), x(15f + 11f * amount.coerceIn(0f, 1f)), c)
             drawCircle(Color(0xFFF4F1EA), x(13f), c)
-            rotate(spin.floatValue, c) {
-                repeat(6) { i -> rotate(i * 60f, c) { drawLine(shell, c + Offset(0f, x(5f)), c + Offset(0f, x(12f)), x(3f)) } }
-            }
             drawCircle(shell, x(4f), c)
         }
         val foot = Path().apply {
@@ -814,6 +883,13 @@ private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize())
         listOf(108f, 134f, 166f, 192f).forEach { drawCircle(Color.Black.copy(alpha = .6f), x(3f), Offset(x(it), x(141f))) }
         listOf(22f to 18f, 278f to 18f, 22f to 140f, 278f to 140f).forEach { (sx, sy) ->
             drawCircle(Color.White.copy(alpha = .45f), x(2.5f), Offset(x(sx), x(sy)))
+        }
+    }
+    listOf(92.dp, 208.dp).forEach { cx ->
+        Canvas(Modifier.offset(cx - 13.dp, 87.dp).size(26.dp).graphicsLayer { rotationZ = spin.floatValue }) {
+            repeat(6) { i ->
+                rotate(i * 60f) { drawLine(shell, center + Offset(0f, 5.dp.toPx()), center + Offset(0f, 12.dp.toPx()), 3.dp.toPx()) }
+            }
         }
     }
     // tombol piano seperti di tape deck
@@ -915,7 +991,7 @@ private fun Orbit(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     val spin = rememberSpin(t.playing, 24f)
     val actions by rememberUpdatedState(a)
     var held by remember { mutableStateOf<Float?>(null) }
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         repeat(45) { i ->
             drawCircle(Color.White.copy(alpha = .12f + i % 4 * .09f), (.6f + i % 3 * .4f).dp.toPx(),
                 Offset((i * 73 % 300).dp.toPx(), (i * 47 % 198).dp.toPx()))
@@ -948,10 +1024,10 @@ private fun Orbit(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
             val planet = center + Offset(cos(angle), sin(angle)) * r
             drawCircle(p.accent.copy(alpha = .3f), 11.dp.toPx(), planet)
             drawCircle(p.accent, 6.dp.toPx(), planet)
-            // bulan kecil mengitari selama lagu diputar
-            rotate(spin.floatValue) {
-                drawCircle(Color.White.copy(alpha = .8f), 3.dp.toPx(), center - Offset(0f, 65.dp.toPx()))
-            }
+        }
+        // bulan kecil mengitari selama lagu diputar
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = spin.floatValue }) {
+            drawCircle(Color.White.copy(alpha = .8f), 3.dp.toPx(), center - Offset(0f, 65.dp.toPx()))
         }
         Art(t.art, Modifier.size(114.dp), 100, a::openPlayerAccess)
     }

@@ -374,10 +374,13 @@ fun WaveSeekBar(
     val seek by rememberUpdatedState(onSeek)
     var drag by remember { mutableStateOf<Float?>(null) }
     val thumb by animateDpAsState(if (drag == null) 4.dp else 2.dp, label = "thumb")
-    val amplitude by animateFloatAsState(if (playing && drag == null) 3f else 0f, label = "amplitude")
-    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
+    val live = isLive()
+    val amplitude by animateFloatAsState(if (playing && live && drag == null) 3f else 0f, label = "amplitude")
+    val waving by remember { derivedStateOf { amplitude > .01f } }
+    // gelombang hanya berjalan selama terlihat bergerak
+    val phase = if (live && (playing || waving)) rememberInfiniteTransition(label = "wave").animateFloat(
         0f, 2 * PI.toFloat(), infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "phase",
-    )
+    ) else null
     Canvas(
         modifier.fillMaxWidth().height(24.dp)
             .pointerInput(Unit) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
@@ -394,7 +397,7 @@ fun WaveSeekBar(
         val end = pad + width * (drag ?: progress).coerceIn(0f, 1f)
         val y = size.height / 2
         val length = 24.dp.toPx()
-        fun wave(x: Float) = y + amplitude.dp.toPx() * sin(x / length * 2 * PI.toFloat() - phase)
+        fun wave(x: Float) = y + amplitude.dp.toPx() * sin(x / length * 2 * PI.toFloat() - (phase?.value ?: 0f))
         val gap = 6.dp.toPx() + thumb.toPx() / 2
         val played = end - gap
         val path = Path().apply {

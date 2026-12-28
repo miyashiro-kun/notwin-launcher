@@ -100,12 +100,20 @@ fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = B
     val shown = remember { FloatArray(Bands) }
     var frame by remember { mutableLongStateOf(0L) }
     val isPlaying by rememberUpdatedState(playing)
-    LaunchedEffect(Unit) {
+    val live = isLive()
+    LaunchedEffect(live) {
+        if (!live) return@LaunchedEffect
         var last = 0L
         var gain = 0f
         var phase = 0f
         val held = FloatArray(Bands)
+        var idle = false
         while (true) {
+            // bar sudah diam: cukup diperiksa sesekali, tanpa meminta frame terus
+            if (idle) {
+                kotlinx.coroutines.delay(250)
+                last = 0L
+            }
             withFrameNanos { now ->
                 val dt = if (last == 0L) .016f else ((now - last) / 1e9f).coerceAtMost(.05f)
                 last = now
@@ -126,6 +134,7 @@ fun AudioBars(playing: Boolean, color: Color, modifier: Modifier, style: Int = B
                     shown[i] = next
                 }
                 if (moving) frame = now
+                idle = !on && !moving
             }
         }
     }

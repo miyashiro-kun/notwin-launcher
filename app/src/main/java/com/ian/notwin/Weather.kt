@@ -30,7 +30,7 @@ import java.util.Locale
 import kotlin.math.*
 
 private val CardStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi")
-val WeatherStyles = CardStyles + WeatherTileNames
+val WeatherStyles = CardStyles + WeatherTileNames + ExtraWeatherNames
 
 object WeatherStyle {
     var selected by mutableIntStateOf(0)
@@ -113,11 +113,14 @@ private fun T(text: String, size: Int, color: Color, modifier: Modifier = Modifi
     Text(text, modifier, color, size.sp, fontWeight = if (bold) FontWeight.Bold else null, fontFamily = font,
         lineHeight = (size * 1.2f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
+private val spriteSheets = HashMap<Int, ImageBitmap>()
+
 @Composable
 fun Sprite(style: Int, w: Wx, modifier: Modifier) {
-    val sheet = ImageBitmap.imageResource(
-        listOf(R.drawable.wx_0, R.drawable.wx_1, R.drawable.wx_2, R.drawable.wx_3, R.drawable.wx_4, R.drawable.wx_5, R.drawable.wx_6)[style],
-    )
+    val res = LocalContext.current.resources
+    val id = listOf(R.drawable.wx_0, R.drawable.wx_1, R.drawable.wx_2, R.drawable.wx_3, R.drawable.wx_4, R.drawable.wx_5, R.drawable.wx_6)[style]
+    // PNG cukup didekode sekali selama proses hidup
+    val sheet = spriteSheets.getOrPut(id) { ImageBitmap.imageResource(res, id) }
     val cell = IntSize(sheet.width / 4, sheet.height / 2)
     val at = IntOffset(w.sprite % 4 * cell.width, w.sprite / 4 * cell.height)
     Image(remember(sheet, at) { BitmapPainter(sheet, at, cell) }, w.desc, modifier.aspectRatio(1f))
@@ -131,6 +134,8 @@ private fun Chip(text: String, ink: Color, modifier: Modifier = Modifier) =
 
 @Composable
 fun WeatherCard(style: Int, w: Wx, modifier: Modifier) {
+    val extra = style - CardStyles.size - WeatherTileNames.size
+    if (extra >= 0) return ExtraWeather(extra, w, modifier)
     if (style >= CardStyles.size) return WeatherTile(style - CardStyles.size, w, modifier)
     val date = SimpleDateFormat("EEE d", Locale("id")).format(Date())
     val bg = listOf(
