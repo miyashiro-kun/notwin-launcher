@@ -23,8 +23,9 @@ object IconStyle {
     var shape by mutableIntStateOf(0)
     var tinted by mutableStateOf(false)
     /** Berubah setiap kali tampilan ikon harus digambar ulang. */
-    val key get() = if (!enabled) "off" else "$shape-$tinted-${if (tinted) "${Theme.accent.toArgb()}-${Theme.dark}" else ""}"
+    val key get() = IconPack.selected + "|" + if (!enabled) "off" else "$shape-$tinted-${if (tinted) "${Theme.accent.toArgb()}-${Theme.dark}" else ""}"
     fun load(p: SharedPreferences) {
+        IconPack.selected = p.getString("iconPack", "")!!
         enabled = p.getBoolean("adaptive", false)
         shape = p.getInt("iconShape", 0)
         tinted = p.getBoolean("iconTint", false)
@@ -32,7 +33,7 @@ object IconStyle {
 }
 
 /** Ikon sudah dipotong sesuai bentuk; kalau adaptive mati, tetap bulat seperti semula. */
-fun Modifier.appIcon() = if (IconStyle.enabled) this else clip(Round)
+fun Modifier.appIcon() = if (IconStyle.enabled || IconPack.selected.isNotEmpty()) this else clip(Round)
 
 private fun mask(size: Float, shape: Int = IconStyle.shape): Path? {
     val all = RectF(0f, 0f, size, size)

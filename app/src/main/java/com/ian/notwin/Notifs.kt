@@ -1,144 +1,146 @@
 package com.ian.notwin
 
 import android.app.ActivityOptions
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.gestures.rememberScrollableState
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.zIndex
+import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Layout yang tidak memakai tumpukan notifikasi di atasnya. */
 private val NoStack = setOf(16, 17, 19, 20)
 
-/** Notifikasi ringkas yang ditanam di dalam layout. */
+private fun send(ctx: Context, intent: PendingIntent?, fill: Intent? = null): Boolean = runCatching {
+    val options = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
+        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+    intent!!.send(ctx, 0, fill, null, null, null, options)
+}.isSuccess
+
+/** Notifikasi yang ditanam di dalam layout; bisa dibuka di tempat. */
 @Composable
 fun InlineNotif(item: Notif) {
-    val ctx = LocalContext.current
-    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { runCatching { item.open?.send() } }.padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(Round).background(Purple))
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(item.title, color = Dark, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(item.text, color = Dark.copy(alpha = .65f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    var expanded by remember(item.key) { mutableStateOf(false) }
+    NotifCard(item, expanded, RoundedCornerShape(24.dp), Modifier) { expanded = !expanded }
 }
 
-private val CardH = 68.dp
-private val Peek = 10.dp
-private val MinGap = 3.dp
-private val MaxGap = 5.dp
-
-/** Start menu diukur dulu; notifikasi hanya memakai sisa tinggi di atasnya. */
+/**
+ * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya. Saat salah satu dibuka,
+ * daftar naik ke depan dan memakai seluruh tinggi layar.
+ */
 @Composable
 fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
+    var expanded by remember { mutableStateOf<String?>(null) }
+    val exists = NotifListener.items.any { it.key == expanded }
+    LaunchedEffect(open, exists) { if (!open || !exists) expanded = null }
+    val full = open && exists && StartLayout.selected !in NoStack
+    BackHandler(full) { expanded = null }
     Layout({
         Box { menu() }
         Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(
                 open && StartLayout.selected !in NoStack,
-                enter = slideInVertically(spring(.6f, 250f)) { it / 4 } + fadeIn(tween(250, 100)),
+                enter = slideInVertically(spring(.7f, 300f)) { it / 4 } + fadeIn(tween(250, 100)),
                 exit = fadeOut(tween(120)),
-            ) { NotifStack() }
+            ) { NotifList(expanded, full) { expanded = it } }
         }
     }) { measurables, c ->
         val m = measurables[0].measure(c.copy(minHeight = 0))
         val free = (c.maxHeight - m.height).coerceAtLeast(0)
-        val n = measurables[1].measure(Constraints.fixed(c.maxWidth, (free + 6.dp.roundToPx()).coerceAtMost(c.maxHeight)))
+        val height = if (full) c.maxHeight else (free + 6.dp.roundToPx()).coerceAtMost(c.maxHeight)
+        val n = measurables[1].measure(Constraints.fixed(c.maxWidth, height))
         layout(c.maxWidth, c.maxHeight) {
-            n.place(0, 0)
-            m.place((c.maxWidth - m.width) / 2, c.maxHeight - m.height)
+            val x = (c.maxWidth - m.width) / 2
+            if (!full) n.place(0, 0)
+            m.place(x, c.maxHeight - m.height)
+            if (full) n.place(0, 0)
         }
     }
 }
 
 @Composable
-private fun NotifStack() = BoxWithConstraints(Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap), Alignment.BottomCenter) {
-    val list = NotifListener.items
-    val n = list.size
-    val room = maxHeight
-    if (n == 0 || room < CardH) return@BoxWithConstraints
-    // muat semua kalau bisa, kalau tidak sisakan ruang untuk kartu yang mengintip
-    val all = CardH * n + MinGap * (n - 1) <= room
-    val full = if (all) n else ((room - Peek * 2 + MinGap) / (CardH + MinGap)).toInt().coerceIn(1, n)
-    val behind = minOf(n - full, 2).coerceAtMost(((room - CardH) / Peek).toInt())
-    // gap melar supaya tumpukan mengisi ruang dengan pas
-    val gap = if (all || full < 2) MinGap + 1.dp else ((room - Peek * behind - CardH * full) / (full - 1)).coerceIn(MinGap, MaxGap)
-    val height by animateDpAsState(CardH * full + gap * (full - 1) + Peek * behind, spring(.7f, 300f), label = "tinggi")
-    val density = LocalDensity.current
-    val step = with(density) { (CardH + gap).toPx() }
-    val maxTop = step * (full - 1)
-    val maxScroll by rememberUpdatedState((step * (n - 1) - maxTop).coerceAtLeast(0f))
-    var scroll by remember { mutableFloatStateOf(0f) }
-    val scrolling = rememberScrollableState { delta ->
-        val old = scroll.coerceAtMost(maxScroll)
-        scroll = (old - delta).coerceIn(0f, maxScroll)
-        old - scroll
-    }
-    Box(Modifier.fillMaxWidth().height(height).clipToBounds().scrollable(scrolling, Orientation.Vertical)) {
-        list.forEachIndexed { i, item ->
-            key(item.key) {
-                val slot by animateFloatAsState(i.toFloat(), spring(.6f, 260f), label = "urutan")
-                val pos = slot * step - scroll.coerceAtMost(maxScroll)
-                // 0 = terlihat penuh, 1 dan 2 = mengintip di bawah kartu terakhir
-                val depth = ((pos - maxTop) / step).coerceAtLeast(0f)
-                val peek = with(density) { Peek.toPx() }
-                NotifCard(item, depth, pos > -step / 2 && depth < .5f, Modifier.zIndex(-i.toFloat()).graphicsLayer {
-                    translationY = minOf(pos, maxTop) + minOf(depth, 2f) * peek
-                    scaleX = 1f - minOf(depth, 2f) * .05f
-                    scaleY = scaleX
-                    transformOrigin = TransformOrigin(.5f, 1f)
-                    alpha = minOf(3f - depth, 1f + pos / (step * .8f)).coerceIn(0f, 1f)
-                })
+private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        val list = NotifListener.items
+        if (list.isEmpty() || (!full && maxHeight < 76.dp)) return@BoxWithConstraints
+        val state = rememberLazyListState()
+        val collapse by rememberUpdatedState(expand)
+        LaunchedEffect(expanded, full) {
+            val at = list.indexOfFirst { it.key == expanded }
+            if (full && at >= 0) state.animateScrollToItem(at)
+        }
+        // latar gelap; ketuk di luar kartu untuk menutup
+        if (full) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f))
+            .pointerInput(Unit) { detectTapGestures { collapse(null) } })
+        LazyColumn(
+            Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = Gap),
+            state,
+            contentPadding = PaddingValues(top = Gap),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            itemsIndexed(list, key = { _, it -> it.key }) { i, item ->
+                // sudut besar di ujung kelompok, kecil di sambungan, seperti panel notifikasi Android
+                val open = item.key == expanded
+                val top = if (i == 0 || open) 26.dp else 6.dp
+                val bottom = if (i == list.lastIndex || open) 26.dp else 6.dp
+                NotifCard(item, open, RoundedCornerShape(top, top, bottom, bottom), Modifier) {
+                    expand(if (open) null else item.key)
+                }
             }
         }
     }
-}
 
 @Composable
-private fun NotifCard(item: Notif, depth: Float, active: Boolean, modifier: Modifier) {
+private fun NotifCard(item: Notif, expanded: Boolean, shape: RoundedCornerShape, modifier: Modifier, toggle: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val x = remember { Animatable(0f) }
-    val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, spring(.5f, 250f)) }
-    val icon = remember(item.pkg) {
-        runCatching { ctx.packageManager.getApplicationIcon(item.pkg).styledIcon(ctx).asImageBitmap() }.getOrNull()
+    val x = remember(item.key) { Animatable(0f) }
+    val icon by produceState<ImageBitmap?>(null, item.pkg, IconStyle.key) {
+        value = io { IconPack.forPackage(ctx, item.pkg)?.asImageBitmap() }
     }
-    Row(
-        modifier.fillMaxWidth().height(CardH).graphicsLayer {
+    val large by produceState<ImageBitmap?>(null, item.key, item.time) {
+        value = io { runCatching { item.large?.loadDrawable(ctx)?.toBitmap(144, 144) }.getOrNull()?.asImageBitmap() }
+    }
+    val app = remember(item.pkg) {
+        runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(item.pkg, 0)).toString() }
+            .getOrDefault(item.pkg)
+    }
+    Column(
+        modifier.fillMaxWidth().graphicsLayer {
             translationX = x.value
-            scaleX = .8f + .2f * enter.value
-            alpha = (1f - abs(x.value) / size.width).coerceIn(0f, 1f) * enter.value.coerceIn(0f, 1f)
-        }.clip(Big)
-            // kartu belakang diberi warna aksen dan garis tepi supaya tidak menyatu
-            .background(lerp(Tile, Theme.accent, minOf(depth, 2f) * .22f))
-            .border(1.dp, Theme.accent.copy(alpha = .25f + minOf(depth, 1f) * .45f), Big)
+            alpha = (1f - abs(x.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }.clip(shape).background(Tile)
             .pointerInput(item.key, item.clearable) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -146,29 +148,92 @@ private fun NotifCard(item: Notif, depth: Float, active: Boolean, modifier: Modi
                             if (item.clearable && abs(x.value) > size.width * .35f) {
                                 x.animateTo(if (x.value > 0) size.width.toFloat() else -size.width.toFloat(), tween(180))
                                 NotifListener.dismiss(item.key)
-                            } else x.animateTo(0f, spring(.5f, 400f))
+                            } else x.animateTo(0f, spring(.6f, 400f))
                         }
                     },
                     onDragCancel = { scope.launch { x.animateTo(0f) } },
                 ) { _, d -> scope.launch { x.snapTo(x.value + d) } }
             }
-            .clickable(enabled = active) {
-                runCatching {
-                    val options = if (Build.VERSION.SDK_INT >= 34) ActivityOptions.makeBasic()
-                        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
-                    item.open?.send(ctx, 0, null, null, null, null, options)
-                }
-                if (item.auto) NotifListener.dismiss(item.key)
-            }.padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = (1f - depth * 2f).coerceIn(0f, 1f) }, verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) Image(icon, null, Modifier.size(36.dp).appIcon())
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(item.title, color = Dark, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(item.text, color = Dark, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            .clickable {
+                if (send(ctx, item.open) && item.auto) NotifListener.dismiss(item.key)
             }
-            Text(DateUtils.formatDateTime(ctx, item.time, DateUtils.FORMAT_SHOW_TIME), color = Purple, fontSize = 11.sp)
+            .animateContentSize(spring(.8f, 400f))
+            .padding(14.dp),
+    ) {
+        Row {
+            Box(Modifier.size(40.dp).clip(Round).background(Picked), Alignment.Center) {
+                icon?.let { Image(it, null, Modifier.size(28.dp).appIcon()) }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text("$app · ${DateUtils.formatDateTime(ctx, item.time, DateUtils.FORMAT_SHOW_TIME)}",
+                    color = Purple, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(item.title, color = Dark, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    maxLines = if (expanded) 3 else 1, overflow = TextOverflow.Ellipsis)
+                if (!expanded) Text(item.text, color = Dark.copy(alpha = .75f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!expanded) large?.let {
+                Image(it, null, Modifier.padding(end = 8.dp).size(40.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+            }
+            // tombol buka/tutup terpisah dari ketukan kartu yang membuka aplikasi
+            Box(Modifier.size(32.dp).clip(Round).background(Picked).clickable(onClickLabel = if (expanded) "Tutup" else "Buka", onClick = toggle), Alignment.Center) {
+                Icon(Ic.Next, if (expanded) "Tutup" else "Buka", Modifier.size(18.dp).graphicsLayer { rotationZ = if (expanded) -90f else 90f }, Dark)
+            }
+        }
+        if (expanded) Details(item, large)
+    }
+}
+
+@Composable
+private fun Details(item: Notif, large: ImageBitmap?) {
+    val ctx = LocalContext.current
+    var replying by remember(item.key) { mutableStateOf<NotifAction?>(null) }
+    var reply by remember(item.key) { mutableStateOf("") }
+    Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
+        if (item.lines.isNotEmpty()) item.lines.forEach { Text(it, color = Dark, fontSize = 13.sp, lineHeight = 18.sp) }
+        else Row {
+            Text(item.big.ifEmpty { item.text }, Modifier.weight(1f).heightIn(max = 260.dp).verticalScroll(rememberScrollState()),
+                Dark, 13.sp, lineHeight = 19.sp)
+            large?.let {
+                Image(it, null, Modifier.padding(start = 10.dp).size(56.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+            }
+        }
+        item.picture?.let {
+            Image(it, null, Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+        }
+        if (item.progressMax > 0 || item.indeterminate) {
+            if (item.indeterminate) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else LinearProgressIndicator({ item.progress.toFloat() / item.progressMax }, Modifier.fillMaxWidth())
+        }
+        val target = replying
+        if (target == null) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            item.actions.forEach { action ->
+                FilledTonalButton({
+                    if (action.inputs != null) replying = action
+                    else if (!send(ctx, action.intent)) Toast.makeText(ctx, "Aksi gagal dijalankan", Toast.LENGTH_SHORT).show()
+                }) { Text(action.title, maxLines = 1) }
+            }
+            if (item.clearable) TextButton({ NotifListener.dismiss(item.key) }) { Text("Hapus") }
+        } else {
+            fun submit() {
+                val inputs = target.inputs ?: return
+                if (reply.isBlank()) return
+                val fill = Intent()
+                val results = Bundle()
+                inputs.forEach { results.putCharSequence(it.resultKey, reply) }
+                RemoteInput.addResultsToIntent(inputs, fill, results)
+                if (send(ctx, target.intent, fill)) { reply = ""; replying = null }
+                else Toast.makeText(ctx, "Balasan gagal dikirim", Toast.LENGTH_SHORT).show()
+            }
+            OutlinedTextField(
+                reply, { reply = it }, Modifier.fillMaxWidth(), placeholder = { Text(target.title) },
+                shape = RoundedCornerShape(24.dp), maxLines = 3,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
+            )
+            Row(Modifier.fillMaxWidth(), Arrangement.End) {
+                TextButton({ replying = null }) { Text("Batal") }
+                Button({ submit() }, enabled = reply.isNotBlank()) { Text("Kirim") }
+            }
         }
     }
 }

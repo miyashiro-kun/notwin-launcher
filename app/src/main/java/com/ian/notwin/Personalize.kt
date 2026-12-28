@@ -151,6 +151,23 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                     drawCircle(Color.White, r, at, style = Stroke(3.dp.toPx()))
                 }
             }
+            Section("Icon pack") {
+                val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+                // dibaca ulang sepulang dari Play Store
+                val packs by produceState(emptyList<Pair<String, String>>(), focused) { value = io { IconPack.installed(ctx) } }
+                (listOf("" to "Bawaan") + packs).forEach { (pkg, name) ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(Soft).background(if (IconPack.selected == pkg) Picked else Color.Transparent)
+                            .clickable { IconPack.selected = pkg; prefs.edit().putString("iconPack", pkg).apply() }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(IconPack.selected == pkg, null)
+                        Text(name, Modifier.padding(start = 12.dp))
+                    }
+                }
+                if (packs.isEmpty()) Text("Belum ada icon pack terpasang. Pasang dari Play Store, lalu kembali ke sini.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Section("Ikon aplikasi") {
                 @Composable
                 fun Toggle(title: String, note: String, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) =

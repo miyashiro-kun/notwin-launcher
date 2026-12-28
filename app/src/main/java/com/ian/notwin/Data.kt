@@ -16,7 +16,14 @@ import android.service.notification.NotificationListenerService
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
-class Notif(val key: String, val pkg: String, val title: String, val text: String, val time: Long, val open: PendingIntent?, val auto: Boolean, val clearable: Boolean)
+class NotifAction(val title: String, val intent: PendingIntent?, val inputs: Array<android.app.RemoteInput>?)
+
+class Notif(
+    val key: String, val pkg: String, val title: String, val text: String, val time: Long, val open: PendingIntent?,
+    val auto: Boolean, val clearable: Boolean, val big: String, val lines: List<String>, val picture: ImageBitmap?,
+    val large: android.graphics.drawable.Icon?, val actions: List<NotifAction>,
+    val progress: Int, val progressMax: Int, val indeterminate: Boolean,
+)
 
 class NotifListener : NotificationListenerService() {
     companion object {
@@ -29,17 +36,40 @@ class NotifListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) = refresh()
     override fun onNotificationRemoved(sbn: StatusBarNotification?) = refresh()
 
+    @Suppress("DEPRECATION")
+    private fun toNotif(sbn: StatusBarNotification): Notif {
+        val n = sbn.notification
+        val e = n.extras
+        fun str(key: String) = e.getCharSequence(key)?.toString().orEmpty()
+        // percakapan (WhatsApp, Telegram, dll.) menyimpan tiap pesan terpisah
+        val messages = e.getParcelableArray(Notification.EXTRA_MESSAGES)?.mapNotNull { m ->
+            val b = m as? android.os.Bundle ?: return@mapNotNull null
+            val body = b.getCharSequence("text") ?: return@mapNotNull null
+            val who = b.getCharSequence("sender")
+            if (who == null) body.toString() else "$who: $body"
+        }.orEmpty()
+        val lines = messages.takeLast(8).ifEmpty {
+            e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() }.orEmpty()
+        }
+        return Notif(
+            sbn.key, sbn.packageName, str(Notification.EXTRA_TITLE), str(Notification.EXTRA_TEXT), sbn.postTime,
+            n.contentIntent, n.flags and Notification.FLAG_AUTO_CANCEL != 0, sbn.isClearable,
+            str(Notification.EXTRA_BIG_TEXT), lines,
+            (e.getParcelable(Notification.EXTRA_PICTURE) as? android.graphics.Bitmap)?.asImageBitmap(),
+            n.getLargeIcon(),
+            n.actions.orEmpty().map { NotifAction(it.title?.toString().orEmpty(), it.actionIntent, it.remoteInputs) },
+            e.getInt(Notification.EXTRA_PROGRESS), e.getInt(Notification.EXTRA_PROGRESS_MAX),
+            e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE),
+        )
+    }
+
     private fun refresh() {
         items = runCatching {
             activeNotifications.filter {
                 val n = it.notification
                 it.packageName != packageName && n.flags and Notification.FLAG_GROUP_SUMMARY == 0 &&
                     !it.isOngoing && !n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
-            }.map {
-                val n = it.notification
-                Notif(it.key, it.packageName, n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
-                    n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty(), it.postTime,
-                    n.contentIntent, n.flags and Notification.FLAG_AUTO_CANCEL != 0, it.isClearable)
+            }.map { toNotif(it) 
             }.filter { it.title.isNotEmpty() || it.text.isNotEmpty() }.sortedByDescending { it.time }
         }.getOrDefault(emptyList())
     }
@@ -56,7 +86,9 @@ fun loadApps(c: Context): List<App> {
         .map {
             val pkg = it.activityInfo.packageName
             val installed = runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
-            App(pkg, it.loadLabel(pm).toString(), it.loadIcon(pm).styledIcon(c).asImageBitmap(), installed,
+            val base = it.loadIcon(pm)
+            val icon = IconPack.icon(c, ComponentName(pkg, it.activityInfo.name), base) ?: base.styledIcon(c)
+            App(pkg, it.loadLabel(pm).toString(), icon.asImageBitmap(), installed,
                 categoryOf(it.activityInfo.applicationInfo))
         }
         .sortedBy { it.label.lowercase() }
