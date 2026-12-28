@@ -205,7 +205,7 @@ class MainActivity : ComponentActivity() {
                                     scope.launch {
                                         if (io { forceStop(app.pkg) }) refresh++
                                         else {
-                                            Toast.makeText(this@MainActivity, "ADB belum tersambung. Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(this@MainActivity, "Root atau ADB belum siap. Ketuk Paksa berhenti", Toast.LENGTH_LONG).show()
                                             appInfo(this@MainActivity, app.pkg)
                                         }
                                     }
