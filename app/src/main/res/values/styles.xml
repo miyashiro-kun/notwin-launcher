@@ -1,6 +1,0 @@
-<resources>
-    <style name="Launcher" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowShowWallpaper">true</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-    </style>
-</resources>
