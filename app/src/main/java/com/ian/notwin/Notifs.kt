@@ -1,5 +1,8 @@
 package com.ian.notwin
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.gestures.animateScrollBy
+import kotlinx.coroutines.delay
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.app.RemoteInput
@@ -57,7 +60,8 @@ fun InlineNotif(item: Notif) {
 
 /**
  * Start menu diukur dulu; notifikasi memakai sisa tinggi di atasnya. Saat salah satu dibuka,
- * daftar naik ke depan dan memakai seluruh tinggi layar.
+ * kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan
+ * dan memudar dengan gradasi transparan.
  */
 @Composable
 fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
@@ -65,10 +69,25 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
     val exists = NotifListener.items.any { it.key == expanded }
     LaunchedEffect(open, exists) { if (!open || !exists) expanded = null }
     val full = open && exists && StartLayout.selected !in NoStack
+    val grow by animateFloatAsState(if (full) 1f else 0f, spring(.85f, 300f), label = "dorong")
+    val shift = remember { mutableIntStateOf(0) }
     BackHandler(full) { expanded = null }
     Layout({
-        Box { menu() }
-        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        Box(Modifier.graphicsLayer {
+            compositingStrategy = if (grow > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }.drawWithContent {
+            drawContent()
+            if (grow > 0f) drawRect(
+                Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 1f - .25f * grow.coerceAtMost(1f)), Color.Black.copy(alpha = (1f - grow).coerceIn(0f, 1f))),
+                    startY = 0f, endY = (size.height - shift.intValue).coerceAtLeast(1f),
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }) { menu() }
+        // ketuk di luar kartu untuk menutup
+        Box(if (full) Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { expanded = null } } else Modifier)
+        Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
             androidx.compose.animation.AnimatedVisibility(
                 open && StartLayout.selected !in NoStack,
                 enter = slideInVertically(spring(.7f, 300f)) { it / 4 } + fadeIn(tween(250, 100)),
@@ -78,31 +97,35 @@ fun WithNotifs(open: Boolean, menu: @Composable () -> Unit) {
     }) { measurables, c ->
         val m = measurables[0].measure(c.copy(minHeight = 0))
         val free = (c.maxHeight - m.height).coerceAtLeast(0)
-        val height = if (full) c.maxHeight else (free + 6.dp.roundToPx()).coerceAtMost(c.maxHeight)
-        val n = measurables[1].measure(Constraints.fixed(c.maxWidth, height))
+        val base = (free + 6.dp.roundToPx()).coerceAtMost(c.maxHeight)
+        val most = maxOf(base, (c.maxHeight * .8f).toInt())
+        val cap = base + ((most - base) * grow.coerceIn(0f, 1f)).toInt()
+        val scrim = measurables[1].measure(if (full) Constraints.fixed(c.maxWidth, c.maxHeight) else Constraints.fixed(0, 0))
+        val n = measurables[2].measure(Constraints(c.maxWidth, c.maxWidth, 0, cap))
+        shift.intValue = (n.height - base).coerceAtLeast(0)
         layout(c.maxWidth, c.maxHeight) {
-            val x = (c.maxWidth - m.width) / 2
-            if (!full) n.place(0, 0)
-            m.place(x, c.maxHeight - m.height)
-            if (full) n.place(0, 0)
+            m.place((c.maxWidth - m.width) / 2, c.maxHeight - m.height + shift.intValue)
+            scrim.place(0, 0)
+            n.place(0, base + shift.intValue - n.height)
         }
     }
 }
 
 @Composable
 private fun NotifList(expanded: String?, full: Boolean, expand: (String?) -> Unit) =
-    BoxWithConstraints(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.BottomCenter) {
         val list = NotifListener.items
         if (list.isEmpty() || (!full && maxHeight < 76.dp)) return@BoxWithConstraints
         val state = rememberLazyListState()
-        val collapse by rememberUpdatedState(expand)
+        // kalau kartu yang dibuka terpotong di bawah, gulir seperlunya saja
         LaunchedEffect(expanded, full) {
-            val at = list.indexOfFirst { it.key == expanded }
-            if (full && at >= 0) state.animateScrollToItem(at)
+            if (!full) return@LaunchedEffect
+            delay(350)
+            val info = state.layoutInfo
+            val item = info.visibleItemsInfo.firstOrNull { it.key == expanded } ?: return@LaunchedEffect
+            val over = item.offset + item.size - info.viewportEndOffset
+            if (over > 0) state.animateScrollBy(minOf(over, item.offset).toFloat())
         }
-        // latar gelap; ketuk di luar kartu untuk menutup
-        if (full) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f))
-            .pointerInput(Unit) { detectTapGestures { collapse(null) } })
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = Gap),
             state,
