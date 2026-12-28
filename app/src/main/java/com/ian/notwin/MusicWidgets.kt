@@ -1569,16 +1569,10 @@ private fun Oscilloscope(t: Track, a: Actions, p: Pal) = Column(
                 drawPath(wave, p.accent.copy(alpha = .28f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
                 drawPath(wave, p.accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
             }
-            // thumb vertikal gaya Material 3 Expressive (Android 16/17), terkunci di tengah sumbu Y
+            // garis penanda posisi seek
             val cx = size.width * at
-            val thumbW = 4.dp.toPx()
-            val thumbH = 22.dp.toPx()
-            drawRoundRect(
-                color = p.accent,
-                topLeft = Offset(cx - thumbW / 2f, midY - thumbH / 2f),
-                size = Size(thumbW, thumbH),
-                cornerRadius = CornerRadius(thumbW / 2f, thumbW / 2f),
-            )
+            drawLine(p.accent.copy(alpha = .7f), Offset(cx, 6.dp.toPx()), Offset(cx, size.height - 6.dp.toPx()), 1.5.dp.toPx())
+            drawCircle(p.accent, 3.5.dp.toPx(), Offset(cx, midY))
         }
         Line(clock(t.position), 9, p.sub, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 4.dp))
         Line(clock(t.duration), 9, p.sub, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 4.dp))
