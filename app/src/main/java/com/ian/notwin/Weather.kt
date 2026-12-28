@@ -275,13 +275,17 @@ fun ClassicWeather(w: Wx) = Column(
 }
 
 @Composable
-fun WeatherStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
+fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close: () -> Unit) {
     val w = rememberWx(prefs, 0)
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = PageBg) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget cuaca", "Ketuk gaya yang ingin dipakai")
+            androidx.compose.material3.FilledTonalButton(openLocation, Modifier.fillMaxWidth()) {
+                androidx.compose.material3.Icon(Ic.Place, null)
+                androidx.compose.material3.Text("  Lokasi cuaca: ${w.city}")
+            }
             WeatherStyles.indices.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { i ->
