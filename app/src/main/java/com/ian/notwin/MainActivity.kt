@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
         MusicStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         StartLayout.load(getSharedPreferences("notwin", MODE_PRIVATE))
         MenuAnim.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        DoubleTapSleep.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -158,8 +159,13 @@ class MainActivity : ComponentActivity() {
                 homeMenu = at
             }
             Box(
-                Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
-                    detectTapGestures(onTap = { open = false }, onLongPress = { if (!open) showHomeMenu(it) })
+                Modifier.weight(1f).fillMaxWidth().pointerInput(open, DoubleTapSleep.enabled) {
+                    detectTapGestures(
+                        onTap = { open = false },
+                        // hanya dipasang saat aktif, supaya ketukan tunggal tidak ikut tertunda
+                        onDoubleTap = { _: Offset -> DoubleTapSleep.sleep(this@MainActivity) }.takeIf { DoubleTapSleep.enabled && !open },
+                        onLongPress = { if (!open) showHomeMenu(it) },
+                    )
                 },
                 Alignment.BottomCenter,
             ) {

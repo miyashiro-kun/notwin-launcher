@@ -57,6 +57,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
         ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
     }
     val floating = remember(focused, FloatStart.enabled) { FloatStart.enabled && Settings.canDrawOverlays(ctx) }
+    val canLock = remember(focused) { DoubleTapSleep.allowed(ctx) }
     val mode = if (Adb.rootMode) "Tidak dipakai, mode root aktif" else if (!Adb.paired) "Belum diatur" else if (Adb.usbMode) "Tersimpan: mode USB" else "Tersimpan: mode wireless"
     // naik setelah shortcut diganti di panel kanan, supaya keterangan di kiri ikut diperbarui
     var revision by remember { mutableIntStateOf(0) }
@@ -87,6 +88,14 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Tombol shortcut", shortcut, Ic.Bolt, Pane.Shortcut, openPicker),
             Entry("Floating Start", if (floating) "Aktif, ketuk untuk mematikan" else "Tombol Start di atas aplikasi lain", Ic.Grid) {
                 FloatStart.toggle(ctx)
+            },
+        ),
+        "Gestur" to listOf(
+            Entry("Ketuk 2x untuk tidur", if (DoubleTapSleep.enabled) "Aktif, ketuk untuk mematikan" else "Nonaktif, ketuk untuk mengaktifkan", Ic.Power) {
+                DoubleTapSleep.toggle(ctx)
+            },
+            Entry("Izin kunci layar", if (canLock) "Aksesibilitas aktif" else if (Adb.paired) "Memakai root/ADB" else "Belum diizinkan, ketuk untuk membuka", Ic.Check) {
+                DoubleTapSleep.openPermission(ctx)
             },
         ),
         "Izin" to listOfNotNull(

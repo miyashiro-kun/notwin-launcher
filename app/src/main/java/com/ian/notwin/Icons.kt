@@ -14,6 +14,13 @@ private fun solid(d: String) = ImageVector.Builder("s", 24.dp, 24.dp, 24f, 24f)
     .addPath(addPathNodes(d), fill = SolidColor(Color.Black)).build()
 
 object Ic {
+    /** Roda gigi padat, lubang tengahnya dari pengisian even-odd. */
+    val Gear = ImageVector.Builder("g", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M19.34 10.03L22.07 10.40Q22.70 12.00 22.07 13.60L19.34 13.97A7.6 7.6 0 0 1 18.58 15.80L18.58 15.80L20.25 18.00Q19.57 19.57 18.00 20.25L15.80 18.58A7.6 7.6 0 0 1 13.97 19.34L13.97 19.34L13.60 22.07Q12.00 22.70 10.40 22.07L10.03 19.34A7.6 7.6 0 0 1 8.20 18.58L8.20 18.58L6.00 20.25Q4.43 19.57 3.75 18.00L5.42 15.80A7.6 7.6 0 0 1 4.66 13.97L4.66 13.97L1.93 13.60Q1.30 12.00 1.93 10.40L4.66 10.03A7.6 7.6 0 0 1 5.42 8.20L5.42 8.20L3.75 6.00Q4.43 4.43 6.00 3.75L8.20 5.42A7.6 7.6 0 0 1 10.03 4.66L10.03 4.66L10.40 1.93Q12.00 1.30 13.60 1.93L13.97 4.66A7.6 7.6 0 0 1 15.80 5.42L15.80 5.42L18.00 3.75Q19.57 4.43 20.25 6.00L18.58 8.20A7.6 7.6 0 0 1 19.34 10.03ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z"), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black)).build()
+    val PowerBold = ImageVector.Builder("p", 24.dp, 24.dp, 24f, 24f).addPath(
+        addPathNodes("M12 3.2v8M7.4 6.2a8.2 8.2 0 1 0 9.2 0"), stroke = SolidColor(Color.Black), strokeLineWidth = 2.6f,
+        strokeLineCap = StrokeCap.Round,
+    ).build()
     private const val RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18"
     val Clock = line("${RING}M12 7v5l4 2")
     val Back = line("M19 12H5M11 6L5 12L11 18")

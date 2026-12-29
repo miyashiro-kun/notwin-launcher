@@ -182,11 +182,22 @@ private fun SlideFooter(s: MenuState, openAll: () -> Unit) {
                 ) { _, d -> scope.launch { x.snapTo((x.value + d).coerceIn(0f, end)) } }
             }, CircleShape, Purple, OnAccent, openAll)
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        PowerButton { show -> MenuLabel("⏻  Daya", 13, modifier = Modifier.clip(Round).clickable(onClick = show).padding(12.dp)) }
-        MenuLabel("Pengaturan  ⚙", 13, modifier = Modifier.clip(Round).clickable(onClick = s.openSettings).padding(12.dp))
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f)) { PowerButton { show -> WaveKey(Ic.PowerBold, "Daya", show) } }
+        Box(Modifier.weight(1f)) { WaveKey(Ic.Gear, "Pengaturan", s.openSettings) }
     }
 }
+
+/** Tombol pil footer Ombak: ikon dalam lingkaran aksen di samping label. */
+@Composable
+private fun WaveKey(icon: ImageVector, label: String, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().height(52.dp).clip(Round).background(Tile).clickable(onClick = onClick).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(Purple), Alignment.Center) {
+            Icon(icon, null, Modifier.size(22.dp), OnAccent)
+        }
+        MenuLabel(label, 13, modifier = Modifier.weight(1f).padding(start = 10.dp), bold = true)
+    }
 
 /** Papan flip: tombol kotak bergaya papan keberangkatan. */
 @Composable
