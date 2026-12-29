@@ -1,5 +1,6 @@
 package com.ian.notwin
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.*
 import android.content.*
@@ -9,12 +10,14 @@ import android.net.Uri
 import android.os.*
 import android.provider.Settings
 import android.view.*
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -25,7 +28,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -141,11 +146,32 @@ class FloatService : Service() {
             private var startX = 0
             private var startY = 0
             private var dragging = false
+            private var snap: ValueAnimator? = null
+
+            /** Meluncur ke tepi: cepat di awal lalu melambat halus. */
+            private fun glide(to: Int) {
+                val self: View = this
+                snap = ValueAnimator.ofInt(params.x, to).apply {
+                    duration = 420
+                    interpolator = PathInterpolator(.05f, .7f, .1f, 1f)
+                    addUpdateListener {
+                        params.x = it.animatedValue as Int
+                        if (isAttachedToWindow) window.updateViewLayout(self, params)
+                    }
+                    start()
+                }
+            }
+
+            override fun onDetachedFromWindow() {
+                snap?.cancel()
+                super.onDetachedFromWindow()
+            }
             override fun onInterceptTouchEvent(e: MotionEvent) = true
             override fun onTouchEvent(e: MotionEvent): Boolean {
                 val screen = resources.displayMetrics
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
+                        snap?.cancel()  // bisa ditangkap lagi saat masih meluncur
                         downX = e.rawX; downY = e.rawY
                         startX = params.x; startY = params.y
                         dragging = false
@@ -161,11 +187,12 @@ class FloatService : Service() {
                         }
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        // menempel ke tepi terdekat, juga kalau luncuran sebelumnya baru saja ditangkap
+                        val middle = (screen.widthPixels - size) / 2
+                        val edge = if (params.x < middle) 0 else screen.widthPixels - size
+                        if (params.x != edge) glide(edge)
                         if (dragging) {
-                            // menempel ke tepi terdekat
-                            params.x = if (params.x + size / 2 < screen.widthPixels / 2) 0 else screen.widthPixels - size
-                            window.updateViewLayout(this, params)
-                            prefs.edit().putInt("floatX", params.x).putInt("floatY", params.y).apply()
+                            prefs.edit().putInt("floatX", edge).putInt("floatY", params.y).apply()
                         } else if (e.actionMasked == MotionEvent.ACTION_UP) openMenu()
                     }
                 }
@@ -217,10 +244,14 @@ class FloatMenuActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         loadStyles(this)
         enableEdgeToEdge()
+        // animasi jendela bawaan dimatikan, geraknya diatur sendiri di bawah
+        window.setWindowAnimations(0)
         setContent { MaterialTheme(colorScheme = appColors()) { Content() } }
     }
 
     override fun onStart() { super.onStart(); Screen.enter() }
+    @Suppress("DEPRECATION")
+    override fun finish() { super.finish(); overridePendingTransition(0, 0) }
     override fun onStop() {
         super.onStop()
         PlayerPanel.open = false
@@ -250,17 +281,23 @@ class FloatMenuActivity : ComponentActivity() {
         val recent by produceState(emptyList<String>()) { value = io { recentPackages(this@FloatMenuActivity) } }
         val byPkg = apps.associateBy { it.pkg }
         LaunchedEffect(Unit) { open = true }
+        // 0 = taskbar di bawah layar, 1 = di tempatnya
+        val rise by animateFloatAsState(
+            if (open) 1f else 0f,
+            if (open) tween(380, easing = CubicBezierEasing(.05f, .7f, .1f, 1f)) else tween(240, easing = FastOutLinearInEasing),
+            label = "taskbar",
+        )
         fun close() {
             scope.launch {
                 open = false
-                delay(220)
+                delay(260)
                 finish()
             }
         }
         BackHandler { close() }
 
         CompositionLocalProvider(LocalCovered provides PlayerPanel.open) {
-            Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .3f)).safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = .3f * rise)) }.safeDrawingPadding()) {
                 Box(
                     Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { close() } },
                     Alignment.BottomCenter,
@@ -276,7 +313,9 @@ class FloatMenuActivity : ComponentActivity() {
                     }
                 }
                 Row(
-                    Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Tile).padding(8.dp),
+                    // jarak ekstra supaya mulai benar-benar di luar layar, melewati bilah navigasi
+                    Modifier.graphicsLayer { translationY = (1f - rise) * (size.height + 80.dp.toPx()) }
+                        .padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Tile).padding(8.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Purple).clickable { close() }, Alignment.Center) {
