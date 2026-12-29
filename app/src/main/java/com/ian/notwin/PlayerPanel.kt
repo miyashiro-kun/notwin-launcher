@@ -46,8 +46,6 @@ private const val Namida = "com.msob7y.namida"
 
 object PlayerPanel { var open by mutableStateOf(false) }
 
-private data class QueueRow(val id: Long, val title: String, val subtitle: String)
-
 /** Tiap nilai punya state sendiri, jadi hanya bagian yang berubah yang digambar ulang. */
 private class PanelState {
     var mc by mutableStateOf<MediaController?>(null)
@@ -76,7 +74,8 @@ private fun rememberPanelState(connected: MediaController?): PanelState {
         }
         try {
             while (true) {
-                val mc = connected ?: io { mediaController(ctx) }
+                // sesi aktif didahulukan; sambungan MediaBrowser hanya cadangan kalau tidak ada sesi yang terbaca
+                val mc = io { mediaController(ctx) } ?: connected
                 if (watched == null || mc?.sessionToken != watched?.sessionToken) {
                     watched?.unregisterCallback(callback)
                     watched = mc
@@ -228,9 +227,9 @@ fun PlayerSheet() {
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val queue = sheet.queue
-                androidx.compose.animation.AnimatedVisibility(
-                    ready && queue != null, enter = androidx.compose.animation.fadeIn(tween(220)),
-                ) { QueueList(sheet, queue.orEmpty(), service) }
+                androidx.compose.animation.Crossfade(ready && queue != null, animationSpec = tween(220), label = "antrean") {
+                    if (it) QueueList(sheet, queue.orEmpty(), service) else QueueLoading()
+                }
             }
         }
     }
@@ -245,7 +244,7 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
     val activeAt = queue.indexOfFirst { it.id == s.activeId }
     // langsung mulai di lagu yang diputar, tanpa animasi gulir saat muncul
     val listState = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) listState.animateScrollToItem(activeAt) }
+    LaunchedEffect(activeAt) { if (activeAt >= 0 && QueueStyle.selected == 0) listState.animateScrollToItem(activeAt) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.Bottom) {
         Text("Antrean", Modifier.weight(1f), Dark, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
         if (queue.isNotEmpty()) Text("${queue.size} lagu", color = Purple, style = MaterialTheme.typography.labelLarge)
@@ -254,6 +253,14 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
         Icon(Ic.Queue, null, Modifier.size(48.dp), Purple)
         Text("Antrean masih kosong", Modifier.padding(12.dp), Dark)
         Button({ ctx.packageManager.getLaunchIntentForPackage(service?.packageName ?: Namida)?.let(ctx::startActivity) }) { Text("Buka Namida") }
+    } else if (QueueStyle.selected != 0) {
+        val area = Modifier.weight(1f).fillMaxWidth()
+        val skip: (Long) -> Unit = { s.mc?.transportControls?.skipToQueueItem(it) }
+        when (QueueStyle.selected) {
+            1 -> TimelineQueue(queue, activeAt, area, skip)
+            2 -> TicketQueue(queue, activeAt, area, skip)
+            else -> MosaicQueue(queue, activeAt, area, skip)
+        }
     } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -290,7 +297,7 @@ private fun RoundControl(icon: ImageVector, label: String, size: Int, bg: Color,
     }
 
 /** Ikon kontrol bersudut tumpul, khusus panel pemutar. */
-private object PlayerIcons {
+internal object PlayerIcons {
     private fun icon(path: String, filled: Boolean) = ImageVector.Builder("player", 24.dp, 24.dp, 24f, 24f).addPath(
         PathParser().parsePathString(path).toNodes(),
         fill = if (filled) SolidColor(Color.Black) else null,

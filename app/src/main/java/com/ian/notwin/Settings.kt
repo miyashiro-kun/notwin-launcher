@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openQueue: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
     var about by remember { mutableStateOf(false) }
     if (about) { AboutScreen { about = false }; return }
     val ctx = LocalContext.current
@@ -83,15 +83,16 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Layout start menu", StartLayoutNames[StartLayout.selected], Ic.Category, Pane.Layout, openLayouts),
             Entry("Animasi start menu", MenuAnimNames[MenuAnim.selected].first, Ic.Bolt, Pane.Animation, openAnimations),
             Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, Pane.StartIcon, openStartIcon),
+            Entry("Antrean Musik", "Layout ${QueueStyles[QueueStyle.selected]}", Ic.Queue, Pane.Queue, openQueue),
         ),
         "Start menu" to listOf(
             Entry("Tombol shortcut", shortcut, Ic.Bolt, Pane.Shortcut, openPicker),
-            Entry("Floating Start", if (floating) "Aktif, ketuk untuk mematikan" else "Tombol Start di atas aplikasi lain", Ic.Grid) {
+            Entry("Floating Start", if (floating) "Aktif" else "Tombol Start di atas aplikasi lain", Ic.Grid, checked = floating) {
                 FloatStart.toggle(ctx)
             },
         ),
         "Gestur" to listOf(
-            Entry("Ketuk 2x untuk tidur", if (DoubleTapSleep.enabled) "Aktif, ketuk untuk mematikan" else "Nonaktif, ketuk untuk mengaktifkan", Ic.Power) {
+            Entry("Ketuk 2x untuk tidur", if (DoubleTapSleep.enabled) "Aktif" else "Nonaktif", Ic.Power, checked = DoubleTapSleep.enabled) {
                 DoubleTapSleep.toggle(ctx)
             },
             Entry("Izin kunci layar", if (canLock) "Aksesibilitas aktif" else if (Adb.paired) "Memakai root/ADB" else "Belum diizinkan, ketuk untuk membuka", Ic.Check) {
@@ -167,6 +168,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
                             headlineContent = { Text(e.title) },
                             supportingContent = { Text(e.note) },
                             leadingContent = { Badge(e.icon) },
+                            trailingContent = e.checked?.let { on -> { Switch(on, { e.open() }) } },
                             colors = ListItemDefaults.colors(containerColor = Tile),
                             modifier = Modifier.clickable(onClick = e.open),
                         )
@@ -179,11 +181,12 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
 }
 
 /** [pane] terisi kalau menu punya halaman sendiri; yang lain langsung dijalankan. */
-private class Entry(val title: String, val note: String, val icon: ImageVector, val pane: Pane?, val open: () -> Unit) {
-    constructor(title: String, note: String, icon: ImageVector, open: () -> Unit) : this(title, note, icon, null, open)
+private class Entry(val title: String, val note: String, val icon: ImageVector, val pane: Pane?, val checked: Boolean? = null, val open: () -> Unit) {
+    constructor(title: String, note: String, icon: ImageVector, checked: Boolean? = null, open: () -> Unit) : this(title, note, icon, null, checked, open)
+    constructor(title: String, note: String, icon: ImageVector, pane: Pane, open: () -> Unit) : this(title, note, icon, pane, null, open)
 }
 
-private enum class Pane { Theme, Weather, Clock, Music, Layout, Animation, StartIcon, Shortcut, About, Location }
+private enum class Pane { Theme, Weather, Clock, Music, Layout, Animation, StartIcon, Shortcut, About, Location, Queue }
 
 /** Pengaturan mendatar: daftar menu di kiri, isi menu terpilih di kanan. */
 @Composable
@@ -218,6 +221,7 @@ private fun SettingsPanes(
                             headlineContent = { Text(e.title) },
                             supportingContent = { Text(e.note) },
                             leadingContent = { Badge(e.icon) },
+                            trailingContent = e.checked?.let { on -> { Switch(on, { e.open() }) } },
                             colors = ListItemDefaults.colors(containerColor = if (e.pane == current) Picked else Tile),
                             modifier = Modifier.clickable { if (e.pane != null) pane = e.pane else e.open() },
                         )
@@ -235,6 +239,7 @@ private fun SettingsPanes(
                         Pane.Location -> WeatherLocationScreen(prefs, changed) { pane = Pane.Weather }
                         Pane.Clock -> ClockStyleScreen(prefs, close)
                         Pane.Music -> MusicStyleScreen(prefs, close)
+                        Pane.Queue -> QueueStyleScreen(prefs, close)
                         Pane.Layout -> StartLayoutScreen(prefs, close)
                         Pane.Animation -> MenuAnimScreen(prefs, close)
                         Pane.StartIcon -> StartIconScreen(prefs, close)

@@ -55,7 +55,7 @@ private fun loadStyles(c: Context) {
     Theme.load(p)
     Theme.hour = java.util.Calendar.getInstance()[java.util.Calendar.HOUR_OF_DAY]
     IconStyle.load(p); WeatherStyle.load(p); ClockStyle.load(p); StartStyle.load(p)
-    MusicStyle.load(p); StartLayout.load(p); MenuAnim.load(p)
+    MusicStyle.load(p); StartLayout.load(p); MenuAnim.load(p); QueueStyle.load(p)
 }
 
 object FloatStart {

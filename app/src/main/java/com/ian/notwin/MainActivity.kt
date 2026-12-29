@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         StartLayout.load(getSharedPreferences("notwin", MODE_PRIVATE))
         MenuAnim.load(getSharedPreferences("notwin", MODE_PRIVATE))
         DoubleTapSleep.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        QueueStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -127,6 +128,7 @@ class MainActivity : ComponentActivity() {
         var animations by remember { mutableStateOf(false) }
         var location by remember { mutableStateOf(false) }
         var startIcon by remember { mutableStateOf(false) }
+        var queueStyle by remember { mutableStateOf(false) }
         var detail by remember { mutableStateOf(false) }
         var toWallpaper by remember { mutableStateOf(false) }
         val haptic = LocalHapticFeedback.current
@@ -151,7 +153,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
-            location || startIcon || detail || PlayerPanel.open
+            location || startIcon || queueStyle || detail || PlayerPanel.open
         CompositionLocalProvider(LocalCovered provides covered) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val showHomeMenu = { at: Offset ->
@@ -243,9 +245,10 @@ class MainActivity : ComponentActivity() {
         }
         Page(settings) {
             SettingsScreen(prefs, apps, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },
-                { weather = true }, { clock = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
+                { weather = true }, { clock = true }, { startIcon = true }, { music = true }, { queueStyle = true }, { layouts = true }, { animations = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
+        Page(queueStyle) { QueueStyleScreen(prefs) { queueStyle = false } }
         Page(detail) { WeatherDetailScreen(prefs) { detail = false } }
         Page(weather) { WeatherStyleScreen(prefs, { location = true }) { weather = false } }
         Page(clock) { ClockStyleScreen(prefs) { clock = false } }
