@@ -405,7 +405,15 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
         when (QueueStyle.selected) {
             1 -> TimelineQueue(queue, activeAt, area, skip)
             2 -> TicketQueue(queue, activeAt, area, skip)
-            else -> MosaicQueue(queue, activeAt, area, skip)
+            3 -> MosaicQueue(queue, activeAt, area, skip)
+            4 -> CassetteQueue(queue, activeAt, area, skip)
+            5 -> CompactQueue(queue, activeAt, area, skip)
+            6 -> VinylQueue(queue, activeAt, area, skip)
+            7 -> FocusQueue(queue, activeAt, area, skip)
+            8 -> ZigzagQueue(queue, activeAt, area, skip)
+            9 -> StaircaseQueue(queue, activeAt, area, skip)
+            10 -> BookQueue(queue, activeAt, area, skip)
+            else -> WaveQueue(queue, activeAt, area, skip)
         }
     } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         itemsIndexed(queue) { i, q ->
