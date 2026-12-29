@@ -74,7 +74,7 @@ private fun MetroTile(
 }
 
 @Composable
-private fun BoxScope.Caption(text: String) =
+private fun BoxScope.MetroCaption(text: String) =
     Text(text, Modifier.align(Alignment.BottomStart).padding(8.dp), OnTile, 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable
