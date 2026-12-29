@@ -53,6 +53,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         ctx.packageManager.resolveActivity(home, 0)?.activityInfo?.packageName == ctx.packageName
     }
+    val floating = remember(focused, FloatStart.enabled) { FloatStart.enabled && Settings.canDrawOverlays(ctx) }
     val mode = if (Adb.rootMode) "Tidak dipakai, mode root aktif" else if (!Adb.paired) "Belum diatur" else if (Adb.usbMode) "Tersimpan: mode USB" else "Tersimpan: mode wireless"
     val shortcut = prefs.getString("shortcutName", null) ?: "Belum dipilih"
     val place = "${prefs.getString("lat", "-7.09")}, ${prefs.getString("lon", "110.92")}"
@@ -79,6 +80,9 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
         ),
         "Start menu" to listOf(
             Entry("Tombol shortcut", shortcut, Ic.Bolt, openPicker),
+            Entry("Floating Start", if (floating) "Aktif, ketuk untuk mematikan" else "Tombol Start di atas aplikasi lain", Ic.Grid) {
+                FloatStart.toggle(ctx)
+            },
         ),
         "Izin" to listOfNotNull(
             Entry("Launcher default", if (isDefault) "Notwin sudah jadi home" else "Belum, ketuk untuk memilih", Ic.Home) {
