@@ -7,6 +7,16 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.rememberLazyListState
 import android.content.ComponentName
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.graphics.ImageBitmap
 import android.os.Looper
 import android.os.Handler
@@ -44,7 +54,16 @@ import kotlinx.coroutines.delay
 
 private const val Namida = "com.msob7y.namida"
 
-object PlayerPanel { var open by mutableStateOf(false) }
+/** Widget asal: posisi, ukuran, dan gayanya saat tombol Antrean diketuk. */
+class Hero(val key: Any, val position: Offset, val size: IntSize, val style: Int)
+
+object PlayerPanel {
+    private var shown by mutableStateOf(false)
+    var hero by mutableStateOf<Hero?>(null)
+    var open: Boolean
+        get() = shown
+        set(value) { shown = value; if (!value) hero = null }
+}
 
 /** Tiap nilai punya state sendiri, jadi hanya bagian yang berubah yang digambar ulang. */
 private class PanelState {
@@ -57,6 +76,15 @@ private class PanelState {
     var playing by mutableStateOf(false)
     var activeId by mutableLongStateOf(-1L)
     var queue by mutableStateOf<List<QueueRow>?>(null)
+    /** Daftar lagu dari MediaBrowser, dipakai kalau sesi tidak membawa antrean (Namida). */
+    var browsed by mutableStateOf<List<MediaBrowser.MediaItem>>(emptyList())
+    var fromBrowser = false
+
+    fun skip(id: Long) {
+        val controls = mc?.transportControls ?: return
+        if (!fromBrowser) controls.skipToQueueItem(id)
+        else browsed.getOrNull(id.toInt())?.mediaId?.let { controls.playFromMediaId(it, null) }
+    }
 }
 
 /** Semua panggilan ke aplikasi musik dilakukan di luar main thread; sampul dan antrean hanya dibaca saat berubah. */
@@ -93,17 +121,27 @@ private fun rememberPanelState(connected: MediaController?): PanelState {
                     s.duration = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
                     s.art = io { current?.art() }
                 }
-                if (queueStale) {
+                // selama masih kosong dibaca ulang, kalau-kalau pemberitahuan onQueueChanged terlewat
+                if (queueStale || s.fromBrowser || s.queue.isNullOrEmpty()) {
                     queueStale = false
                     s.queue = io {
-                        current?.queue.orEmpty().map {
+                        // sesi aktif yang tidak membawa antrean dicadangkan dengan sesi dari MediaBrowser (milik pemutar yang sama)
+                        val items = current?.queue.orEmpty().ifEmpty {
+                            connected?.takeIf { it.packageName == current?.packageName }?.queue.orEmpty()
+                        }
+                        s.fromBrowser = items.isEmpty() && s.browsed.isNotEmpty()
+                        if (s.fromBrowser) s.browsed.mapIndexed { i, m ->
+                            QueueRow(i.toLong(), m.description.title?.toString().orEmpty(), m.description.subtitle?.toString().orEmpty())
+                        } else items.map {
                             QueueRow(it.queueId, it.description.title?.toString().orEmpty(), it.description.subtitle?.toString().orEmpty())
                         }
                     }
                 }
                 val state = io { current?.playbackState }
                 s.playing = state?.state == PlaybackState.STATE_PLAYING
-                s.activeId = state?.activeQueueItemId ?: -1L
+                // baris dari MediaBrowser tidak punya queueId, lagu aktif dicocokkan lewat judul
+                s.activeId = if (s.fromBrowser) s.queue.orEmpty().indexOfFirst { it.title == s.title }.toLong()
+                    else state?.activeQueueItemId ?: -1L
                 s.position = state?.let {
                     it.position + if (s.playing) ((SystemClock.elapsedRealtime() - it.lastPositionUpdateTime) * it.playbackSpeed).toLong() else 0L
                 } ?: 0L
@@ -145,9 +183,9 @@ private fun browserService(c: Context): ComponentName? =
             .firstOrNull()?.serviceInfo?.let { ComponentName(it.packageName, it.name) }
     }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+/** Data panel: sambungan ke pemutar dan isi antrean, dipakai dialog maupun panel widget. */
 @Composable
-fun PlayerSheet() {
+private fun rememberSheet(): Pair<PanelState, ComponentName?> {
     val ctx = LocalContext.current
     val service = remember { browserService(ctx) }
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -170,6 +208,84 @@ fun PlayerSheet() {
     }
 
     val sheet = rememberPanelState(controller)
+
+    DisposableEffect(browser) {
+        val b = browser
+        val opened = mutableListOf<String>()
+        fun load(parent: String, depth: Int) {
+            opened += parent
+            b?.subscribe(parent, object : MediaBrowser.SubscriptionCallback() {
+                override fun onChildrenLoaded(parentId: String, children: MutableList<MediaBrowser.MediaItem>) {
+                    val songs = children.filter { it.isPlayable }
+                    if (songs.isNotEmpty()) sheet.browsed = songs
+                    // Namida versi baru menaruh antrean di dalam folder pertama
+                    else if (depth == 0) children.firstOrNull { it.isBrowsable }?.mediaId?.let { load(it, 1) }
+                }
+            })
+        }
+        if (b != null) load(b.root, 0)
+        onDispose { if (b?.isConnected == true) opened.forEach { b.unsubscribe(it) } }
+    }
+    return sheet to service
+}
+
+/** Widget dari start menu meluncur dan membesar ke atas, antrean muncul di bawahnya. Satu window, tanpa Dialog. */
+@Composable
+private fun HeroPanel(hero: Hero) {
+    val (sheet, service) = rememberSheet()
+    val move = remember { Animatable(0f) }
+    var ready by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(closing) {
+        move.animateTo(if (closing) 0f else 1f, tween(380, easing = FastOutSlowInEasing))
+        if (closing) PlayerPanel.open = false else ready = true
+    }
+    BackHandler { closing = true }
+
+    Box(Modifier.fillMaxSize()
+        // sentuhan tidak tembus ke start menu di belakang
+        .pointerInput(Unit) { detectTapGestures { } }
+        .drawBehind { drawRect(PageBg.copy(alpha = move.value.coerceIn(0f, 1f))) }) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().onGloballyPositioned { origin = it.positionInRoot() }) {
+            val density = LocalDensity.current
+            val pad = with(density) { 12.dp.toPx() }
+            val w = hero.size.width.toFloat().coerceAtLeast(1f)
+            val h = hero.size.height.toFloat().coerceAtLeast(1f)
+            // selebar layar, tapi tidak lebih dari separuh tinggi supaya antrean tetap terlihat
+            val scale = minOf((constraints.maxWidth - 2 * pad) / w, constraints.maxHeight * .48f / h)
+            val targetX = (constraints.maxWidth - w * scale) / 2
+            val top = with(density) { (pad * 2 + h * scale).toDp() }
+
+            Box(Modifier.fillMaxSize().padding(top = top, start = 12.dp, end = 12.dp, bottom = 8.dp)
+                .graphicsLayer { alpha = move.value.coerceIn(0f, 1f); translationY = (1f - move.value) * 80.dp.toPx() }) {
+                val queue = sheet.queue
+                androidx.compose.animation.Crossfade(ready && queue != null, animationSpec = tween(220), label = "antrean") {
+                    if (it) QueueList(sheet, queue.orEmpty(), service) else QueueLoading()
+                }
+            }
+            // ukuran asli widget dipertahankan, hanya diskalakan, jadi isinya tidak disusun ulang
+            Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                .graphicsLayer {
+                    val t = move.value
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    translationX = lerp(hero.position.x - origin.x, targetX, t)
+                    translationY = lerp(hero.position.y - origin.y, pad, t)
+                    scaleX = lerp(1f, scale, t)
+                    scaleY = scaleX
+                }
+                .size(with(density) { w.toDp() }, with(density) { h.toDp() })) {
+                HeroWidget(hero.style)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+fun PlayerSheet() {
+    PlayerPanel.hero?.let { HeroPanel(it); return }
+    val (sheet, service) = rememberSheet()
     val playing = sheet.playing
     val controls = sheet.mc?.transportControls
     fun custom(name: String) { controls?.sendCustomAction(name, Bundle()) }
@@ -252,10 +368,13 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
     if (queue.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
         Icon(Ic.Queue, null, Modifier.size(48.dp), Purple)
         Text("Antrean masih kosong", Modifier.padding(12.dp), Dark)
+        // diagnosa sementara: dari aplikasi mana antrean dibaca
+        Text("Sumber: ${s.mc?.packageName ?: "tidak ada sesi"} | judul: ${if (s.title != null) "terbaca" else "kosong"}",
+            Modifier.padding(bottom = 8.dp), Purple, fontSize = 12.sp)
         Button({ ctx.packageManager.getLaunchIntentForPackage(service?.packageName ?: Namida)?.let(ctx::startActivity) }) { Text("Buka Namida") }
     } else if (QueueStyle.selected != 0) {
         val area = Modifier.weight(1f).fillMaxWidth()
-        val skip: (Long) -> Unit = { s.mc?.transportControls?.skipToQueueItem(it) }
+        val skip: (Long) -> Unit = { s.skip(it) }
         when (QueueStyle.selected) {
             1 -> TimelineQueue(queue, activeAt, area, skip)
             2 -> TicketQueue(queue, activeAt, area, skip)
@@ -271,7 +390,7 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
                 Modifier.fillMaxWidth().padding(vertical = if (on) 5.dp else 0.dp)
                     .clip(RoundedCornerShape(top.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp)))
                     .background(if (on) accent.primary else Tile)
-                    .clickable { s.mc?.transportControls?.skipToQueueItem(q.id) }
+                    .clickable { s.skip(q.id) }
                     .padding(horizontal = 16.dp, vertical = if (on) 18.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -316,8 +435,8 @@ internal object PlayerIcons {
 }
 
 @Composable
-fun PlayerListPill(modifier: Modifier = Modifier) =
-    Row(modifier.clip(Round).background(Picked).clickable { PlayerPanel.open = true }.padding(horizontal = 16.dp, vertical = 7.dp),
+fun PlayerListPill(modifier: Modifier = Modifier, onClick: () -> Unit = { PlayerPanel.open = true }) =
+    Row(modifier.clip(Round).background(Picked).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Queue, null, Modifier.size(16.dp), Dark)
         Text("Antrean", Modifier.padding(start = 8.dp), Dark, fontSize = 12.sp)

@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
-            location || startIcon || queueStyle || detail || PlayerPanel.open
+            location || startIcon || queueStyle || detail || (PlayerPanel.open && PlayerPanel.hero == null)
         CompositionLocalProvider(LocalCovered provides covered) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             val showHomeMenu = { at: Offset ->

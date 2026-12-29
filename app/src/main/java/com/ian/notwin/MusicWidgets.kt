@@ -15,6 +15,10 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
@@ -281,11 +285,22 @@ private fun palette(style: Int): Pal {
 fun MusicPlayer(style: Int = MusicStyle.selected) {
     if (!MusicStyle.enabled) return
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        MusicFace(style)
+        val key = remember { Any() }
+        var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        // disembunyikan selagi salinannya tampil di panel antrean
+        Box(Modifier.onGloballyPositioned { place = it }.graphicsLayer { alpha = if (PlayerPanel.hero?.key === key) 0f else 1f }) {
+            MusicFace(style)
+        }
         // di bawah widget supaya tidak menutupi tombol pemutar
-        PlayerListPill(Modifier.padding(top = 6.dp))
+        PlayerListPill(Modifier.padding(top = 6.dp)) {
+            place?.takeIf { it.isAttached }?.let { PlayerPanel.hero = Hero(key, it.positionInRoot(), it.size, style) }
+            PlayerPanel.open = true
+        }
     }
 }
+
+@Composable
+fun HeroWidget(style: Int) = MusicFace(style)
 
 @Composable
 private fun MusicFace(style: Int) {

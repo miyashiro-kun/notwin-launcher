@@ -342,7 +342,7 @@ class FloatMenuActivity : ComponentActivity() {
         }
         BackHandler { close() }
 
-        CompositionLocalProvider(LocalCovered provides PlayerPanel.open) {
+        CompositionLocalProvider(LocalCovered provides (PlayerPanel.open && PlayerPanel.hero == null)) {
             Column(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = .3f * rise)) }.safeDrawingPadding()) {
                 Box(
                     Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { close() } },
