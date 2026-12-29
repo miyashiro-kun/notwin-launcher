@@ -28,7 +28,7 @@ val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab
 const val MaxPins = 8
 
 /** Layout tanpa kartu pembungkus. */
-private val FloatingLayouts = setOf(34, 35, 37, 38, 39, 40, 41, 42)
+private val FloatingLayouts = setOf(34, 35, 37, 38, 39, 42)
 
 object StartLayout {
     var selected by mutableIntStateOf(0)
