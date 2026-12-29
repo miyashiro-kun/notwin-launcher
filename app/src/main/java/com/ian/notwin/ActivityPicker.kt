@@ -48,7 +48,7 @@ fun ActivityPicker(apps: List<App>, prefs: SharedPreferences, changed: () -> Uni
         close()
     }
 
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+    FullDialog(close) {
         Surface(Modifier.fillMaxSize(), color = PageBg) {
             Column(Modifier.padding(12.dp)) {
                 TopBar(close)

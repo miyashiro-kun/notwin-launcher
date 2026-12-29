@@ -337,34 +337,45 @@ fun MenuAnimScreen(prefs: SharedPreferences, close: () -> Unit) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
             TopBar(close)
             PageTitle("Animasi start menu", "Ketuk untuk mencoba dan memakai")
-            Box(Modifier.fillMaxWidth().height(220.dp).padding(vertical = 8.dp).clip(Big).background(Picked)
-                .clickable { replay++ }.padding(16.dp), Alignment.BottomStart) {
-                MenuAnimator(shown, MenuAnim.selected) {
-                    Column(Modifier.width(180.dp).height(170.dp).clip(Big).background(Tile).padding(16.dp),
-                        Arrangement.spacedBy(14.dp)) {
-                        repeat(3) {
-                            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                repeat(4) { Box(Modifier.size(28.dp).clip(Round).background(Purple)) }
+            val preview: @Composable (Modifier) -> Unit = { modifier ->
+                Box(modifier.padding(vertical = 8.dp).clip(Big).background(Picked)
+                    .clickable { replay++ }.padding(16.dp), Alignment.BottomStart) {
+                    MenuAnimator(shown, MenuAnim.selected) {
+                        Column(Modifier.width(180.dp).height(170.dp).clip(Big).background(Tile).padding(16.dp),
+                            Arrangement.spacedBy(14.dp)) {
+                            repeat(3) {
+                                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                                    repeat(4) { Box(Modifier.size(28.dp).clip(Round).background(Purple)) }
+                                }
                             }
                         }
                     }
                 }
             }
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(MenuAnimNames.size) { i ->
-                    val on = MenuAnim.selected == i
-                    ListItem(
-                        headlineContent = { Text(MenuAnimNames[i].first) },
-                        supportingContent = { Text(MenuAnimNames[i].second) },
-                        trailingContent = { if (on) Icon(Ic.Done, "Dipilih", Modifier.size(20.dp), Purple) },
-                        colors = ListItemDefaults.colors(containerColor = if (on) Picked else Tile),
-                        modifier = Modifier.clip(Big).clickable {
-                            MenuAnim.selected = i
-                            prefs.edit().putInt("menuAnim", i).apply()
-                            replay++
-                        },
-                    )
+            val choices: @Composable (Modifier) -> Unit = { modifier ->
+                LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(MenuAnimNames.size) { i ->
+                        val on = MenuAnim.selected == i
+                        ListItem(
+                            headlineContent = { Text(MenuAnimNames[i].first) },
+                            supportingContent = { Text(MenuAnimNames[i].second) },
+                            trailingContent = { if (on) Icon(Ic.Done, "Dipilih", Modifier.size(20.dp), Purple) },
+                            colors = ListItemDefaults.colors(containerColor = if (on) Picked else Tile),
+                            modifier = Modifier.clip(Big).clickable {
+                                MenuAnim.selected = i
+                                prefs.edit().putInt("menuAnim", i).apply()
+                                replay++
+                            },
+                        )
+                    }
                 }
+            }
+            if (LocalEmbedded.current) Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                preview(Modifier.weight(.45f).fillMaxHeight())
+                choices(Modifier.weight(.55f).fillMaxHeight())
+            } else {
+                preview(Modifier.fillMaxWidth().height(220.dp))
+                choices(Modifier.weight(1f))
             }
         }
     }

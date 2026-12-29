@@ -10,6 +10,8 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -56,7 +58,12 @@ fun WeatherLocationScreen(prefs: SharedPreferences, changed: () -> Unit, close: 
 
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = PageBg) {
-        Column(Modifier.safeDrawingPadding().imePadding().padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        val scroll = rememberScrollState()
+        // isian koordinat bisa digulir di layar pendek; peta mengisi sisa tinggi
+        Column(
+            Modifier.safeDrawingPadding().imePadding().then(if (useMap) Modifier else Modifier.verticalScroll(scroll)).padding(16.dp),
+            Arrangement.spacedBy(12.dp),
+        ) {
             TopBar(close)
             PageTitle("Lokasi cuaca", "Ketik koordinat atau pilih di peta")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

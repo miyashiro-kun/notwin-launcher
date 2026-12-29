@@ -170,7 +170,8 @@ fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")
-            ClockStyles.indices.chunked(2).forEach { row ->
+            val columns = if (LocalEmbedded.current) 3 else 2
+            ClockStyles.indices.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { i ->
                         PickCard(ClockStyles[i], ClockStyle.selected == i, Modifier.weight(1f), {
@@ -181,6 +182,7 @@ fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                             }
                         }
                     }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

@@ -24,13 +24,25 @@ fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =
         Icon(icon, label, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurface)
     }
 
+/** true saat halaman tampil sebagai panel kanan pengaturan: tanpa tombol kembali sendiri. */
+val LocalEmbedded = compositionLocalOf { false }
+
 @Composable
-fun TopBar(close: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) =
+fun TopBar(close: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    val embedded = LocalEmbedded.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        RoundAction(Ic.Back, "Kembali", close)
+        if (!embedded) RoundAction(Ic.Back, "Kembali", close)
         Spacer(Modifier.weight(1f))
         actions()
     }
+}
+
+/** Dialog layar penuh, kecuali di panel pengaturan yang isinya langsung ditanam. */
+@Composable
+fun FullDialog(close: () -> Unit, content: @Composable () -> Unit) {
+    if (LocalEmbedded.current) content()
+    else androidx.compose.ui.window.Dialog(close, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { content() }
+}
 
 /** Kerangka halaman yang sama untuk semua sub-menu pengaturan. */
 @Composable

@@ -82,7 +82,7 @@ fun AboutScreen(close: () -> Unit) {
         Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundAction(Ic.Back, "Kembali", close)
+            if (!LocalEmbedded.current) RoundAction(Ic.Back, "Kembali", close)
             Text("Tentang", Modifier.padding(start = 12.dp), Dark,
                 style = MaterialTheme.typography.headlineSmall)
         }

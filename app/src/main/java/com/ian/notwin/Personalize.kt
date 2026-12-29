@@ -112,7 +112,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
         Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState(if (toWallpaper) Int.MAX_VALUE else 0)).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             TopBar(close) {
                 RoundAction(Ic.Reset, "Warna bawaan") { choose(0xFF6A4C9C.toInt()) }
-                RoundAction(Ic.Done, "Selesai", close)
+                if (!LocalEmbedded.current) RoundAction(Ic.Done, "Selesai", close)
             }
             PageTitle("Tema & ikon", "Warna, bentuk ikon, dan wallpaper")
             Column(Modifier.clip(Big).background(Tile)) {

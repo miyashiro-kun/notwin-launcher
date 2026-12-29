@@ -6,6 +6,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import android.os.Build
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.launch
@@ -32,7 +35,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
+fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
     var about by remember { mutableStateOf(false) }
     if (about) { AboutScreen { about = false }; return }
     val ctx = LocalContext.current
@@ -55,7 +58,9 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
     }
     val floating = remember(focused, FloatStart.enabled) { FloatStart.enabled && Settings.canDrawOverlays(ctx) }
     val mode = if (Adb.rootMode) "Tidak dipakai, mode root aktif" else if (!Adb.paired) "Belum diatur" else if (Adb.usbMode) "Tersimpan: mode USB" else "Tersimpan: mode wireless"
-    val shortcut = prefs.getString("shortcutName", null) ?: "Belum dipilih"
+    // naik setelah shortcut diganti di panel kanan, supaya keterangan di kiri ikut diperbarui
+    var revision by remember { mutableIntStateOf(0) }
+    val shortcut = revision.let { prefs.getString("shortcutName", null) } ?: "Belum dipilih"
     val place = "${prefs.getString("lat", "-7.09")}, ${prefs.getString("lon", "110.92")}"
     val theme = listOf("Terang", "Gelap", "Adaptif")[Theme.mode]
     val shape = if (IconStyle.enabled) "ikon ${ShapeNames[IconStyle.shape].lowercase()}" else "ikon bawaan"
@@ -70,16 +75,16 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
     }
     val groups = listOf(
         "Tampilan" to listOf(
-            Entry("Tema & ikon", "$theme, $shape", Ic.Drop, openPersonalize),
-            Entry("Widget cuaca", "Gaya ${WeatherStyles[WeatherStyle.selected]}", Ic.Cloud, openWeather),
-            Entry("Widget jam", "Gaya ${ClockStyles[ClockStyle.selected]}", Ic.Clock, openClock),
-            Entry("Widget musik", if (MusicStyle.enabled) "Gaya ${MusicStyles[MusicStyle.selected]}" else "Nonaktif", Ic.Music, openMusic),
-            Entry("Layout start menu", StartLayoutNames[StartLayout.selected], Ic.Category, openLayouts),
-            Entry("Animasi start menu", MenuAnimNames[MenuAnim.selected].first, Ic.Bolt, openAnimations),
-            Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, openStartIcon),
+            Entry("Tema & ikon", "$theme, $shape", Ic.Drop, Pane.Theme, openPersonalize),
+            Entry("Widget cuaca", "Gaya ${WeatherStyles[WeatherStyle.selected]}", Ic.Cloud, Pane.Weather, openWeather),
+            Entry("Widget jam", "Gaya ${ClockStyles[ClockStyle.selected]}", Ic.Clock, Pane.Clock, openClock),
+            Entry("Widget musik", if (MusicStyle.enabled) "Gaya ${MusicStyles[MusicStyle.selected]}" else "Nonaktif", Ic.Music, Pane.Music, openMusic),
+            Entry("Layout start menu", StartLayoutNames[StartLayout.selected], Ic.Category, Pane.Layout, openLayouts),
+            Entry("Animasi start menu", MenuAnimNames[MenuAnim.selected].first, Ic.Bolt, Pane.Animation, openAnimations),
+            Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, Pane.StartIcon, openStartIcon),
         ),
         "Start menu" to listOf(
-            Entry("Tombol shortcut", shortcut, Ic.Bolt, openPicker),
+            Entry("Tombol shortcut", shortcut, Ic.Bolt, Pane.Shortcut, openPicker),
             Entry("Floating Start", if (floating) "Aktif, ketuk untuk mematikan" else "Tombol Start di atas aplikasi lain", Ic.Grid) {
                 FloatStart.toggle(ctx)
             },
@@ -114,9 +119,14 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             },
         ),
         "Aplikasi" to listOf(
-            Entry("Tentang", Updater.release?.let { "Update ${it.name} tersedia" } ?: "Info aplikasi, update, dan profil pembuat", Ic.Info) { about = true },
+            Entry("Tentang", Updater.release?.let { "Update ${it.name} tersedia" } ?: "Info aplikasi, update, dan profil pembuat", Ic.Info, Pane.About) { about = true },
         ),
     )
+
+    if (isWide()) {
+        SettingsPanes(prefs, apps, groups, { revision++; changed() }, close)
+        return
+    }
 
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     BackHandler(onBack = close)
@@ -159,7 +169,77 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
     }
 }
 
-private class Entry(val title: String, val note: String, val icon: ImageVector, val open: () -> Unit)
+/** [pane] terisi kalau menu punya halaman sendiri; yang lain langsung dijalankan. */
+private class Entry(val title: String, val note: String, val icon: ImageVector, val pane: Pane?, val open: () -> Unit) {
+    constructor(title: String, note: String, icon: ImageVector, open: () -> Unit) : this(title, note, icon, null, open)
+}
+
+private enum class Pane { Theme, Weather, Clock, Music, Layout, Animation, StartIcon, Shortcut, About, Location }
+
+/** Pengaturan mendatar: daftar menu di kiri, isi menu terpilih di kanan. */
+@Composable
+private fun SettingsPanes(
+    prefs: SharedPreferences, apps: List<App>, groups: List<Pair<String, List<Entry>>>, changed: () -> Unit, close: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    // pilihan terakhir hanya diingat sampai HP dinyalakan ulang; sesudahnya kembali ke Tema & ikon
+    val boot = remember { Settings.Global.getInt(ctx.contentResolver, Settings.Global.BOOT_COUNT, 0) }
+    var pane by remember {
+        val saved = if (prefs.getInt("settingsBoot", -1) == boot) prefs.getInt("settingsPane", 0) else 0
+        mutableStateOf(Pane.entries.getOrElse(saved) { Pane.Theme })
+    }
+    // lokasi cuaca adalah anak dari Widget cuaca
+    val current = if (pane == Pane.Location) Pane.Weather else pane
+    LaunchedEffect(current) { prefs.edit().putInt("settingsBoot", boot).putInt("settingsPane", current.ordinal).apply() }
+    BackHandler(onBack = close)
+
+    Row(Modifier.fillMaxSize().background(PageBg).safeDrawingPadding()) {
+        Column(Modifier.weight(.38f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RoundAction(Ic.Back, "Kembali", close)
+                Text("Pengaturan", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.headlineSmall)
+            }
+            groups.forEach { (title, rows) ->
+                Text(title, Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp), color = Purple,
+                    style = MaterialTheme.typography.titleSmall)
+                Card(shape = Big, colors = CardDefaults.cardColors(containerColor = Tile)) {
+                    rows.forEachIndexed { i, e ->
+                        if (i > 0) HorizontalDivider(color = PageBg, thickness = 2.dp)
+                        ListItem(
+                            headlineContent = { Text(e.title) },
+                            supportingContent = { Text(e.note) },
+                            leadingContent = { Badge(e.icon) },
+                            colors = ListItemDefaults.colors(containerColor = if (e.pane == current) Picked else Tile),
+                            modifier = Modifier.clickable { if (e.pane != null) pane = e.pane else e.open() },
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Box(Modifier.weight(.62f).fillMaxHeight().clipToBounds()) {
+            CompositionLocalProvider(LocalEmbedded provides true) {
+                Crossfade(pane, animationSpec = tween(220), label = "panel") { shown ->
+                    when (shown) {
+                        Pane.Theme -> PersonalizeScreen(prefs, false, close)
+                        Pane.Weather -> WeatherStyleScreen(prefs, { pane = Pane.Location }, close)
+                        Pane.Location -> WeatherLocationScreen(prefs, changed) { pane = Pane.Weather }
+                        Pane.Clock -> ClockStyleScreen(prefs, close)
+                        Pane.Music -> MusicStyleScreen(prefs, close)
+                        Pane.Layout -> StartLayoutScreen(prefs, close)
+                        Pane.Animation -> MenuAnimScreen(prefs, close)
+                        Pane.StartIcon -> StartIconScreen(prefs, close)
+                        // close di sini hanya dipanggil setelah shortcut tersimpan
+                        Pane.Shortcut -> ActivityPicker(apps, prefs, changed) {
+                            Toast.makeText(ctx, "Shortcut disimpan", Toast.LENGTH_SHORT).show()
+                        }
+                        Pane.About -> AboutScreen(close)
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun Badge(icon: ImageVector) =

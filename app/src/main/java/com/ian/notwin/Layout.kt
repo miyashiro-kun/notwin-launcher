@@ -124,7 +124,7 @@ fun StartLayoutScreen(prefs: SharedPreferences, close: () -> Unit) {
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize(), color = PageBg) {
         LazyVerticalGrid(
-            GridCells.Fixed(2), Modifier.safeDrawingPadding().imePadding().padding(horizontal = 16.dp),
+            if (LocalEmbedded.current) GridCells.Adaptive(140.dp) else GridCells.Fixed(2), Modifier.safeDrawingPadding().imePadding().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(vertical = 16.dp),
         ) {

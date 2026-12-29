@@ -286,7 +286,8 @@ fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close
                 androidx.compose.material3.Icon(Ic.Place, null)
                 androidx.compose.material3.Text("  Lokasi cuaca: ${w.city}")
             }
-            WeatherStyles.indices.chunked(2).forEach { row ->
+            val columns = if (LocalEmbedded.current) 3 else 2
+            WeatherStyles.indices.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { i ->
                         PickCard(WeatherStyles[i], WeatherStyle.selected == i, Modifier.weight(1f), {
@@ -297,6 +298,7 @@ fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close
                             }
                         }
                     }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

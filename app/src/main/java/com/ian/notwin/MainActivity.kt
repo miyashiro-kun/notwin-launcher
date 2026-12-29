@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
@@ -112,7 +113,8 @@ class MainActivity : ComponentActivity() {
     private fun Home() {
         val prefs = remember { getSharedPreferences("notwin", MODE_PRIVATE) }
         var query by remember { mutableStateOf("") }
-        var settings by remember { mutableStateOf(false) }
+        // tetap terbuka saat layar diputar
+        var settings by rememberSaveable { mutableStateOf(false) }
         var focusSearch by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
         var picker by remember { mutableStateOf(false) }
@@ -234,7 +236,7 @@ class MainActivity : ComponentActivity() {
         }
         }
         Page(settings) {
-            SettingsScreen(prefs, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },
+            SettingsScreen(prefs, apps, { version++ }, { toWallpaper = false; personalize = true }, { settings = false; picker = true },
                 { weather = true }, { clock = true }, { startIcon = true }, { music = true }, { layouts = true }, { animations = true }) { settings = false }
         }
         Page(startIcon) { StartIconScreen(prefs) { startIcon = false } }
