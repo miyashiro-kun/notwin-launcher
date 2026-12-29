@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,7 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-val QueueStyles = listOf("Klasik", "Linimasa", "Tiket", "Mozaik")
+val QueueStyles = listOf(
+    "Klasik", "Linimasa", "Tiket", "Mozaik",
+    "Kaset", "Kompak", "Piringan", "Fokus",
+)
 
 object QueueStyle {
     var selected by mutableIntStateOf(0)
@@ -149,6 +153,124 @@ fun MosaicQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
     }
 }
 
+/** Label pita kaset: nomor urut dengan aksen garis vertikal di kiri. */
+@Composable
+fun CassetteQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
+    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
+    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        itemsIndexed(queue) { i, q ->
+            val on = i == activeAt
+            val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
+            Row(
+                Modifier.fillMaxWidth().height(if (on) 68.dp else 54.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .clickable { skip(q.id) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(8.dp).fillMaxHeight().background(if (on) ink.copy(alpha = .35f) else Theme.accent))
+                Text("%02d".format(i + 1), Modifier.padding(horizontal = 12.dp),
+                    if (on) ink else Purple, fontWeight = FontWeight.Black, fontSize = if (on) 18.sp else 14.sp)
+                SongText(q, ink, on, Modifier.weight(1f).padding(end = 14.dp))
+            }
+        }
+    }
+}
+
+/** Daftar rapat satu baris (judul & artis sejajar) agar muat banyak lagu. */
+@Composable
+fun CompactQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
+    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
+    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        itemsIndexed(queue) { i, q ->
+            val on = i == activeAt
+            val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .clickable { skip(q.id) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.width(28.dp), Alignment.CenterStart) {
+                    if (on) Icon(PlayerIcons.Bars, "Sedang diputar", Modifier.size(16.dp), ink)
+                    else Text("${i + 1}", color = Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(q.title, Modifier.weight(1f), ink, fontSize = 13.sp,
+                    fontWeight = if (on) FontWeight.Bold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(q.subtitle, Modifier.padding(start = 10.dp).widthIn(max = 110.dp),
+                    ink.copy(alpha = .6f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Piringan: lencana lingkaran di kiri tiap baris. */
+@Composable
+fun VinylQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
+    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
+    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(queue) { i, q ->
+            val on = i == activeAt
+            val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(40.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .clickable { skip(q.id) }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(if (on) 48.dp else 40.dp).clip(CircleShape)
+                        .background(if (on) ink.copy(alpha = .2f) else Dark.copy(alpha = .12f)),
+                    Alignment.Center,
+                ) {
+                    if (on) Icon(Ic.Music, "Sedang diputar", Modifier.size(22.dp), ink)
+                    else Text("${i + 1}", color = Purple, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                }
+                SongText(q, ink, on, Modifier.weight(1f).padding(start = 14.dp, end = 8.dp))
+            }
+        }
+    }
+}
+
+/** Fokus: lagu yang sedang diputar tampil besar di dalam kartu, lagu lain ringan tanpa latar. */
+@Composable
+fun FocusQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
+    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
+    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(queue) { i, q ->
+            val on = i == activeAt
+            val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
+            if (on) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable { skip(q.id) }
+                        .padding(horizontal = 18.dp, vertical = 22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(PlayerIcons.Bars, "Sedang diputar", Modifier.padding(end = 14.dp).size(26.dp), ink)
+                    SongText(q, ink, true, Modifier.weight(1f))
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().clickable { skip(q.id) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", Modifier.width(30.dp), Purple, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        SongText(q, ink, false, Modifier.weight(1f))
+                    }
+                    HorizontalDivider(Modifier.padding(top = 10.dp, start = 30.dp), color = Dark.copy(alpha = .08f))
+                }
+            }
+        }
+    }
+}
+
 /** Kerangka tiap layout pada bidang 300 x 300, urutannya sama dengan [QueueStyles]. */
 fun queueBones(style: Int): List<Bone> {
     fun lines(x: Float, y: Float, w: Float, tone: Int = 1) = listOf(Bone(x, y, w, 9f, 4f, tone), Bone(x, y + 15f, w * .6f, 7f, 3f, tone))
@@ -172,6 +294,45 @@ fun queueBones(style: Int): List<Bone> {
                 val y = 120f + i / 2 * 86f
                 listOf(Bone(x, y, 134f, 78f, 18f, 0), Bone(x + 100f, y + 10f, 22f, 24f)) + lines(x + 12f, y + 46f, 90f)
             }.flatten()
+        4 -> List(5) { i -> // Kaset
+            val y = 12f + i * 54f + if (i > 0) 10f else 0f
+            val h = if (i == 0) 56f else 46f
+            listOf(
+                Bone(12f, y, 276f, h, 8f, if (i == 0) 2 else 0),
+                Bone(12f, y, 10f, h, 4f, if (i == 0) 0 else 2),
+                Bone(32f, y + h / 2 - 7f, 18f, 14f, 4f),
+            ) + lines(62f, y + h / 2 - 11f, 150f)
+        }.flatten()
+        5 -> List(7) { i -> // Kompak
+            val y = 12f + i * 40f
+            listOf(
+                Bone(12f, y, 276f, 34f, 8f, if (i == 0) 2 else 0),
+                Bone(22f, y + 10f, 14f, 14f, 4f),
+                Bone(48f, y + 12f, 130f, 9f, 4f, 1),
+                Bone(216f, y + 13f, 56f, 7f, 3f, 1),
+            )
+        }.flatten()
+        6 -> List(5) { i -> // Piringan
+            val y = 12f + i * 56f + if (i > 0) 8f else 0f
+            val h = if (i == 0) 56f else 46f
+            val d = h - 12f
+            listOf(
+                Bone(12f, y, 276f, h, h / 2f, if (i == 0) 2 else 0),
+                Bone(20f, y + 6f, d, d, d / 2f, if (i == 0) 0 else 1),
+            ) + lines(20f + d + 14f, y + h / 2 - 11f, 140f)
+        }.flatten()
+        7 -> listOf( // Fokus
+            Bone(12f, 14f, 276f, 74f, 20f, 2),
+            Bone(28f, 38f, 22f, 26f, 6f, 0),
+        ) + lines(64f, 39f, 160f, 0) + List(4) { i ->
+            val y = 108f + i * 46f
+            listOf(
+                Bone(22f, y + 12f, 16f, 14f, 4f, 1),
+                Bone(52f, y + 8f, 140f, 9f, 4f, 1),
+                Bone(52f, y + 23f, 84f, 7f, 3f, 1),
+                Bone(52f, y + 40f, 226f, 2f, 1f, 0),
+            )
+        }.flatten()
         else -> List(5) { i ->
             val y = 12f + i * 52f + if (i > 0) 16f else 0f
             val h = if (i == 0) 62f else 48f
