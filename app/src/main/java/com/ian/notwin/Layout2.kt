@@ -325,7 +325,7 @@ fun MosaicHome(s: MenuState, openAll: () -> Unit) {
             }
         }
     }
-    Box(Modifier.fillMaxWidth().rise(4)) { MusicPlayer() }
+    if (MusicStyle.enabled) Box(Modifier.fillMaxWidth().rise(4)) { MusicPlayer() }
     DockRow(s)
     MorphButton(Ic.Settings, "Pengaturan", Modifier.fillMaxWidth().height(48.dp), false, "Pengaturan", s.openSettings)
 }
@@ -333,10 +333,11 @@ fun MosaicHome(s: MenuState, openAll: () -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CarouselHome(s: MenuState, openAll: () -> Unit) {
-    val pager = rememberPagerState { 3 }
+    // halaman musik (yang terakhir) dibuang saat widgetnya dimatikan
+    val pager = rememberPagerState { if (MusicStyle.enabled) 3 else 2 }
     val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxWidth().height(52.dp), Arrangement.spacedBy(4.dp)) {
-        listOf("Jam" to Ic.Clock, "Cuaca" to Ic.Cloud, "Musik" to Ic.Music).forEachIndexed { i, (name, icon) ->
+        listOf("Jam" to Ic.Clock, "Cuaca" to Ic.Cloud, "Musik" to Ic.Music).take(pager.pageCount).forEachIndexed { i, (name, icon) ->
             val on = pager.currentPage == i
             val wide by animateFloatAsState(if (on) 2f else 1f, spring(.6f, 350f), label = "lebar")
             MorphButton(icon, name, Modifier.weight(wide.coerceAtLeast(.1f)).fillMaxHeight(), on, if (on) name else null) {
@@ -393,7 +394,7 @@ fun CollageHome(s: MenuState, openAll: () -> Unit) {
             Sticker(1, Alignment.BottomEnd, 8f) { ChosenWeather(s, Modifier.fillMaxSize()) }
         }
     }
-    Box(Modifier.fillMaxWidth().rise(3).graphicsLayer { rotationZ = -1.5f }) { MusicPlayer() }
+    if (MusicStyle.enabled) Box(Modifier.fillMaxWidth().rise(3).graphicsLayer { rotationZ = -1.5f }) { MusicPlayer() }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
         s.top(5).forEachIndexed { i, app ->
             AppDot(app, s, 50, Modifier.rise(4 + i, From.Pop).graphicsLayer { rotationZ = if (i % 2 == 0) -8f else 8f })
@@ -433,7 +434,7 @@ fun AccordionHome(s: MenuState, openAll: () -> Unit) {
     }
     Section(0, "Jam & tanggal", rememberTime("HH:mm • d MMM"), Ic.Clock) { ChosenClock(s, Modifier.fillMaxWidth(.82f)) }
     Section(1, "Cuaca di ${s.wx.city}", "${s.wx.temp}° ${s.wx.desc}", Ic.Cloud) { ChosenWeather(s, Modifier.fillMaxWidth(.82f)) }
-    Section(2, "Musik", song.title, Ic.Music) { MusicPlayer() }
+    if (MusicStyle.enabled) Section(2, "Musik", song.title, Ic.Music) { MusicPlayer() }
     DockRow(s)
     Footer(s, openAll)
 }
@@ -456,7 +457,7 @@ fun RailHome(s: MenuState, openAll: () -> Unit) {
                 ChosenClock(s, Modifier.weight(1f).rise(3, From.Pop))
                 ChosenWeather(s, Modifier.weight(1f).rise(4, From.Pop))
             }
-            Box(Modifier.fillMaxWidth().rise(5)) { MusicPlayer() }
+            if (MusicStyle.enabled) Box(Modifier.fillMaxWidth().rise(5)) { MusicPlayer() }
         }
     }
 }
