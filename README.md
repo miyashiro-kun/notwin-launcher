@@ -34,7 +34,7 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 
 ## 📱 Screenshot
 
-| Home | Start Menu | Widget | Pengaturan | Tema |
+| Start Menu | Music | Weather | Notifikasi | Animasi |
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="screenshot/1.jpg" width="160"> | <img src="screenshot/2.jpg" width="160"> | <img src="screenshot/3.jpg" width="160"> | <img src="screenshot/4.jpg" width="160"> | <img src="screenshot/5.jpg" width="160"> |
 | <img src="screenshot/6.jpg" width="160"> | <img src="screenshot/7.jpg" width="160"> | <img src="screenshot/8.jpg" width="160"> | <img src="screenshot/9.jpg" width="160"> | <img src="screenshot/10.jpg" width="160"> |
