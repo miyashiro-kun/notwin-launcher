@@ -56,9 +56,12 @@ val MusicStyles = listOf(
 object MusicStyle {
     var selected by mutableIntStateOf(0)
     var followAccent by mutableStateOf(false)
+    /** false = semua widget musik disembunyikan dari start menu */
+    var enabled by mutableStateOf(true)
     fun load(p: SharedPreferences) {
         selected = p.getInt("musicStyle", 0).coerceIn(MusicStyles.indices)
         followAccent = p.getBoolean("musicAccent", false)
+        enabled = p.getBoolean("musicWidget", true)
     }
 }
 
@@ -275,10 +278,13 @@ private fun palette(style: Int): Pal {
 }
 
 @Composable
-fun MusicPlayer(style: Int = MusicStyle.selected) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
-    MusicFace(style)
-    // di bawah widget supaya tidak menutupi tombol pemutar
-    PlayerListPill(Modifier.padding(top = 6.dp))
+fun MusicPlayer(style: Int = MusicStyle.selected) {
+    if (!MusicStyle.enabled) return
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        MusicFace(style)
+        // di bawah widget supaya tidak menutupi tombol pemutar
+        PlayerListPill(Modifier.padding(top = 6.dp))
+    }
 }
 
 @Composable
@@ -676,9 +682,19 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 fun follow(on: Boolean) { MusicStyle.followAccent = on; prefs.edit().putBoolean("musicAccent", on).apply() }
+                fun show(on: Boolean) { MusicStyle.enabled = on; prefs.edit().putBoolean("musicWidget", on).apply() }
                 Column {
                     TopBar(close)
                     PageTitle("Widget musik", "Ketuk gaya yang ingin dipakai")
+                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { show(!MusicStyle.enabled) }.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tampilkan widget musik")
+                            Text("Kalau mati, widget musik hilang dari start menu", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(MusicStyle.enabled, ::show)
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -704,6 +720,7 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
 /** Pemutar milik layout start menu. Gaya yang dipilih di Widget musik tetap dipakai di slot besar. */
 @Composable
 fun LayoutPlayer(variant: Int, modifier: Modifier) {
+    if (!MusicStyle.enabled) return
     if (variant != 0 && MusicStyle.selected != 0) { Box(modifier) { MusicPlayer() }; return }
     // slot kecil (varian 0): panel dibuka lewat sampul
     if (variant == 0) LayoutFace(variant, modifier)
@@ -1511,28 +1528,22 @@ private fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
 // ---------- osiloskop ----------
 
 /**
- * Visualizer berupa jejak osiloskop CRT (gelombang harmonik berlapis) di atas kisi tipis.
- * Geser atau ketuk langsung di area layar osiloskop untuk mencari posisi lagu.
+ * Layar CRT dengan garis lurus dan jejak cahaya seperti radar di belakang posisi lagu.
+ * Geser atau ketuk langsung di area layar untuk mencari posisi lagu.
  */
 @Composable
 private fun Oscilloscope(t: Track, a: Actions, p: Pal) = Column(
     Modifier.fillMaxSize().padding(14.dp),
     Arrangement.SpaceBetween,
 ) {
-    val spectrum = rememberSpectrum(t.playing)
-    val spin = rememberSpin(t.playing, 180f)
-    val energy by animateFloatAsState(if (t.playing) 1f else .18f, spring(.5f, 180f), label = "osiloskop")
-
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Art(t.art, Modifier.size(40.dp), 10, a::openPlayerAccess)
         Titles(t, p, Modifier.weight(1f).padding(horizontal = 10.dp), 14)
-        if (spectrum.granted) Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
-        else Line("Ketuk: suara", 9, p.accent, Modifier.clickable(onClick = spectrum.ask))
+        Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
     }
 
     Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(p.strip)) {
         Scrubber(t, a, Modifier.fillMaxSize()) { at ->
-            val phase = spin.floatValue * PI.toFloat() / 180f
             val midY = size.height / 2f
 
             // kisi tipis ala layar CRT
@@ -1545,34 +1556,19 @@ private fun Oscilloscope(t: Track, a: Actions, p: Pal) = Column(
                 drawLine(p.ink.copy(alpha = .08f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
             }
 
-            val bass = spectrum.level.take(6).average().toFloat()
-            val mid = spectrum.level.slice(6..16).average().toFloat()
-            val treble = spectrum.level.slice(17..30).average().toFloat()
-
-            val wave = Path()
-            val steps = 90
-            for (i in 0..steps) {
-                val u = i / steps.toFloat()
-                val x = u * size.width
-                val env = sin(u * PI.toFloat()) // ujung kiri & kanan merapat ke tengah
-                val y1 = sin(u * 10f + phase * 2f) * (10f + bass * 22f)
-                val y2 = sin(u * 24f - phase * 3.5f) * (4f + mid * 14f)
-                val y3 = sin(u * 42f + phase * 5f) * (2f + treble * 10f)
-                val y = midY + (y1 + y2 + y3).dp.toPx() * .55f * env * energy
-                if (i == 0) wave.moveTo(x, y) else wave.lineTo(x, y)
-            }
-
-            // jejak samar untuk bagian yang belum diputar
-            drawPath(wave, p.ink.copy(alpha = .28f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            // jejak menyala + glow untuk bagian yang sudah diputar
-            clipRect(right = size.width * at) {
-                drawPath(wave, p.accent.copy(alpha = .28f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
-                drawPath(wave, p.accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-            }
-            // garis penanda posisi seek
             val cx = size.width * at
-            drawLine(p.accent.copy(alpha = .7f), Offset(cx, 6.dp.toPx()), Offset(cx, size.height - 6.dp.toPx()), 1.5.dp.toPx())
-            drawCircle(p.accent, 3.5.dp.toPx(), Offset(cx, midY))
+            // jejak cahaya ala sapuan radar: memudar ke kiri dari posisi lagu
+            val tail = 90.dp.toPx()
+            fun fade(alpha: Float) = Brush.horizontalGradient(
+                listOf(p.accent.copy(alpha = 0f), p.accent.copy(alpha = alpha)), startX = cx - tail, endX = cx,
+            )
+            val from = (cx - tail).coerceAtLeast(0f)
+            drawRect(fade(.3f), Offset(from, 0f), Size(cx - from, size.height))
+
+            // garis lurus selebar bingkai, menyala di bagian jejak
+            drawLine(p.ink.copy(alpha = .28f), Offset(0f, midY), Offset(size.width, midY), 2.dp.toPx())
+            if (cx > from) drawLine(fade(1f), Offset(from, midY), Offset(cx, midY), 3.dp.toPx(), StrokeCap.Round)
+            drawRoundRect(p.accent, Offset(cx - 2.dp.toPx(), midY - 12.dp.toPx()), Size(4.dp.toPx(), 24.dp.toPx()), CornerRadius(2.dp.toPx()))
         }
         Line(clock(t.position), 9, p.sub, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 4.dp))
         Line(clock(t.duration), 9, p.sub, Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 4.dp))
