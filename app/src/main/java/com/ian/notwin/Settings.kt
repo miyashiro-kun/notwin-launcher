@@ -63,7 +63,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
     var revision by remember { mutableIntStateOf(0) }
     val shortcut = revision.let { prefs.getString("shortcutName", null) } ?: "Belum dipilih"
     val place = "${prefs.getString("lat", "-7.09")}, ${prefs.getString("lon", "110.92")}"
-    val theme = listOf("Terang", "Gelap", "Adaptif", "Glass", "Gradient")[Theme.mode]
+    val theme = "${StyleNames[Theme.style]} · ${BaseNames[Theme.base]}"
     val shape = if (IconStyle.enabled) "ikon ${ShapeNames[IconStyle.shape].lowercase()}" else "ikon bawaan"
     fun pairWireless() {
         if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")

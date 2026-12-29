@@ -221,7 +221,7 @@ fun PinnedHome(s: MenuState, openAll: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(Gap)) {
         CardBox(Modifier.weight(1f).fillMaxHeight().rise(1, From.Left).clickable(onClick = s.openDetail)) {
             Spacer(Modifier.weight(1f))
-            MenuLabel("${now.fmt("HH:mm")} • ${s.wx.temp}°", 17, bold = true)
+            Text(ClockFont.line(now.fmt("HH:mm"), " • ${s.wx.temp}°"), color = Dark, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             MenuLabel("Titik embun ${s.wx.dew}°", 12)
             MenuLabel("Kelembapan ${s.wx.humidity}%", 12)
             Spacer(Modifier.weight(1f))
@@ -262,7 +262,7 @@ fun ClockHome(s: MenuState, openAll: () -> Unit, edit: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().height(148.dp), Arrangement.spacedBy(Gap)) {
         Column(Modifier.weight(1.8f).fillMaxHeight().rise(1, From.Left).clip(Big).background(Tile), Arrangement.Center, Alignment.CenterHorizontally) {
-            Text(now.fmt("HH:mm"), color = Purple, fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Text(now.fmt("HH:mm"), color = Purple, fontSize = 58.sp, lineHeight = 64.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             MenuLabel(now.fmt("EEE, d MMM").uppercase(), 16, Purple, bold = true)
         }
         Column(Modifier.weight(1f).fillMaxHeight().rise(2, From.Right).clip(Big).background(Tile).clickable(onClick = s.openDetail),
@@ -329,7 +329,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
             Row(Modifier.fillMaxWidth().rise(0, From.Left), Arrangement.SpaceBetween) {
                 Row(Modifier.clip(Round).background(Tile).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ic.Clock, null, Modifier.size(16.dp), Purple)
-                    MenuLabel(now.fmt("HH:mm • EEE, d MMM"), 12, modifier = Modifier.padding(start = 6.dp))
+                    Text(ClockFont.line(now.fmt("HH:mm"), now.fmt(" • EEE, d MMM")), Modifier.padding(start = 6.dp), Dark, 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 WeatherChip(s)
             }
@@ -384,7 +384,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Gap)) {
                 CardBox(Modifier.fillMaxWidth().rise(2, From.Pop)) {
                     listOf("HH", "mm").forEach {
-                        Text(now.fmt(it), Modifier.fillMaxWidth(), Purple, 38.sp, fontWeight = FontWeight.Bold,
+                        Text(now.fmt(it), Modifier.fillMaxWidth(), Purple, 38.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Bold,
                             lineHeight = 40.sp, textAlign = TextAlign.Center)
                     }
                     Text(now.fmt("EEE, d MMM").uppercase(), Modifier.fillMaxWidth().padding(top = 6.dp), Purple, 9.sp,
@@ -450,7 +450,7 @@ fun OrbitHome(s: MenuState, openAll: () -> Unit) {
         if (MusicStyle.enabled) AudioBars(m.playing, Purple, Modifier.size(maxWidth * .56f), BarsRing)
         Column(Modifier.size(maxWidth * .38f).clip(CircleShape).background(Tile).clickable(enabled = MusicStyle.enabled, onClick = m.play),
             Arrangement.Center, Alignment.CenterHorizontally) {
-            MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true, font = ClockFont.family)
             MenuLabel(if (m.playing && MusicStyle.enabled) m.title else now.fmt("EEE, d MMM"), 11, modifier = Modifier.padding(horizontal = 12.dp))
         }
         list.forEachIndexed { i, app ->
@@ -469,7 +469,7 @@ fun BentoHome(s: MenuState, openAll: () -> Unit) {
     val list = s.featured(6)
     Row(Modifier.fillMaxWidth().height(150.dp), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1.5f).fillMaxHeight().clip(Big).background(Theme.accent).padding(16.dp), Arrangement.Bottom) {
-            MenuLabel(now.fmt("HH:mm"), 46, OnAccent, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 46, OnAccent, bold = true, font = ClockFont.family)
             MenuLabel(now.fmt("EEEE, d MMMM"), 12, OnAccent)
         }
         Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(Tile).clickable(onClick = s.openDetail),
@@ -510,7 +510,8 @@ fun TerminalHome(s: MenuState, openAll: () -> Unit) {
     fun Line(text: String, modifier: Modifier = Modifier, color: Color = green) =
         Text(text, modifier, color, 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0C120E)).padding(14.dp)) {
-        Line("${now.fmt("HH:mm:ss")}  ${s.wx.temp}°C  rh=${s.wx.humidity}%", Modifier.clickable(onClick = s.openDetail), Color.White.copy(alpha = .6f))
+        Text(ClockFont.line(now.fmt("HH:mm:ss"), "  ${s.wx.temp}°C  rh=${s.wx.humidity}%"), Modifier.clickable(onClick = s.openDetail),
+            Color.White.copy(alpha = .6f), 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Line(head.take(typed) + "▌")
         s.featured(7).forEachIndexed { i, app ->
             if (typed >= head.length) Row(Modifier.fillMaxWidth().clickable { s.launch(app.pkg) }.padding(vertical = 5.dp),
@@ -536,7 +537,7 @@ fun DeckHome(s: MenuState, openAll: () -> Unit) {
     val m = rememberNowPlaying()
     val list = s.featured(8)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        MenuLabel(now.fmt("HH:mm"), 34, Purple, bold = true)
+        MenuLabel(now.fmt("HH:mm"), 34, Purple, bold = true, font = ClockFont.family)
         WeatherChip(s)
     }
     val pager = rememberPagerState { list.size }
@@ -624,7 +625,7 @@ fun FanHome(s: MenuState, openAll: () -> Unit) {
                 .graphicsLayer { rotationZ = (1f - pop.value) * -120f })
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true, font = ClockFont.family)
             MenuLabel(now.fmt("EEE, d MMM"), 11)
             Row(Modifier.padding(top = 4.dp).clip(Round).background(Tile).clickable(onClick = s.openDetail)
                 .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -653,7 +654,7 @@ fun BubbleHome(s: MenuState, openAll: () -> Unit) {
         }
         Column(Modifier.size(64.dp).clip(CircleShape).background(Picked).clickable(onClick = s.openDetail),
             Arrangement.Center, Alignment.CenterHorizontally) {
-            MenuLabel(now.fmt("HH:mm"), 14, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 14, bold = true, font = ClockFont.family)
             MenuLabel("${s.wx.temp}°", 12)
         }
     }
@@ -683,7 +684,7 @@ fun WaveHome(s: MenuState, openAll: () -> Unit) {
     val color = Purple
     Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable(onClick = s.openDetail).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        MenuLabel(now.fmt("HH:mm"), 44, color, bold = true)
+        MenuLabel(now.fmt("HH:mm"), 44, color, bold = true, font = ClockFont.family)
         Box(Modifier.padding(horizontal = 14.dp).size(2.dp, 40.dp).background(Picked))
         Column(Modifier.weight(1f)) {
             MenuLabel(now.fmt("EEEE"), 16, bold = true)
@@ -733,7 +734,7 @@ fun FlipHome(s: MenuState, openAll: () -> Unit) {
             val turn = remember { Animatable(-90f) }
             LaunchedEffect(digit) { turn.snapTo(-90f); turn.animateTo(0f, spring(.4f, 200f)) }
             Box(Modifier.size(58.dp, 76.dp).graphicsLayer { rotationX = turn.value }.clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF17151A)), Alignment.Center) { MenuLabel(digit.toString(), 46, Color.White, bold = true) }
+                .background(Color(0xFF17151A)), Alignment.Center) { MenuLabel(digit.toString(), 46, Color.White, bold = true, font = ClockFont.family) }
             if (i == 1) Spacer(Modifier.width(8.dp))
         }
     }

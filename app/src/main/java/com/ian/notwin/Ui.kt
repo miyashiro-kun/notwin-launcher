@@ -1,5 +1,12 @@
 package com.ian.notwin
 
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,9 +19,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 /** Warna kaca: gelap bercampur aksen, tembus pandang. */
-fun glassTint(accent: Float, alpha: Float) = lerp(Color(0xFF15131C), Theme.accent, accent).copy(alpha = alpha)
+// kaca terang dibuat sedikit lebih pekat supaya teks gelap tetap terbaca di wallpaper apa pun
+fun glassTint(accent: Float, alpha: Float) = lerp(if (Theme.dark) Color(0xFF15131C) else Color.White, Theme.accent, accent)
+    .copy(alpha = if (Theme.dark) alpha else (alpha + .12f).coerceAtMost(.95f))
 
-private fun deep(c: Color) = lerp(c, Color.Black, .55f)
+private fun deep(c: Color) = if (Theme.dark) lerp(c, Color.Black, .55f) else lerp(c, Color.White, .68f)
 fun gradientBrush() = Brush.linearGradient(listOf(deep(Theme.accent), deep(Theme.accent2)))
 /** Warna tengah gradient, untuk permukaan yang harus polos. */
 fun gradientMid() = deep(lerp(Theme.accent, Theme.accent2, .5f))
@@ -23,16 +32,37 @@ fun Modifier.themeBg(color: Color) = if (Theme.gradient) background(gradientBrus
 
 // halaman penuh dibuat lebih pekat supaya teks tetap terbaca
 val PageBg get() = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
-val Tile get() = if (Theme.gradient) lerp(gradientMid(), Color.White, .1f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
+val Tile get() = if (Theme.gradient) lerp(gradientMid(), Color.White, if (Theme.dark) .1f else .5f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
 val Picked get() = lerp(Tile, Theme.accent, .18f)
 val Big = RoundedCornerShape(24.dp)
 /** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
 val Gap = 10.dp
 
-/** Kilau tepi kaca: terang di atas, memudar ke bawah. Hanya aktif di tema Glass. */
-fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else border(
-    1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), shape,
-)
+/**
+ * Tepi kaca dengan refraksi tiruan: bevel tebal yang menangkap cahaya, sedikit pecahan warna (dispersi),
+ * dan garis tepi tajam. Wallpaper di balik jendela tidak bisa dibaca, jadi pikselnya tidak benar-benar dibelokkan.
+ */
+fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else drawWithCache {
+    val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    fun light(a: Float) = Brush.linearGradient(
+        0f to Color.White.copy(alpha = a), .3f to Color.White.copy(alpha = a * .15f),
+        .7f to Color.White.copy(alpha = a * .1f), 1f to Color.White.copy(alpha = a * .7f),
+        start = Offset.Zero, end = Offset(size.width, size.height),
+    )
+    val boost = if (Theme.dark) 1f else 1.8f
+    val bevel = listOf(28.dp to .05f, 16.dp to .08f, 8.dp to .12f, 2.5.dp to .6f)
+        .map { (w, a) -> light((a * boost).coerceAtMost(1f)) to Stroke(w.toPx()) }
+    val shift = 2.dp.toPx()
+    val fringe = Stroke(3.dp.toPx())
+    onDrawWithContent {
+        drawContent()
+        clipPath(path) {
+            translate(shift, shift) { drawPath(path, Color(0xFF4FE3FF).copy(alpha = .22f), style = fringe) }
+            translate(-shift, -shift) { drawPath(path, Color(0xFFFF5FA8).copy(alpha = .22f), style = fringe) }
+            bevel.forEach { (brush, stroke) -> drawPath(path, brush, style = stroke) }
+        }
+    }
+}
 
 @Composable
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =

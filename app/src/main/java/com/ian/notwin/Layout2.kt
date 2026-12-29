@@ -110,7 +110,7 @@ private fun Header(s: MenuState) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().rise(0).clip(CircleShape).background(Picked).clickable(onClick = s.openDetail)
         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(now.fmt("HH:mm"), Modifier.weight(1f), Dark, 28.sp, fontWeight = FontWeight.Black)
+        Text(now.fmt("HH:mm"), Modifier.weight(1f), Dark, 28.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
         Text("${s.wx.temp}° ${s.wx.city}", color = Purple, maxLines = 1)
     }
 }
@@ -138,7 +138,7 @@ fun MorphHome(s: MenuState, openAll: () -> Unit) {
             }
             drawCircle(color, size.minDimension * .36f)
         }
-        MenuLabel(now.fmt("HH:mm"), 34, OnAccent, bold = true)
+        MenuLabel(now.fmt("HH:mm"), 34, OnAccent, bold = true, font = ClockFont.family)
     }
     s.featured(8).chunked(4).forEachIndexed { r, row ->
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -167,7 +167,7 @@ fun DashboardHome(s: MenuState, openAll: () -> Unit) {
                 DayScene(hour, Modifier.matchParentSize())
                 Column(Modifier.fillMaxHeight().padding(16.dp)) {
                     MenuLabel(greeting(hour), 12, Color.White, bold = true)
-                    MenuLabel(now.fmt("HH:mm"), 44, Color.White, bold = true)
+                    MenuLabel(now.fmt("HH:mm"), 44, Color.White, bold = true, font = ClockFont.family)
                     Spacer(Modifier.weight(1f))
                     MenuLabel("${now.fmt("EEE, d MMM")} · ${s.wx.temp}°", 13, Color.White, bold = true)
                 }
@@ -197,7 +197,7 @@ fun MagazineHome(s: MenuState, openAll: () -> Unit) {
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             MenuLabel(now.fmt("EEEE").uppercase(), 20, bold = true)
             MenuLabel(now.fmt("MMMM yyyy"), 13)
-            MenuLabel(now.fmt("HH:mm"), 16, Purple, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 16, Purple, bold = true, font = ClockFont.family)
         }
         Column(Modifier.clip(Big).clickable(onClick = s.openDetail).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(34.dp))
@@ -226,7 +226,7 @@ fun PagedHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().clip(Big).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.size(132.dp).rise(1, From.Pop).clip(CircleShape).background(Purple), Arrangement.Center, Alignment.CenterHorizontally) {
-            MenuLabel(now.fmt("HH:mm"), 30, OnAccent, bold = true)
+            MenuLabel(now.fmt("HH:mm"), 30, OnAccent, bold = true, font = ClockFont.family)
         }
         Column(Modifier.size(132.dp).rise(2, From.Pop).clip(Big).background(Tile).clickable(onClick = s.openDetail), Arrangement.Center, Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(44.dp))
@@ -451,7 +451,7 @@ fun RailHome(s: MenuState, openAll: () -> Unit) {
             MorphButton(Ic.Settings, "Pengaturan", Modifier.size(48.dp), false, onClick = s.openSettings)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap)) {
-            Text(rememberTime("HH:mm"), Modifier.rise(2, From.Right), Purple, 60.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Text(rememberTime("HH:mm"), Modifier.rise(2, From.Right), Purple, 60.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
             Text("Halo, ${StartLayout.userName}", color = Dark, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 ChosenClock(s, Modifier.weight(1f).rise(3, From.Pop))

@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) request = intent.getStringExtra("page")
         Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        ClockFont.load(this, getSharedPreferences("notwin", MODE_PRIVATE))
         IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         WeatherStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         ClockStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
@@ -151,12 +152,12 @@ class MainActivity : ComponentActivity() {
             request = null
         }
         // tema Glass: buramkan wallpaper saat start menu terbuka (Android 12+, jika perangkat mendukung)
-        LaunchedEffect(open, Theme.glass) {
+        LaunchedEffect(open, Theme.glass, Theme.blur) {
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 val flag = android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                if (open && Theme.glass) {
+                if (open && Theme.glass && Theme.blur > 0) {
                     window.addFlags(flag)
-                    window.attributes = window.attributes.apply { blurBehindRadius = 60 }
+                    window.attributes = window.attributes.apply { blurBehindRadius = Theme.blur }
                 } else window.clearFlags(flag)
             }
         }

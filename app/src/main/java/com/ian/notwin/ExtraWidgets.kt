@@ -26,13 +26,14 @@ private val Red = Color(0xFFD64B45)
 /** Teks dengan titik tengah vertikal di [y]; diperkecil kalau lebih lebar dari [max]. */
 private fun DrawScope.say(
     value: String, x: Float, y: Float, size: Float, color: Color,
-    align: Paint.Align = Paint.Align.CENTER, bold: Boolean = false, max: Float = 180f,
+    align: Paint.Align = Paint.Align.CENTER, bold: Boolean = false, max: Float = 180f, clock: Boolean = false,
 ) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
         this.color = color.toArgb()
         textAlign = align
         typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        if (clock) ClockFont.applyTo(this, value)
         val wide = measureText(value)
         if (wide > max) textSize = size * max / wide
     }
@@ -211,7 +212,7 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
             say(fmt("MMMM yyyy").uppercase(), 112f, 41f, 17f, White, bold = true)
             say(fmt("d"), 112f, 111f, 94f, Ink, bold = true)
             say(fmt("EEEE"), 112f, 171f, 21f, Red, bold = true)
-            say(fmt("HH:mm"), 112f, 200f, 17f, Ink.copy(alpha = .7f))
+            say(fmt("HH:mm"), 112f, 200f, 17f, Ink.copy(alpha = .7f), clock = true)
         }
         1 -> { // jam ditulis dengan kata
             all(lerp(Color(0xFF17151D), accent, .15f))
@@ -226,7 +227,7 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
             all(Color(0xFFDAD7D0))
             listOf(fmt("HH") to 14f, fmt("mm") to 116f).forEach { (digits, x) ->
                 block(x, 40f, 94f, 112f, Color(0xFF232227), 14f)
-                say(digits, x + 47, 96f, 66f, White, bold = true, max = 84f)
+                say(digits, x + 47, 96f, 66f, White, bold = true, max = 84f, clock = true)
                 drawLine(Color(0xFFDAD7D0), Offset(x, 96f), Offset(x + 94, 96f), 2f)
                 drawCircle(Color(0xFFDAD7D0), 4f, Offset(x, 96f))
                 drawCircle(Color(0xFFDAD7D0), 4f, Offset(x + 94, 96f))
@@ -246,7 +247,7 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
             val a = PI.toFloat() * (1f + passed)
             val at = Offset(112f + 88f * cos(a), 118f + 88f * sin(a))
             drawCircle(if (day) Color(0xFFF59E20) else Color(0xFFE8ECFF), 14f, at)
-            say(fmt("HH:mm"), 112f, 108f, 44f, ink, bold = true, max = 140f)
+            say(fmt("HH:mm"), 112f, 108f, 44f, ink, bold = true, max = 140f, clock = true)
             say("${(passed * 100).toInt()}% hari berlalu", 112f, 143f, 12f, ink.copy(alpha = .7f))
             say(fmt("EEEE"), 112f, 176f, 22f, ink, bold = true)
             say(fmt("d MMMM yyyy"), 112f, 201f, 13f, ink.copy(alpha = .75f))
@@ -256,7 +257,7 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
             val ink = if (Theme.dark) Color(0xFFE9E6EF) else Ink
             all(bg)
             say(fmt("MMMM"), 16f, 24f, 19f, accent, Paint.Align.LEFT, true, 110f)
-            say(fmt("HH:mm"), 208f, 24f, 19f, ink, Paint.Align.RIGHT, true)
+            say(fmt("HH:mm"), 208f, 24f, 19f, ink, Paint.Align.RIGHT, true, clock = true)
             "SSRKJSM".forEachIndexed { i, c -> say(c.toString(), 22f + i * 30, 52f, 11f, ink.copy(alpha = .55f), bold = true) }
             val first = (now.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
             val lead = (first[Calendar.DAY_OF_WEEK] + 5) % 7

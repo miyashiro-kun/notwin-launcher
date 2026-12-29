@@ -137,19 +137,9 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                     Item("Animasi start menu", Ic.Bolt) { go(actions.animations) }
                     Item("Ikon Start", Ic.Grid) { go(actions.startIcon) }
                     if (!isDefault) Item("Jadikan launcher default", Ic.Home) { system(Intent(Settings.ACTION_HOME_SETTINGS)) }
-                    // lima tema tidak muat sebaris, dibagi dua baris
-                    listOf("Terang", "Gelap", "Auto", "Glass", "Gradient").withIndex().chunked(3).forEach { row ->
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
-                            row.forEachIndexed { at, (i, name) ->
-                                SegmentedButton(
-                                    selected = Theme.mode == i,
-                                    onClick = { Theme.mode = i; prefs.edit().putInt("mode", i).apply() },
-                                    shape = SegmentedButtonDefaults.itemShape(at, row.size),
-                                    icon = {},
-                                ) { Text(name, maxLines = 1, style = MaterialTheme.typography.labelSmall) }
-                            }
-                        }
-                    }
+                    val inset = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                    Segments(StyleNames, Theme.style, inset) { Theme.set(prefs, newStyle = it) }
+                    Segments(BaseNames, Theme.base, inset) { Theme.set(prefs, newBase = it) }
                 }
             }
         }

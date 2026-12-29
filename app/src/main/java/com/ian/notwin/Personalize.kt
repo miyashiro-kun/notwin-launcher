@@ -28,30 +28,82 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 object Theme {
-    var mode by mutableIntStateOf(0) // 0 terang, 1 gelap, 2 adaptif, 3 glass, 4 gradient
+    var style by mutableIntStateOf(0) // 0 polos, 1 glass, 2 gradient
+    var base by mutableIntStateOf(0) // 0 terang, 1 gelap, 2 adaptif
+    var blur by mutableIntStateOf(60) // radius blur tema Glass
     var accent by mutableStateOf(Color(0xFF6A4C9C))
     var accent2 by mutableStateOf(Color(0xFFD6457A))
-    val gradient get() = mode == 4
     var hour by mutableIntStateOf(Calendar.getInstance()[Calendar.HOUR_OF_DAY])
-    val glass get() = mode == 3
-    // glass memakai kaca gelap, jadi teksnya terang
-    val dark get() = mode == 1 || glass || gradient || (mode == 2 && hour !in 6..17)
+    val glass get() = style == 1
+    val gradient get() = style == 2
+    val dark get() = base == 1 || (base == 2 && hour !in 6..17)
     fun load(p: SharedPreferences) {
-        mode = p.getInt("mode", 0)
+        // versi lama menyimpan satu "mode": 3 = glass gelap, 4 = gradient gelap
+        val old = p.getInt("mode", 0)
+        style = p.getInt("style", when (old) { 3 -> 1; 4 -> 2; else -> 0 })
+        base = p.getInt("base", if (old < 3) old else 1)
+        blur = p.getInt("blur", 60)
         accent = Color(p.getInt("accent", 0xFF6A4C9C.toInt()))
         accent2 = Color(p.getInt("accent2", 0xFFD6457A.toInt()))
     }
+    fun set(p: SharedPreferences, newStyle: Int = style, newBase: Int = base) {
+        style = newStyle
+        base = newBase
+        p.edit().putInt("style", style).putInt("base", base).apply()
+    }
 }
+
+val StyleNames = listOf("Polos", "Glass", "Gradient")
+val BaseNames = listOf("Terang", "Gelap", "Auto")
+
+@Composable
+fun Segments(names: List<String>, selected: Int, modifier: Modifier = Modifier, pick: (Int) -> Unit) =
+    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
+        names.forEachIndexed { i, name ->
+            SegmentedButton(selected == i, { pick(i) }, SegmentedButtonDefaults.itemShape(i, names.size), icon = {}) {
+                Text(name, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+
+/** Kartu pratinjau gaya: tiap kartu menggambar contoh permukaannya sendiri. */
+@Composable
+private fun StyleCard(i: Int, on: Boolean, modifier: Modifier, pick: () -> Unit) =
+    Column(
+        modifier.clip(Big).border(2.dp, if (on) Theme.accent else Picked, Big).clickable(onClick = pick).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val base = if (Theme.dark) Color(0xFF17151D) else Color.White
+        val tone = if (Theme.dark) Color.Black else Color.White
+        Canvas(Modifier.fillMaxWidth().height(72.dp).clip(Soft)) {
+            val round = CornerRadius(10.dp.toPx())
+            val at = Offset(size.width * .14f, size.height * .2f)
+            val card = androidx.compose.ui.geometry.Size(size.width * .72f, size.height * .6f)
+            when (i) {
+                0 -> {
+                    drawRect(lerp(base, Theme.accent, .1f))
+                    drawRoundRect(lerp(base, Theme.accent, .35f), at, card, round)
+                }
+                1 -> {
+                    drawRect(Brush.linearGradient(listOf(Theme.accent, Theme.accent2)))
+                    drawRoundRect(base.copy(alpha = .4f), at, card, round)
+                    drawRoundRect(Brush.linearGradient(listOf(Color.White, Color.Transparent, Color.White)), at, card, round, style = Stroke(2.dp.toPx()))
+                }
+                else -> drawRect(Brush.linearGradient(listOf(lerp(Theme.accent, tone, .4f), lerp(Theme.accent2, tone, .4f))))
+            }
+        }
+        Text(StyleNames[i], Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelLarge)
+    }
 
 val Purple get() = Theme.accent
 val OnAccent get() = if (Theme.accent.luminance() > .45f) Color.Black else Color.White
 val Dark get() = if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
 val Strong get() = lerp(Theme.accent, Color.Black, .4f)
 val Menu get() = if (Theme.gradient) gradientMid().copy(alpha = .97f)
-    else if (Theme.glass) lerp(Color(0xFF17151D), Theme.accent, .15f).copy(alpha = .7f)
+    else if (Theme.glass) glassTint(.15f, .7f)
     else if (Theme.dark) lerp(Color(0xFF17151D), Theme.accent, .1f).copy(alpha = .95f)
     else lerp(Color.White, Theme.accent, .25f).copy(alpha = .95f)
-val Card get() = Color.White.copy(alpha = if (Theme.glass) .12f else if (Theme.dark) .09f else .6f)
+val Card get() = Color.White.copy(alpha = if (!Theme.dark) (if (Theme.glass) .4f else .6f) else if (Theme.glass) .12f else .09f)
 
 private fun Modifier.pick(onPick: (Float, Float) -> Unit) = pointerInput(Unit) {
     awaitEachGesture {
@@ -137,24 +189,25 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                 if (!LocalEmbedded.current) RoundAction(Ic.Done, "Selesai", close)
             }
             PageTitle("Tema & ikon", "Warna, bentuk ikon, dan wallpaper")
-            Column(Modifier.clip(Big).background(Tile)) {
-                listOf("Terang" to "Latar cerah sepanjang hari", "Gelap" to "Nyaman untuk mata di malam hari",
-                    "Adaptif" to "Terang 06.00–18.00, gelap di luar itu",
-                    "Glass" to "Permukaan tembus pandang di atas wallpaper",
-                    "Gradient" to "Latar perpaduan dua warna pilihanmu").forEachIndexed { i, (name, note) ->
-                    val on = Theme.mode == i
-                    Row(
-                        Modifier.fillMaxWidth().background(if (on) Picked else Color.Transparent)
-                            .clickable { Theme.mode = i; prefs.edit().putInt("mode", i).apply(); select(0) }.padding(18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(on, null)
-                        Column(Modifier.padding(start = 14.dp)) {
-                            Text(name)
-                            if (on) Text(note, style = MaterialTheme.typography.bodySmall)
-                        }
+            Section("Tema") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StyleNames.indices.forEach { i ->
+                        StyleCard(i, Theme.style == i, Modifier.weight(1f)) { Theme.set(prefs, newStyle = i); select(0) }
                     }
                 }
+                Segments(BaseNames, Theme.base) { Theme.set(prefs, newBase = it) }
+                if (Theme.base == 2) Text("Terang 06.00–18.00, gelap di luar itu", style = MaterialTheme.typography.bodySmall)
+            }
+            if (Theme.glass) Section("Blur kaca") {
+                Slider(
+                    Theme.blur.toFloat(), { Theme.blur = it.toInt() }, valueRange = 0f..150f,
+                    onValueChangeFinished = { prefs.edit().putInt("blur", Theme.blur).apply() },
+                )
+                val supported = android.os.Build.VERSION.SDK_INT >= 31 &&
+                    ctx.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
+                Text(if (supported) "${Theme.blur} · terlihat saat start menu dibuka"
+                    else "Perangkat ini belum mendukung blur (butuh Android 12+ dan blur aktif)",
+                    style = MaterialTheme.typography.bodySmall)
             }
             Section(if (Theme.gradient) "Warna gradient" else "Warna aksen") {
                 if (Theme.gradient) {

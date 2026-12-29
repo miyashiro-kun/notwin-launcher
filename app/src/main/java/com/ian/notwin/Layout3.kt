@@ -54,7 +54,7 @@ private fun StatusHeader(s: MenuState) =
     Row(Modifier.fillMaxWidth().height(84.dp).rise(0), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp, 12.dp, 12.dp, 24.dp)).background(Tile)
             .padding(horizontal = 18.dp), Arrangement.Center) {
-            Text(rememberTime("HH:mm"), color = Purple, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Text(rememberTime("HH:mm"), color = Purple, fontSize = 34.sp, lineHeight = 38.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
             Text(rememberTime("EEEE, d MMM"), color = Dark, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
         }
         Row(Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp, 24.dp, 24.dp, 12.dp)).background(Picked)
@@ -164,7 +164,7 @@ fun SlotHome(s: MenuState, openAll: () -> Unit) {
     Column(Modifier.fillMaxWidth().rise(0).clip(RoundedCornerShape(24.dp)).background(Purple)
         .clickable(onClick = s.openDetail).padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(rememberTime("HH:mm"), Modifier.weight(1f), OnAccent, 38.sp, fontWeight = FontWeight.Black, maxLines = 1)
+            Text(rememberTime("HH:mm"), Modifier.weight(1f), OnAccent, 38.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
             Sprite(0, s.wx, Modifier.size(38.dp))
             Text("${s.wx.temp}°", Modifier.padding(start = 8.dp), OnAccent, 26.sp, fontWeight = FontWeight.Black)
         }
@@ -350,8 +350,8 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
                 .clip(RoundedCornerShape(80.dp, 80.dp, 24.dp, 80.dp)).background(Purple),
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
-            Text(rememberTime("HH"), color = OnAccent, fontSize = 68.sp, lineHeight = 66.sp, fontWeight = FontWeight.Black)
-            Text(rememberTime("mm"), color = OnAccent.copy(alpha = .65f), fontSize = 68.sp, lineHeight = 66.sp, fontWeight = FontWeight.Black)
+            Text(rememberTime("HH"), color = OnAccent, fontSize = 68.sp, lineHeight = 66.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
+            Text(rememberTime("mm"), color = OnAccent.copy(alpha = .65f), fontSize = 68.sp, lineHeight = 66.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
             Text(rememberTime("EEE, d MMM"), color = OnAccent, fontSize = 12.sp)
         }
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
@@ -430,7 +430,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
             }
             Spacer(Modifier.weight(1f))
             Text(rememberTime("HH:mm"), Modifier.padding(end = 8.dp, bottom = 2.dp), Purple, 36.sp,
-                fontWeight = FontWeight.Black, maxLines = 1)
+                fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
         }
         Column(
             Modifier.fillMaxWidth().heightIn(min = 150.dp).clip(RoundedCornerShape(0.dp, 28.dp, 28.dp, 28.dp))
@@ -470,7 +470,7 @@ fun TicketHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
         Column(Modifier.fillMaxWidth().onSizeChanged { cut = it.height }.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(rememberTime("HH:mm"), color = ink, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Black)
+                    Text(rememberTime("HH:mm"), color = ink, fontSize = 36.sp, lineHeight = 40.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
                     Text(rememberTime("EEE, d MMM"), color = ink, fontSize = 12.sp)
                 }
                 Box(Modifier.weight(1f), Alignment.Center) { Sprite(0, s.wx, Modifier.size(44.dp)) }
@@ -589,7 +589,7 @@ fun StringHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp).height(132.dp)
                 .clip(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp)).tap {}
                 .padding(start = 24.dp, end = 128.dp), Arrangement.Center) {
-                Text(rememberTime("HH:mm"), color = Purple, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Black)
+                Text(rememberTime("HH:mm"), color = Purple, fontSize = 40.sp, lineHeight = 44.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
                 Text("Tarik tali untuk membuka", color = Dark, fontSize = 12.sp, maxLines = 2)
             }
             ChosenWeather(s, Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(112.dp)

@@ -1,5 +1,6 @@
 package com.ian.notwin
 
+import androidx.compose.ui.text.font.FontFamily
 import android.content.*
 import android.graphics.BitmapFactory
 import android.widget.Toast
@@ -59,8 +60,8 @@ fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     Column(modifier.clip(Big).background(Tile).padding(12.dp), content = content)
 
 @Composable
-fun MenuLabel(text: String, size: Int = 13, color: Color = Dark, modifier: Modifier = Modifier, bold: Boolean = false) =
-    Text(text, modifier, color, size.sp, fontWeight = if (bold) FontWeight.SemiBold else null,
+fun MenuLabel(text: String, size: Int = 13, color: Color = Dark, modifier: Modifier = Modifier, bold: Boolean = false, font: FontFamily? = null) =
+    Text(text, modifier, color, size.sp, fontFamily = font, fontWeight = if (bold) FontWeight.SemiBold else null,
         lineHeight = (size + 4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 @Composable

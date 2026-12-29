@@ -15,7 +15,7 @@ val MaterialClockStyles = listOf("Kukis", "Tumpuk", "Orbit", "Kalender", "Gelomb
 
 private fun DrawScope.text(
     value: String, x: Float, middle: Float, size: Float, color: Color,
-    align: Paint.Align = Paint.Align.CENTER, family: String = "sans-serif-medium",
+    align: Paint.Align = Paint.Align.CENTER, family: String = "sans-serif-medium", clock: Boolean = false,
 ) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
@@ -23,6 +23,7 @@ private fun DrawScope.text(
         textAlign = align
         typeface = Typeface.create(family, Typeface.NORMAL)
     }
+    if (clock) ClockFont.applyTo(paint, value)
     drawContext.canvas.nativeCanvas.drawText(value, x, middle - (paint.ascent() + paint.descent()) / 2, paint)
 }
 
@@ -68,8 +69,8 @@ fun DrawScope.materialClock(style: Int, now: Calendar) {
         1 -> { // Tumpuk: angka raksasa bertumpuk, tanggal di pil samping
             val ink = if (accent.luminance() > .45f) Color.Black else Color.White
             drawRect(accent, Offset.Zero, Size(224f, 224f))
-            text(fmt("HH"), 82f, 64f, 112f, ink, family = "sans-serif-black")
-            text(fmt("mm"), 82f, 162f, 112f, lerp(ink, accent, .35f), family = "sans-serif-black")
+            text(fmt("HH"), 82f, 64f, 112f, ink, family = "sans-serif-black", clock = true)
+            text(fmt("mm"), 82f, 162f, 112f, lerp(ink, accent, .35f), family = "sans-serif-black", clock = true)
             pill(158f, 16f, 52f, 192f, 26f, soft)
             text(fmt("EEE").uppercase(), 184f, 52f, 16f, on)
             text(fmt("d"), 184f, 112f, 34f, on, family = "sans-serif-black")
@@ -86,12 +87,12 @@ fun DrawScope.materialClock(style: Int, now: Calendar) {
                 drawArc(soft, 0f, 360f, false, corner, Size(r * 2, r * 2), style = stroke)
                 drawArc(color, -90f, 360f * turn, false, corner, Size(r * 2, r * 2), style = stroke)
             }
-            text(fmt("HH:mm"), 112f, 104f, 33f, on)
+            text(fmt("HH:mm"), 112f, 104f, 33f, on, clock = true)
             text(fmt("EEE, d MMM"), 112f, 133f, 13f, accent)
         }
         3 -> { // Kalender: jam dan kalender satu bulan
             drawRect(bg, Offset.Zero, Size(224f, 224f))
-            text(fmt("HH:mm"), 16f, 28f, 36f, accent, Paint.Align.LEFT, "sans-serif-black")
+            text(fmt("HH:mm"), 16f, 28f, 36f, accent, Paint.Align.LEFT, "sans-serif-black", clock = true)
             text(fmt("MMMM"), 208f, 28f, 17f, on, Paint.Align.RIGHT)
             fun column(i: Int) = 26f + i * 28.6f
             listOf("S", "S", "R", "K", "J", "S", "M").forEachIndexed { i, d -> text(d, column(i), 57f, 12f, accent) }
@@ -112,7 +113,7 @@ fun DrawScope.materialClock(style: Int, now: Calendar) {
         4 -> { // Gelombang: progres hari berupa garis bergelombang
             drawRect(soft, Offset.Zero, Size(224f, 224f))
             text(fmt("EEEE"), 20f, 33f, 22f, accent, Paint.Align.LEFT, "sans-serif-black")
-            text(fmt("HH:mm"), 112f, 91f, 72f, on, family = "sans-serif-light")
+            text(fmt("HH:mm"), 112f, 91f, 72f, on, family = "sans-serif-light", clock = true)
             text(fmt("d MMMM yyyy"), 112f, 141f, 16f, on)
             val part = (now[Calendar.HOUR_OF_DAY] * 60 + minute) / 1440f
             val end = 20f + 184f * part
@@ -134,9 +135,9 @@ fun DrawScope.materialClock(style: Int, now: Calendar) {
             val ink = if (accent.luminance() > .45f) Color.Black else Color.White
             drawRect(bg, Offset.Zero, Size(224f, 224f))
             drawPath(flower(Offset(62f, 66f), 56f, 8, .07f), accent)
-            text(fmt("HH"), 62f, 66f, 48f, ink, family = "sans-serif-black")
+            text(fmt("HH"), 62f, 66f, 48f, ink, family = "sans-serif-black", clock = true)
             pill(122f, 14f, 90f, 104f, 45f, third)
-            text(fmt("mm"), 167f, 66f, 48f, if (Theme.dark) Color.Black else Color.White, family = "sans-serif-black")
+            text(fmt("mm"), 167f, 66f, 48f, if (Theme.dark) Color.Black else Color.White, family = "sans-serif-black", clock = true)
             pill(12f, 130f, 200f, 82f, 41f, soft)
             drawCircle(on, 31f, Offset(53f, 171f))
             text(fmt("d"), 53f, 171f, 30f, bg, family = "sans-serif-black")

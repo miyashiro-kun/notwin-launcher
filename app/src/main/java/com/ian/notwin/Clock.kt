@@ -1,5 +1,9 @@
 package com.ian.notwin
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import android.app.AlarmManager
 import android.content.SharedPreferences
 import android.graphics.Paint
@@ -43,7 +47,7 @@ private fun DrawScope.ray(c: Offset, turn: Float, from: Float, to: Float, width:
 
 private fun DrawScope.label(
     text: String, x: Float, y: Float, size: Float, color: Color,
-    align: Paint.Align = Paint.Align.CENTER, condensed: Boolean = false,
+    align: Paint.Align = Paint.Align.CENTER, condensed: Boolean = false, clock: Boolean = false,
 ) {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = size
@@ -51,6 +55,7 @@ private fun DrawScope.label(
         textAlign = align
         typeface = Typeface.create(if (condensed) "sans-serif-condensed" else "sans-serif", Typeface.BOLD)
     }
+    if (clock) ClockFont.applyTo(paint, text)
     drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
 }
 
@@ -84,7 +89,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                     val navy = Color(0xFF23344F)
                     all(Color(0xFFFDF5E1))
                     repeat(12) { drawCircle(navy, if (it % 3 == 0) 5f else 3.5f, polar(c, it / 12f, 89f)) }
-                    label(time, 17f, 119f, 23f, navy, Paint.Align.LEFT)
+                    label(time, 17f, 119f, 23f, navy, Paint.Align.LEFT, clock = true)
                     label(fmt("EEE • d MMM").uppercase(), 18f, 136f, 10f, navy, Paint.Align.LEFT)
                     ray(c, hTurn, 0f, 57f, 9f, navy)
                     ray(c, mTurn, 0f, 83f, 6f, navy)
@@ -100,7 +105,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                         val color = if (it > second) Color(0xFF364150) else if (it < 23) red else cyan
                         ray(c, it / 60f, 82f, 96f, 4.5f, color, StrokeCap.Butt)
                     }
-                    label(time, 104f, 121f, 45f, cyan, condensed = true)
+                    label(time, 104f, 121f, 45f, cyan, condensed = true, clock = true)
                     label(":%02d".format(second), 160f, 121f, 16f, red, Paint.Align.LEFT, true)
                     val date = fmt("EEE d MMM").uppercase()
                     if (alarm == null) label(date, 112f, 140f, 10f, cyan)
@@ -118,7 +123,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                     box(77f, 0f, 147f, 112f, cream)
                     drawCircle(cream, 62f, face)
                     repeat(12) { ray(face, it / 12f, 45f, 55f, 3f, red) }
-                    label(time, 164f, 51f, 36f, red, condensed = true)
+                    label(time, 164f, 51f, 36f, red, condensed = true, clock = true)
                     label(fmt("EEE").uppercase(), 185f, 142f, 23f, cream, condensed = true)
                     label(fmt("d"), 185f, 178f, 39f, cream, condensed = true)
                     label(fmt("MMM").uppercase(), 185f, 204f, 23f, cream, condensed = true)
@@ -131,7 +136,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                     val coral = Color(0xFFEA7660)
                     val cream = Color(0xFFF7F1DF)
                     all(Color(0xFFD3E8E0))
-                    label(fmt("hh:mm"), 108f, 124f, 76f, green, condensed = true)
+                    label(fmt("hh:mm"), 108f, 124f, 76f, green, condensed = true, clock = true)
                     drawCircle(coral, 17f, Offset(194f, 73f))
                     label(if (now[Calendar.AM_PM] == Calendar.AM) "AM" else "PM", 194f, 78f, 13f, Color.White)
                     box(30f, 141f, 164f, 26f, cream, 5f)
@@ -148,7 +153,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
                         if (it % 5 == 0) ray(c, it / 60f, 80f, 97f, 3.5f, orange)
                         else ray(c, it / 60f, 89f, 96f, 1.5f, Color(0xFF9DABE6))
                     }
-                    label(time, 112f, 74f, 27f, Color.White)
+                    label(time, 112f, 74f, 27f, Color.White, clock = true)
                     ray(c, hTurn, 0f, 52f, 8f, orange)
                     ray(c, mTurn, 0f, 76f, 5f, Color.White)
                     drawCircle(orange, 8f, c)
@@ -165,12 +170,29 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
 @Composable
 fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     val city = rememberWx(prefs, 0).city
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            if (!io { ClockFont.import(ctx, prefs, uri) })
+                Toast.makeText(ctx, "File itu bukan font TTF/OTF yang bisa dibaca", Toast.LENGTH_SHORT).show()
+        }
+    }
     BackHandler(onBack = close)
     Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
         contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")
+            Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(8.dp)) {
+                Text("Font jam", color = Purple, style = MaterialTheme.typography.titleMedium)
+                Text(ClockFont.name.ifEmpty { "Bawaan" }, style = MaterialTheme.typography.bodySmall)
+                Text("12:45", fontSize = 40.sp, fontFamily = ClockFont.family)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ picker.launch(arrayOf("*/*")) }) { Text("Pilih file TTF/OTF") }
+                    if (ClockFont.face != null) TextButton({ ClockFont.reset(ctx, prefs) }) { Text("Pakai bawaan") }
+                }
+            }
             val columns = if (LocalEmbedded.current) 3 else 2
             ClockStyles.indices.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

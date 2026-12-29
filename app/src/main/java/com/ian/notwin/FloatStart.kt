@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 private fun loadStyles(c: Context) {
     val p = c.getSharedPreferences("notwin", Context.MODE_PRIVATE)
     Theme.load(p)
+    ClockFont.load(c, p)
     Theme.hour = java.util.Calendar.getInstance()[java.util.Calendar.HOUR_OF_DAY]
     IconStyle.load(p); WeatherStyle.load(p); ClockStyle.load(p); StartStyle.load(p)
     MusicStyle.load(p); StartLayout.load(p); MenuAnim.load(p); QueueStyle.load(p)
