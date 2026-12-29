@@ -6,6 +6,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
@@ -35,6 +36,87 @@ object QueueStyle {
     fun load(p: SharedPreferences) { selected = p.getInt("queueStyle", 0).coerceIn(QueueStyles.indices) }
 }
 
+/** Selalu langsung melompat ke lagu aktif saat pertama kali terbaca (termasuk nomor besar),
+ * lalu menganimasikan perpindahan track ke atas dengan lembut menggunakan animateScrollBy. */
+@Composable
+private fun rememberSyncedListState(activeAt: Int): androidx.compose.foundation.lazy.LazyListState {
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = activeAt.coerceAtLeast(0))
+    var jumped by remember { mutableStateOf(activeAt >= 0) }
+    LaunchedEffect(activeAt) {
+        if (activeAt < 0) return@LaunchedEffect
+        if (!jumped) {
+            state.scrollToItem(activeAt)
+            jumped = true
+        } else {
+            val visible = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeAt }
+            if (visible != null) {
+                // Item sudah di layar: geser lembut ke paling atas
+                state.animateScrollBy(
+                    value = visible.offset.toFloat(),
+                    animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+                )
+            } else {
+                // Item jauh di luar layar: lompat dekat dulu lalu luncurkan halus ke atas
+                val targetNear = if (activeAt > state.firstVisibleItemIndex) {
+                    (activeAt - 1).coerceAtLeast(0)
+                } else {
+                    (activeAt + 1)
+                }
+                state.scrollToItem(targetNear)
+                val nearItem = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeAt }
+                if (nearItem != null) {
+                    state.animateScrollBy(
+                        value = nearItem.offset.toFloat(),
+                        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
+                    )
+                } else {
+                    state.animateScrollToItem(activeAt)
+                }
+            }
+        }
+    }
+    return state
+}
+
+/** Versi grid untuk Mozaik dengan transisi lembut. */
+@Composable
+private fun rememberSyncedGridState(activeAt: Int): androidx.compose.foundation.lazy.grid.LazyGridState {
+    val state = rememberLazyGridState(initialFirstVisibleItemIndex = activeAt.coerceAtLeast(0))
+    var jumped by remember { mutableStateOf(activeAt >= 0) }
+    LaunchedEffect(activeAt) {
+        if (activeAt < 0) return@LaunchedEffect
+        if (!jumped) {
+            state.scrollToItem(activeAt)
+            jumped = true
+        } else {
+            val visible = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeAt }
+            if (visible != null) {
+                state.animateScrollBy(
+                    value = visible.offset.y.toFloat(),
+                    animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
+                )
+            } else {
+                val targetNear = if (activeAt > state.firstVisibleItemIndex) {
+                    (activeAt - 2).coerceAtLeast(0)
+                } else {
+                    (activeAt + 2)
+                }
+                state.scrollToItem(targetNear)
+                val nearItem = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == activeAt }
+                if (nearItem != null) {
+                    state.animateScrollBy(
+                        value = nearItem.offset.y.toFloat(),
+                        animationSpec = tween(durationMillis = 550, easing = FastOutSlowInEasing)
+                    )
+                } else {
+                    state.animateScrollToItem(activeAt)
+                }
+            }
+        }
+    }
+    return state
+}
+
 data class QueueRow(val id: Long, val title: String, val subtitle: String)
 
 @Composable
@@ -47,8 +129,7 @@ private fun SongText(q: QueueRow, ink: Color, big: Boolean, modifier: Modifier =
 /** Garis waktu: lagu yang sudah lewat memudar, yang berikutnya diberi nomor urut dari lagu sekarang. */
 @Composable
 fun TimelineQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     val accent = Theme.accent
     val faint = Dark.copy(alpha = .18f)
     LazyColumn(modifier, state) {
@@ -97,8 +178,7 @@ private val TicketShape = GenericShape { size, _ ->
 
 @Composable
 fun TicketQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -130,8 +210,7 @@ fun TicketQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
 /** Ubin dua kolom; lagu yang diputar melebar penuh. */
 @Composable
 fun MosaicQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyGridState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedGridState(activeAt)
     LazyVerticalGrid(
         GridCells.Fixed(2), modifier, state,
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -158,8 +237,7 @@ fun MosaicQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
 /** Label pita kaset: nomor urut dengan aksen garis vertikal di kiri. */
 @Composable
 fun CassetteQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -183,8 +261,7 @@ fun CassetteQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip
 /** Daftar rapat satu baris (judul & artis sejajar) agar muat banyak lagu. */
 @Composable
 fun CompactQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -212,8 +289,7 @@ fun CompactQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip:
 /** Piringan: lencana lingkaran di kiri tiap baris. */
 @Composable
 fun VinylQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -242,8 +318,7 @@ fun VinylQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (
 /** Fokus: lagu yang sedang diputar tampil besar di dalam kartu, lagu lain ringan tanpa latar. */
 @Composable
 fun FocusQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -276,8 +351,7 @@ fun FocusQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (
 /** Zigzag (Obrolan): baris ganjil-genap bergantian rata kiri dan kanan dengan ekor sudut membulat. */
 @Composable
 fun ZigzagQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(queue) { i, q ->
             val on = i == activeAt
@@ -316,8 +390,7 @@ fun ZigzagQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
 /** Tangga (Staircase): tiap lagu menjorok makin dalam dari kiri membentuk undakan berdasarkan jarak dari lagu aktif. */
 @Composable
 fun StaircaseQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     val accent = Theme.accent
     LazyColumn(modifier, state, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         itemsIndexed(queue) { i, q ->
@@ -347,8 +420,7 @@ fun StaircaseQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, ski
 /** Buku (Indeks): daftar bersih tanpa kartu dengan nomor besar di kanan dan garis batas penuh. */
 @Composable
 fun BookQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     val accent = Theme.accent
     LazyColumn(modifier, state) {
         itemsIndexed(queue) { i, q ->
@@ -380,8 +452,7 @@ fun BookQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (L
 /** Gelombang: garis lengkung sinusoidal menghubungkan titik-titik lagu di sisi kiri secara mengalir. */
 @Composable
 fun WaveQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (Long) -> Unit) {
-    val state = rememberLazyListState(activeAt.coerceAtLeast(0))
-    LaunchedEffect(activeAt) { if (activeAt >= 0) state.animateScrollToItem(activeAt) }
+    val state = rememberSyncedListState(activeAt)
     val accent = Theme.accent
     val faint = Dark.copy(alpha = .18f)
     LazyColumn(modifier, state) {
