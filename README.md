@@ -34,10 +34,10 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 
 ## 📱 Screenshot
 
-|:---:|:---:|:---:|:---:|
-| <img src="screenshot/1.jpg" width="200"> | <img src="screenshot/2.jpg" width="200"> | <img src="screenshot/3.jpg" width="200"> | <img src="screenshot/4.jpg" width="200"> |
-| <img src="screenshot/5.jpg" width="200"> | <img src="screenshot/6.jpg" width="200"> | <img src="screenshot/7.jpg" width="200"> | <img src="screenshot/8.jpg" width="200"> |
-| <img src="screenshot/9.jpg" width="200"> | <img src="screenshot/10.jpg" width="200"> | | |
+| Home | Start Menu | Widget | Pengaturan | Tema |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="screenshot/1.jpg" width="160"> | <img src="screenshot/2.jpg" width="160"> | <img src="screenshot/3.jpg" width="160"> | <img src="screenshot/4.jpg" width="160"> | <img src="screenshot/5.jpg" width="160"> |
+| <img src="screenshot/6.jpg" width="160"> | <img src="screenshot/7.jpg" width="160"> | <img src="screenshot/8.jpg" width="160"> | <img src="screenshot/9.jpg" width="160"> | <img src="screenshot/10.jpg" width="160"> |
 
 ## 📦 Cara pasang
 
@@ -45,18 +45,6 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 2. Pasang APK dan izinkan pemasangan dari sumber tidak dikenal.
 3. Buka Notwin, lalu jadikan sebagai **launcher default**.
 4. Berikan izin lain sesuai fitur yang ingin dipakai, lewat menu Pengaturan.
-
-## 🛠️ Build sendiri
-
-Butuh JDK 17, Android SDK 35, Gradle 8.9, dan keystore milikmu:
-
-```bash
-export KEYSTORE_FILE=/path/release.keystore
-export KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=...
-gradle assembleRelease
-```
-
-Di GitHub Actions, isi secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, dan `KEY_PASSWORD`.
 
 ## 👤 Pembuat
 
