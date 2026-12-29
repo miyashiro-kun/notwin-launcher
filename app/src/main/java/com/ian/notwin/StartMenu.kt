@@ -365,7 +365,8 @@ fun AnalogClock() {
     }
 }
 
-/** Seekbar ala Android 16: gelombang saat diputar, lurus saat jeda, thumb batang tegak yang diam. */
+/** Seekbar ala Android 16: gelombang saat diputar, lurus saat jeda, thumb batang tegak yang diam.
+ *  Gelombang mereda menjelang thumb supaya ujung garisnya selalu sejajar dengan thumb. */
 @Composable
 fun WaveSeekBar(
     progress: Float, playing: Boolean, color: Color = Purple, modifier: Modifier = Modifier,
@@ -397,9 +398,10 @@ fun WaveSeekBar(
         val end = pad + width * (drag ?: progress).coerceIn(0f, 1f)
         val y = size.height / 2
         val length = 24.dp.toPx()
-        fun wave(x: Float) = y + amplitude.dp.toPx() * sin(x / length * 2 * PI.toFloat() - (phase?.value ?: 0f))
         val gap = 6.dp.toPx() + thumb.toPx() / 2
         val played = end - gap
+        fun wave(x: Float) = y + amplitude.dp.toPx() * ((played - x) / length).coerceIn(0f, 1f) *
+            sin(x / length * 2 * PI.toFloat() - (phase?.value ?: 0f))
         val path = Path().apply {
             moveTo(pad, wave(pad))
             var x = pad
