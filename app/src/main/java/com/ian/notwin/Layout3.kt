@@ -81,6 +81,7 @@ private fun RoundKey(icon: ImageVector, label: String, size: Int = 52, filled: B
 /** Pemutar satu baris. */
 @Composable
 fun MiniMusic(modifier: Modifier = Modifier) {
+    if (!MusicStyle.enabled) return
     val m = rememberNowPlaying()
     Row(modifier.height(60.dp).clip(CircleShape).background(Tile).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +319,7 @@ fun PopHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
                     fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(rememberTime("EEEE, d MMMM"), color = Purple, fontSize = 13.sp)
             }
-            Box(Modifier.fillMaxWidth().rise(3)) { MusicPlayer() }
+            if (MusicStyle.enabled) Box(Modifier.fillMaxWidth().rise(3)) { MusicPlayer() }
             DockRow(s)
             Row(Modifier.fillMaxWidth().height(52.dp).rise(6), Arrangement.spacedBy(8.dp)) {
                 MorphButton(Ic.Grid, "Semua aplikasi", Modifier.weight(1f).fillMaxHeight(), true, "Semua aplikasi", openAll)
@@ -366,38 +367,40 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
             MorphButton(Ic.Settings, "Pengaturan", Modifier.fillMaxWidth().height(54.dp).rise(2, From.Right), false, onClick = s.openSettings)
         }
     }
-    // piringan lebih besar dari kapsulnya sehingga menonjol ke atas dan bawah
-    Box(Modifier.fillMaxWidth().height(112.dp).rise(3), Alignment.CenterStart) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 48.dp).height(86.dp).clip(RoundedCornerShape(12.dp, 43.dp, 43.dp, 12.dp))
-                .background(Tile).padding(start = 72.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(music.title, color = Dark, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(music.artist, color = Dark, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row {
-                    listOf(
-                        Triple(R.drawable.ic_prev, "Sebelumnya", music.prev),
-                        Triple(if (music.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", music.play),
-                        Triple(R.drawable.ic_next, "Berikutnya", music.next),
-                    ).forEach { (icon, label, click) ->
-                        Box(Modifier.size(38.dp, 32.dp).clip(CircleShape).clickable(onClick = click), Alignment.Center) {
-                            Icon(painterResource(icon), label, Modifier.size(18.dp), Purple)
+    if (MusicStyle.enabled) {
+        // piringan lebih besar dari kapsulnya sehingga menonjol ke atas dan bawah
+        Box(Modifier.fillMaxWidth().height(112.dp).rise(3), Alignment.CenterStart) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 48.dp).height(86.dp).clip(RoundedCornerShape(12.dp, 43.dp, 43.dp, 12.dp))
+                    .background(Tile).padding(start = 72.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(music.title, color = Dark, fontSize = 14.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(music.artist, color = Dark, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row {
+                        listOf(
+                            Triple(R.drawable.ic_prev, "Sebelumnya", music.prev),
+                            Triple(if (music.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", music.play),
+                            Triple(R.drawable.ic_next, "Berikutnya", music.next),
+                        ).forEach { (icon, label, click) ->
+                            Box(Modifier.size(38.dp, 32.dp).clip(CircleShape).clickable(onClick = click), Alignment.Center) {
+                                Icon(painterResource(icon), label, Modifier.size(18.dp), Purple)
+                            }
                         }
                     }
                 }
+                PlayerListButton()
             }
-            PlayerListButton()
-        }
-        Box(
-            Modifier.size(112.dp).graphicsLayer { rotationZ = spin.value % 360f }.clip(CircleShape).background(Color(0xFF1C1A22)),
-            Alignment.Center,
-        ) {
-            val art = music.art
-            Box(Modifier.size(72.dp).clip(CircleShape).background(Picked), Alignment.Center) {
-                if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Ic.Music, null, Modifier.size(30.dp), Purple)
+            Box(
+                Modifier.size(112.dp).graphicsLayer { rotationZ = spin.value % 360f }.clip(CircleShape).background(Color(0xFF1C1A22)),
+                Alignment.Center,
+            ) {
+                val art = music.art
+                Box(Modifier.size(72.dp).clip(CircleShape).background(Picked), Alignment.Center) {
+                    if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Ic.Music, null, Modifier.size(30.dp), Purple)
+                }
             }
         }
     }
