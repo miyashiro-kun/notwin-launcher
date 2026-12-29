@@ -102,13 +102,17 @@ fun AboutScreen(close: () -> Unit) {
         UpdatePanel()
         Panel {
             Text("Profil pembuat", color = Dark, style = MaterialTheme.typography.titleMedium)
-            listOf("TikTok" to "https://www.tiktok.com/@miyashiro_ia", "Instagram" to "https://www.instagram.com/miyashiro_ia/")
-                .forEach { (name, url) ->
+            listOf(
+                Triple("TikTok", "@miyashiro_ia", "https://www.tiktok.com/@miyashiro_ia"),
+                Triple("Instagram", "@miyashiro_ia", "https://www.instagram.com/miyashiro_ia/"),
+                Triple("Saran & masukan", "Grup Telegram · t.me/notwinlauncher", "https://t.me/notwinlauncher"),
+            )
+                .forEach { (name, handle, url) ->
                     Row(Modifier.fillMaxWidth().clip(Round).background(PageBg).clickable { link(url) }.padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(name, color = Dark, fontWeight = FontWeight.SemiBold)
-                            Text("@miyashiro_ia", color = Purple, fontSize = 13.sp)
+                            Text(handle, color = Purple, fontSize = 13.sp)
                         }
                         Icon(Ic.Next, null, Modifier.size(20.dp), Dark)
                     }
