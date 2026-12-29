@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.*
 import android.provider.Settings
 import android.view.*
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -98,6 +100,8 @@ private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
 
 class FloatService : Service() {
     private var bubble: View? = null
+    private var face: View? = null
+    private var appeared = false
     private val owner by lazy { OverlayOwner() }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -168,6 +172,8 @@ class FloatService : Service() {
             }
             override fun onInterceptTouchEvent(e: MotionEvent) = true
             override fun onTouchEvent(e: MotionEvent): Boolean {
+                // sedang menghilang: jangan terima sentuhan baru
+                if (!appeared && e.actionMasked == MotionEvent.ACTION_DOWN) return false
                 val screen = resources.displayMetrics
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
@@ -202,7 +208,9 @@ class FloatService : Service() {
         root.setViewTreeLifecycleOwner(owner)
         root.setViewTreeSavedStateRegistryOwner(owner)
         root.contentDescription = "Start"
-        root.addView(ComposeView(this).apply {
+        val content = ComposeView(this).apply {
+            // mulai dari keadaan tersembunyi, dimunculkan lewat update()
+            alpha = 0f; scaleX = HIDDEN_SCALE; scaleY = HIDDEN_SCALE; rotation = HIDDEN_TURN
             setContent {
                 MaterialTheme(colorScheme = appColors()) {
                     Box(Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(18.dp)).background(Purple), Alignment.Center) {
@@ -210,8 +218,10 @@ class FloatService : Service() {
                     }
                 }
             }
-        })
-        runCatching { window.addView(root, params); bubble = root }.onFailure { stopSelf() }
+        }
+        root.addView(content)
+        root.visibility = View.GONE
+        runCatching { window.addView(root, params); bubble = root; face = content }.onFailure { stopSelf() }
         update()
     }
 
@@ -221,18 +231,40 @@ class FloatService : Service() {
 
     /** Tombol disembunyikan selama launcher atau start menu melayang sedang tampil. */
     private fun update() {
-        bubble?.visibility = if (Screen.shown) View.GONE else View.VISIBLE
+        val root = bubble ?: return
+        val icon = face ?: return
+        val show = !Screen.shown
+        if (show == appeared) return
+        appeared = show
+        // dibatalkan dulu agar buka-tutup cepat berlanjut mulus dari posisi terakhir
+        icon.animate().cancel()
+        if (show) {
+            root.visibility = View.VISIBLE
+            icon.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
+                .setStartDelay(60).setDuration(320).setInterpolator(OvershootInterpolator(1.6f))
+                .withLayer()
+        } else {
+            icon.animate().alpha(0f).scaleX(HIDDEN_SCALE).scaleY(HIDDEN_SCALE).rotation(HIDDEN_TURN)
+                .setStartDelay(0).setDuration(200).setInterpolator(AccelerateInterpolator())
+                .withLayer()
+                // jendelanya baru dilepas dari layar setelah animasi selesai
+                .withEndAction { root.visibility = View.GONE }
+        }
     }
 
     override fun onDestroy() {
         bubble?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
         bubble = null
+        face = null
+        appeared = false
         owner.destroy()
         instance = null
         super.onDestroy()
     }
 
     companion object {
+        private const val HIDDEN_SCALE = .3f
+        private const val HIDDEN_TURN = -60f
         private var instance: FloatService? = null
         fun refresh() { instance?.update() }
     }
