@@ -1,0 +1,306 @@
+package com.ian.notwin
+
+import android.annotation.SuppressLint
+import android.app.*
+import android.content.*
+import android.content.pm.ServiceInfo
+import android.graphics.PixelFormat
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
+import android.view.*
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Muat semua pilihan tampilan; proses bisa hidup lagi tanpa MainActivity pernah dibuka. */
+private fun loadStyles(c: Context) {
+    val p = c.getSharedPreferences("notwin", Context.MODE_PRIVATE)
+    Theme.load(p)
+    Theme.hour = java.util.Calendar.getInstance()[java.util.Calendar.HOUR_OF_DAY]
+    IconStyle.load(p); WeatherStyle.load(p); ClockStyle.load(p); StartStyle.load(p)
+    MusicStyle.load(p); StartLayout.load(p); MenuAnim.load(p)
+}
+
+object FloatStart {
+    var enabled by mutableStateOf(false)
+        private set
+
+    private fun prefs(c: Context) = c.getSharedPreferences("notwin", Context.MODE_PRIVATE)
+
+    /** Jalankan atau hentikan layanan sesuai pilihan dan izin saat ini. */
+    fun sync(c: Context) {
+        enabled = prefs(c).getBoolean("floatStart", false)
+        val service = Intent(c, FloatService::class.java)
+        if (enabled && Settings.canDrawOverlays(c)) runCatching { c.startForegroundService(service) }
+        else c.stopService(service)
+    }
+
+    fun toggle(c: Context) {
+        val allowed = Settings.canDrawOverlays(c)
+        val on = !(enabled && allowed)
+        prefs(c).edit().putBoolean("floatStart", on).apply()
+        sync(c)
+        if (on && !allowed) {
+            Toast.makeText(c, "Izinkan Notwin tampil di atas aplikasi lain", Toast.LENGTH_LONG).show()
+            runCatching {
+                c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")))
+            }
+        } else if (on) Toast.makeText(c, "Tombol Start muncul saat kamu membuka aplikasi lain", Toast.LENGTH_LONG).show()
+    }
+}
+
+/** ComposeView di luar Activity butuh pemilik lifecycle sendiri. */
+private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val saved = SavedStateRegistryController.create(this)
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+    init {
+        saved.performRestore(null)
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+    fun destroy() { registry.currentState = Lifecycle.State.DESTROYED }
+}
+
+class FloatService : Service() {
+    private var bubble: View? = null
+    private val owner by lazy { OverlayOwner() }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        loadStyles(this)
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel("float", "Floating Start", NotificationManager.IMPORTANCE_MIN))
+        val note = Notification.Builder(this, "float")
+            .setSmallIcon(R.drawable.ic_fg)
+            .setContentTitle("Floating Start aktif")
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) startForeground(7, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(7, note)
+        instance = this
+        if (Settings.canDrawOverlays(this)) addBubble() else stopSelf()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        update()
+        return START_STICKY
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun addBubble() {
+        val window = getSystemService(WindowManager::class.java)
+        val prefs = getSharedPreferences("notwin", MODE_PRIVATE)
+        val density = resources.displayMetrics.density
+        val size = (56 * density).toInt()
+        val params = WindowManager.LayoutParams(
+            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = prefs.getInt("floatX", 0)
+            y = prefs.getInt("floatY", resources.displayMetrics.heightPixels / 2)
+        }
+        val slop = ViewConfiguration.get(this).scaledTouchSlop
+
+        // seluruh sentuhan ditangani di sini: ketuk membuka, geser memindahkan
+        val root = object : FrameLayout(this) {
+            private var downX = 0f
+            private var downY = 0f
+            private var startX = 0
+            private var startY = 0
+            private var dragging = false
+            override fun onInterceptTouchEvent(e: MotionEvent) = true
+            override fun onTouchEvent(e: MotionEvent): Boolean {
+                val screen = resources.displayMetrics
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.rawX; downY = e.rawY
+                        startX = params.x; startY = params.y
+                        dragging = false
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = e.rawX - downX
+                        val dy = e.rawY - downY
+                        if (dragging || kotlin.math.hypot(dx, dy) > slop) {
+                            dragging = true
+                            params.x = (startX + dx).toInt().coerceIn(0, screen.widthPixels - size)
+                            params.y = (startY + dy).toInt().coerceIn(0, screen.heightPixels - size)
+                            window.updateViewLayout(this, params)
+                        }
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (dragging) {
+                            // menempel ke tepi terdekat
+                            params.x = if (params.x + size / 2 < screen.widthPixels / 2) 0 else screen.widthPixels - size
+                            window.updateViewLayout(this, params)
+                            prefs.edit().putInt("floatX", params.x).putInt("floatY", params.y).apply()
+                        } else if (e.actionMasked == MotionEvent.ACTION_UP) openMenu()
+                    }
+                }
+                return true
+            }
+        }
+        root.setViewTreeLifecycleOwner(owner)
+        root.setViewTreeSavedStateRegistryOwner(owner)
+        root.contentDescription = "Start"
+        root.addView(ComposeView(this).apply {
+            setContent {
+                MaterialTheme(colorScheme = appColors()) {
+                    Box(Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(18.dp)).background(Purple), Alignment.Center) {
+                        StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
+                    }
+                }
+            }
+        })
+        runCatching { window.addView(root, params); bubble = root }.onFailure { stopSelf() }
+        update()
+    }
+
+    private fun openMenu() {
+        startActivity(Intent(this, FloatMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Tombol disembunyikan selama launcher atau start menu melayang sedang tampil. */
+    private fun update() {
+        bubble?.visibility = if (Screen.shown) View.GONE else View.VISIBLE
+    }
+
+    override fun onDestroy() {
+        bubble?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
+        bubble = null
+        owner.destroy()
+        instance = null
+        super.onDestroy()
+    }
+
+    companion object {
+        private var instance: FloatService? = null
+        fun refresh() { instance?.update() }
+    }
+}
+
+/** Activity tembus pandang: start menu dan taskbar tampil di atas aplikasi yang sedang dibuka. */
+class FloatMenuActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        loadStyles(this)
+        enableEdgeToEdge()
+        setContent { MaterialTheme(colorScheme = appColors()) { Content() } }
+    }
+
+    override fun onStart() { super.onStart(); Screen.enter() }
+    override fun onStop() {
+        super.onStop()
+        PlayerPanel.open = false
+        Screen.leave()
+        if (!isChangingConfigurations) finish()
+    }
+
+    private fun launch(pkg: String) {
+        packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }
+    }
+
+    /** Halaman yang hanya ada di launcher dibuka lewat MainActivity. */
+    private fun openPage(page: String) {
+        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("page", page))
+        finish()
+    }
+
+    @Composable
+    private fun Content() {
+        val prefs = remember { getSharedPreferences("notwin", MODE_PRIVATE) }
+        var open by remember { mutableStateOf(false) }
+        var query by remember { mutableStateOf("") }
+        var focusSearch by remember { mutableIntStateOf(0) }
+        var version by remember { mutableIntStateOf(0) }
+        val scope = rememberCoroutineScope()
+        val apps by produceState(emptyList<App>()) { value = io { loadApps(this@FloatMenuActivity) } }
+        val recent by produceState(emptyList<String>()) { value = io { recentPackages(this@FloatMenuActivity) } }
+        val byPkg = apps.associateBy { it.pkg }
+        LaunchedEffect(Unit) { open = true }
+        fun close() {
+            scope.launch {
+                open = false
+                delay(220)
+                finish()
+            }
+        }
+        BackHandler { close() }
+
+        CompositionLocalProvider(LocalCovered provides PlayerPanel.open) {
+            Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .3f)).safeDrawingPadding()) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { close() } },
+                    Alignment.BottomCenter,
+                ) {
+                    var settled by remember { mutableStateOf(false) }
+                    WithNotifs(open, settled) {
+                        MenuAnimator(open, MenuAnim.selected, { settled = it }) {
+                            StartMenu(
+                                apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch,
+                                { openPage("picker") }, { openPage("settings") }, { version++ }, { openPage("detail") }, { openPage("layouts") },
+                            )
+                        }
+                    }
+                }
+                Row(
+                    Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Tile).padding(8.dp),
+                    Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Purple).clickable { close() }, Alignment.Center) {
+                        StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
+                    }
+                    Row(
+                        Modifier.width(108.dp).height(48.dp).clip(Round).background(lerp(Tile, Dark, .12f))
+                            .clickable { open = true; focusSearch++ }.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Ic.Search, null, Modifier.size(20.dp), Dark)
+                        Text("Cari", Modifier.padding(start = 10.dp), color = Dark)
+                    }
+                    LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
+                            Box(
+                                Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Picked).clickable { launch(app.pkg) },
+                                Alignment.Center,
+                            ) { Image(app.icon, app.label, Modifier.size(28.dp).appIcon()) }
+                        }
+                    }
+                }
+            }
+        }
+        if (PlayerPanel.open) PlayerSheet()
+    }
+}
