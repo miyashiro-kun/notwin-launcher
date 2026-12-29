@@ -273,13 +273,16 @@ private fun AppRow(app: App, onLongClick: () -> Unit, onClick: () -> Unit) {
 @Composable
 private fun Widgets(wx: Wx, openDetail: () -> Unit) {
     val style = WeatherStyle.selected
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
-        Square(if (style == 0) 130f else 170f, Modifier.weight(1f).rise(1, From.Left)) {
-            if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
-        }
-        Square(130f, Modifier.weight(1f).rise(2, From.Right)) {
-            if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
+    val limit = if (isWide()) Modifier.widthIn(max = 260.dp) else Modifier
+    Box(Modifier.fillMaxWidth(), Alignment.Center) {
+        Row(limit.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
+            Square(if (style == 0) 130f else 170f, Modifier.weight(1f).rise(1, From.Left)) {
+                if (style == 0) ClassicWeather(wx) else WeatherCard(style, wx, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().clickable(onClickLabel = "Detail cuaca", onClick = openDetail))
+            }
+            Square(130f, Modifier.weight(1f).rise(2, From.Right)) {
+                if (ClockStyle.selected == 0) AnalogClock() else ClockCard(ClockStyle.selected, wx.city, Modifier.fillMaxSize())
+            }
         }
     }
 }
