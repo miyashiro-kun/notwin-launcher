@@ -32,9 +32,21 @@ import kotlin.math.*
 private val CardStyles = listOf("Klasik", "Peach", "Aurora", "Krem", "Radar", "Pelangi")
 val WeatherStyles = CardStyles + WeatherTileNames + ExtraWeatherNames
 
+/** Set ikon cuaca: spritesheet 4 x 2. Set baru cukup ditambahkan di akhir daftar ini. */
+private val WeatherIconSets = listOf(
+    "Datar" to R.drawable.wx_0, "Polos" to R.drawable.wx_1, "Angin" to R.drawable.wx_2,
+    "Kartun" to R.drawable.wx_3, "Krayon" to R.drawable.wx_4, "Glitch" to R.drawable.wx_5,
+    "Bulat" to R.drawable.wx_6, "Neon" to R.drawable.wx_7, "3D" to R.drawable.wx_8,
+)
+
 object WeatherStyle {
     var selected by mutableIntStateOf(0)
-    fun load(p: SharedPreferences) { selected = p.getInt("weatherStyle", 0).coerceIn(WeatherStyles.indices) }
+    /** -1 = bawaan, tiap widget memakai set ikonnya sendiri. */
+    var icons by mutableIntStateOf(-1)
+    fun load(p: SharedPreferences) {
+        selected = p.getInt("weatherStyle", 0).coerceIn(WeatherStyles.indices)
+        icons = p.getInt("weatherIcons", -1).coerceIn(-1, WeatherIconSets.lastIndex)
+    }
 }
 
 /** null / "--" berarti data belum ada. */
@@ -115,10 +127,11 @@ private fun T(text: String, size: Int, color: Color, modifier: Modifier = Modifi
 
 private val spriteSheets = HashMap<Int, ImageBitmap>()
 
+/** [style] adalah set bawaan widget pemanggil; diganti oleh [set] kalau pengguna memilih satu set. */
 @Composable
-fun Sprite(style: Int, w: Wx, modifier: Modifier) {
+fun Sprite(style: Int, w: Wx, modifier: Modifier, set: Int = WeatherStyle.icons) {
     val res = LocalContext.current.resources
-    val id = listOf(R.drawable.wx_0, R.drawable.wx_1, R.drawable.wx_2, R.drawable.wx_3, R.drawable.wx_4, R.drawable.wx_5, R.drawable.wx_6)[style]
+    val id = WeatherIconSets[if (set >= 0) set else style].second
     // PNG cukup didekode sekali selama proses hidup
     val sheet = spriteSheets.getOrPut(id) { ImageBitmap.imageResource(res, id) }
     val cell = IntSize(sheet.width / 4, sheet.height / 2)
@@ -286,6 +299,9 @@ fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close
                 androidx.compose.material3.Icon(Ic.Place, null)
                 androidx.compose.material3.Text("  Lokasi cuaca: ${w.city}")
             }
+            Text("Ikon cuaca", Modifier.padding(start = 8.dp, top = 6.dp), Purple, style = MaterialTheme.typography.titleSmall)
+            IconSetPicker(prefs, w)
+            Text("Gaya widget", Modifier.padding(start = 8.dp, top = 6.dp), Purple, style = MaterialTheme.typography.titleSmall)
             val columns = if (LocalEmbedded.current) 3 else 2
             WeatherStyles.indices.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,3 +320,25 @@ fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close
         }
     }
 }
+
+/** Deretan set ikon; pratinjaunya cerah, berawan, badai, dan malam. */
+@Composable
+private fun IconSetPicker(prefs: SharedPreferences, w: Wx) =
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        val samples = listOf(w.copy(code = 0, day = true), w.copy(code = 2, day = true), w.copy(code = 95), w.copy(code = 0, day = false))
+        for (set in -1..WeatherIconSets.lastIndex) {
+            val name = if (set < 0) "Bawaan" else WeatherIconSets[set].first
+            PickCard(name, WeatherStyle.icons == set, Modifier.width(112.dp), {
+                WeatherStyle.icons = set; prefs.edit().putInt("weatherIcons", set).apply()
+            }) {
+                Column(Modifier.fillMaxSize()) {
+                    samples.indices.chunked(2).forEach { row ->
+                        Row(Modifier.weight(1f)) {
+                            // "Bawaan" mencampur beberapa set, sesuai perilakunya di widget
+                            row.forEach { Sprite(it, samples[it], Modifier.weight(1f), set) }
+                        }
+                    }
+                }
+            }
+        }
+    }
