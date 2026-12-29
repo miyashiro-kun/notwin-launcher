@@ -72,7 +72,7 @@ fun SettingsScreen(prefs: SharedPreferences, changed: () -> Unit, openPersonaliz
             Entry("Tema & ikon", "$theme, $shape", Ic.Drop, openPersonalize),
             Entry("Widget cuaca", "Gaya ${WeatherStyles[WeatherStyle.selected]}", Ic.Cloud, openWeather),
             Entry("Widget jam", "Gaya ${ClockStyles[ClockStyle.selected]}", Ic.Clock, openClock),
-            Entry("Widget musik", "Gaya ${MusicStyles[MusicStyle.selected]}", Ic.Music, openMusic),
+            Entry("Widget musik", if (MusicStyle.enabled) "Gaya ${MusicStyles[MusicStyle.selected]}" else "Nonaktif", Ic.Music, openMusic),
             Entry("Layout start menu", StartLayoutNames[StartLayout.selected], Ic.Category, openLayouts),
             Entry("Animasi start menu", MenuAnimNames[MenuAnim.selected].first, Ic.Bolt, openAnimations),
             Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, openStartIcon),
