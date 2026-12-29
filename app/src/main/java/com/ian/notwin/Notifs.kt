@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +52,10 @@ private val NoStack = setOf(16, 17, 19, 20, 36)
 
 /** Tinggi bagian kartu berikutnya yang mengintip di bawah tumpukan. */
 private val Peek = 12.dp
+
+/** Layar mendatar: start menu di kiri, notifikasi di kanan. */
+@Composable
+fun isWide() = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
 /** 0 = kartu tampil utuh, 1 = kartu tertahan di belakang kartu di atasnya. */
 private fun LazyListState.stackDepth(index: Int): Float {
@@ -77,6 +83,7 @@ fun InlineNotif(item: Notif) {
  * animasi masuk start menu selesai ([settled]). Saat salah satu dibuka, kartu memanjang di tempat: start menu terdorong ke bawah sebanyak yang dibutuhkan.
  * Kalau terdorong sampai ke belakang taskbar, tepi bawahnya memudar. Selama kartu yang dibuka
  * masih muat di ruang kosong, start menu tetap solid.
+ * Di layar mendatar keduanya berdampingan seperti Windows, jadi tidak saling mendorong.
  */
 @Composable
 fun WithNotifs(open: Boolean, settled: Boolean, menu: @Composable () -> Unit) {
@@ -84,6 +91,11 @@ fun WithNotifs(open: Boolean, settled: Boolean, menu: @Composable () -> Unit) {
     val exists = NotifListener.items.any { it.key == expanded }
     LaunchedEffect(open, exists) { if (!open || !exists) expanded = null }
     val full = open && exists && StartLayout.selected !in NoStack
+    if (isWide()) {
+        BackHandler(full) { expanded = null }
+        SideBySide(open && settled && StartLayout.selected !in NoStack, expanded, full, menu) { expanded = it }
+        return
+    }
     val grow by animateFloatAsState(if (full) 1f else 0f, spring(.85f, 300f), label = "dorong")
     val shift = remember { mutableIntStateOf(0) }
     // tinggi ruang kosong di atas start menu, dasar hitungan tumpukan
@@ -134,6 +146,28 @@ fun WithNotifs(open: Boolean, settled: Boolean, menu: @Composable () -> Unit) {
             scrim.place(0, 0)
             n.place(0, base + shift.intValue - n.height)
         }
+    }
+}
+
+/** Susunan mendatar: start menu di kiri bawah, kolom notifikasi di kanan bawah. */
+@Composable
+private fun SideBySide(
+    show: Boolean, expanded: String?, full: Boolean, menu: @Composable () -> Unit, expand: (String?) -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val menuWidth = minOf(420.dp, maxWidth * .52f)
+    val notifWidth = minOf(380.dp, maxWidth * .42f)
+    // tinggi kolom kanan, dasar hitungan tumpukan notifikasi
+    val room = remember { mutableIntStateOf(0) }
+    Box(Modifier.align(Alignment.BottomStart).width(menuWidth).fillMaxHeight(), Alignment.BottomStart) { menu() }
+    Box(
+        Modifier.align(Alignment.BottomEnd).width(notifWidth).fillMaxHeight().onSizeChanged { room.intValue = it.height },
+        Alignment.BottomCenter,
+    ) {
+        androidx.compose.animation.AnimatedVisibility(
+            show,
+            enter = slideInHorizontally(spring(.8f, 300f)) { it / 3 } + fadeIn(tween(250, 100)),
+            exit = slideOutHorizontally(tween(180)) { it / 3 } + fadeOut(tween(150)),
+        ) { NotifList(expanded, full, room, expand) }
     }
 }
 
