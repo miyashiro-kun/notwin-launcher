@@ -14,7 +14,7 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 
 **Full** menampilkan notifikasi serta judul dan sampul lagu. **Lite** tidak meminta akses notifikasi.
 
-<img src="screenshot/banner.png" width="100%" alt="Tampilan Notwin Launcher">
+<img src="screenshot/banner.webp" width="100%" alt="Tampilan Notwin Launcher">
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF)
@@ -34,10 +34,10 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 
 ## 📱 Screenshot
 
-| Home | Start Menu | Widget | Pengaturan |
 |:---:|:---:|:---:|:---:|
-| <img src="screenshot/1.png" width="200"> | <img src="screenshot/2.png" width="200"> | <img src="screenshot/3.png" width="200"> | <img src="screenshot/4.png" width="200"> |
-| <img src="screenshot/5.png" width="200"> | <img src="screenshot/6.png" width="200"> | <img src="screenshot/7.png" width="200"> | <img src="screenshot/8.png" width="200"> |
+| <img src="screenshot/1.jpg" width="200"> | <img src="screenshot/2.jpg" width="200"> | <img src="screenshot/3.jpg" width="200"> | <img src="screenshot/4.jpg" width="200"> |
+| <img src="screenshot/5.jpg" width="200"> | <img src="screenshot/6.jpg" width="200"> | <img src="screenshot/7.jpg" width="200"> | <img src="screenshot/8.jpg" width="200"> |
+| <img src="screenshot/9.jpg" width="200"> | <img src="screenshot/10.jpg" width="200"> | | |
 
 ## 📦 Cara pasang
 
