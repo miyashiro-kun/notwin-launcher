@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.*
 import android.content.*
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.net.Uri
 import android.os.*
@@ -138,9 +139,14 @@ class FloatService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt("floatX", 0)
-            y = prefs.getInt("floatY", resources.displayMetrics.heightPixels / 2)
         }
+        // tombol selalu menempel di tepi: floatX hanya menandai kiri (0) atau kanan
+        fun place() {
+            val screen = resources.displayMetrics
+            params.x = if (prefs.getInt("floatX", 0) > 0) screen.widthPixels - size else 0
+            params.y = prefs.getInt("floatY", screen.heightPixels / 2).coerceIn(0, screen.heightPixels - size)
+        }
+        place()
         val slop = ViewConfiguration.get(this).scaledTouchSlop
 
         // seluruh sentuhan ditangani di sini: ketuk membuka, geser memindahkan
@@ -164,6 +170,14 @@ class FloatService : Service() {
                     }
                     start()
                 }
+            }
+
+            /** Layar diputar: pindah ke tepi yang sama pada ukuran layar baru. */
+            override fun onConfigurationChanged(newConfig: Configuration) {
+                super.onConfigurationChanged(newConfig)
+                snap?.cancel()
+                place()
+                if (isAttachedToWindow) window.updateViewLayout(this, params)
             }
 
             override fun onDetachedFromWindow() {
