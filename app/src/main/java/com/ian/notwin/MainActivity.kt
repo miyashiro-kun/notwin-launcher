@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
     /** Titik sentuh context menu layar utama; null berarti tertutup. */
     private var homeMenu by mutableStateOf<Offset?>(null)
 
+    /** Halaman yang diminta start menu melayang. */
+    private var request by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Adb.init(this)
@@ -71,6 +74,7 @@ class MainActivity : ComponentActivity() {
         }
         getSystemService(LauncherApps::class.java).registerCallback(packageWatcher, Handler(Looper.getMainLooper()))
         enableEdgeToEdge()
+        if (savedInstanceState == null) request = intent.getStringExtra("page")
         Theme.load(getSharedPreferences("notwin", MODE_PRIVATE))
         IconStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
         WeatherStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
@@ -90,14 +94,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = colors) { Home(); UpdatePopup() }
         }
     }
-    override fun onStart() { super.onStart(); Screen.visible = true }
-    override fun onStop() { super.onStop(); Screen.visible = false }
+    override fun onStart() { super.onStart(); Screen.enter() }
+    override fun onStop() { super.onStop(); Screen.leave() }
     override fun onDestroy() {
         getSystemService(LauncherApps::class.java).unregisterCallback(packageWatcher)
         super.onDestroy()
     }
-    override fun onResume() { super.onResume(); refresh++; Updater.check(auto = true) }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null }
+    override fun onResume() { super.onResume(); refresh++; FloatStart.sync(this); Updater.check(auto = true) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null; request = intent.getStringExtra("page") }
 
     private fun launch(pkg: String) {
         packageManager.getLaunchIntentForPackage(pkg)?.let { open = false; startActivity(it) }
@@ -132,6 +136,15 @@ class MainActivity : ComponentActivity() {
         val byPkg = apps.associateBy { it.pkg }
 
         BackHandler { open = false }
+        LaunchedEffect(request) {
+            when (request) {
+                "settings" -> settings = true
+                "picker" -> picker = true
+                "detail" -> detail = true
+                "layouts" -> layouts = true
+            }
+            request = null
+        }
         LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
