@@ -523,7 +523,7 @@ fun TicketHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     }
 }
 
-/** Tombol bawah untuk layout melayang 39 sampai 43. */
+/** Tombol bawah untuk layout Kubah. */
 @Composable
 private fun FloatKeys(s: MenuState, openAll: () -> Unit) =
     Row(Modifier.fillMaxWidth().height(52.dp).rise(5), Arrangement.spacedBy(8.dp)) {
@@ -618,10 +618,7 @@ fun StringHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-            MiniMusic(Modifier.fillMaxWidth().rise(3))
-            FloatKeys(s, openAll)
-        }
+        StartFooter(s, sheet, openAll)
     }
 }
 
@@ -643,13 +640,13 @@ fun BloomHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val bloom by animateFloatAsState(if (open) 1f else 0f, spring(.55f, 260f), label = "mekar")
     Box(Modifier.fillMaxWidth().height(328.dp), Alignment.Center) {
-        Box(Modifier.size(260.dp).graphicsLayer { rotationZ = bloom * 45f }.clip(FlowerShape).background(sheet).tap {})
+        Box(Modifier.size(260.dp).graphicsLayer { rotationZ = bloom * 45f }.clip(FlowerShape).background(Picked).tap {})
         Box(Modifier.size(150.dp).graphicsLayer { alpha = (1f - bloom).coerceIn(0f, 1f) }) {
             ChosenClock(s, Modifier.fillMaxSize())
         }
         if (bloom > .02f) apps.forEachIndexed { i, app ->
             val t = Math.toRadians(i * 45.0 - 90)
-            val r = 138.dp * bloom
+            val r = 128.dp * bloom
             Box(Modifier.offset(r * cos(t).toFloat(), r * sin(t).toFloat()).size(50.dp)
                 .graphicsLayer { scaleX = bloom; scaleY = bloom }.clip(CircleShape).background(Tile)
                 .clickable { s.launch(app.pkg) }, Alignment.Center) {
@@ -661,10 +658,8 @@ fun BloomHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
             .clickable { open = !open }, Alignment.Center) {
             Icon(Ic.Grid, if (open) "Kuncupkan" else "Mekarkan", Modifier.size(26.dp), OnAccent)
         }
-        if (!open) ChosenWeather(s, Modifier.align(Alignment.TopEnd).size(100.dp).graphicsLayer { rotationZ = 10f })
     }
-    MiniMusic(Modifier.fillMaxWidth().rise(2))
-    FloatKeys(s, openAll)
+    TileDeck(s, openAll)
 }
 
 /** 42: Tuas geser. Tuas lebih besar dari lintasannya; geser lalu lepas. */
@@ -686,7 +681,7 @@ fun LeverHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(108.dp).rise(2), Alignment.CenterStart) {
         val slot = maxWidth / apps.size.coerceAtLeast(1)
-        Box(Modifier.fillMaxWidth().height(72.dp).clip(CircleShape).background(sheet))
+        Box(Modifier.fillMaxWidth().height(72.dp).clip(CircleShape).background(Picked))
         Row(Modifier.fillMaxWidth()) {
             apps.forEach { Box(Modifier.width(slot), Alignment.Center) { Image(it.icon, it.label, Modifier.size(36.dp).clip(CircleShape)) } }
         }
@@ -711,7 +706,7 @@ fun LeverHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
         })
     }
     MiniMusic(Modifier.fillMaxWidth().rise(3))
-    FloatKeys(s, openAll)
+    ListCard(s, openAll)
 }
 
 private val MachineShape = GenericShape { size, _ ->
@@ -761,6 +756,113 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
         ChosenClock(s, Modifier.align(Alignment.TopStart).size(96.dp).rise(1, From.Pop).graphicsLayer { rotationZ = -8f })
         ChosenWeather(s, Modifier.align(Alignment.TopEnd).size(96.dp).rise(2, From.Pop).graphicsLayer { rotationZ = 8f })
     }
-    MiniMusic(Modifier.fillMaxWidth().rise(3))
-    FloatKeys(s, openAll)
+    SplitCard(s, sheet, openAll)
 }
+
+// ---------- bagian bawah berbentuk kartu, tiap layout berbeda ----------
+
+/** Tali tarik: musik di atas, lalu footer ala start menu Windows (akun, semua aplikasi, pengaturan). */
+@Composable
+private fun StartFooter(s: MenuState, sheet: Color, openAll: () -> Unit) =
+    Column(Modifier.fillMaxWidth().rise(3).clip(Big).background(sheet).tap {}.padding(Gap), Arrangement.spacedBy(Gap)) {
+        MiniMusic(Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tile).padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(Purple), Alignment.Center) {
+                Text(StartLayout.userName.take(1).uppercase(), color = OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            }
+            Text(StartLayout.userName, Modifier.weight(1f).padding(horizontal = 10.dp), Dark, 13.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("Semua aplikasi  ›", Modifier.clip(RoundedCornerShape(10.dp)).background(Picked).clickable(onClick = openAll)
+                .padding(horizontal = 12.dp, vertical = 9.dp), Dark, 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Box(Modifier.padding(start = 6.dp).size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = s.openSettings),
+                Alignment.Center) { Icon(Ic.Settings, "Pengaturan", Modifier.size(20.dp), Dark) }
+        }
+    }
+
+/** Bunga mekar: kartu pemutar di kiri, dua ubin di kanan. Tanpa musik, ubinnya berjajar. */
+@Composable
+private fun TileDeck(s: MenuState, openAll: () -> Unit) {
+    @Composable
+    fun Square(icon: ImageVector, text: String, modifier: Modifier, bg: Color, ink: Color, click: () -> Unit) =
+        Row(modifier.clip(RoundedCornerShape(18.dp)).background(bg).clickable(onClick = click).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(20.dp), ink)
+            Text(text, Modifier.padding(start = 8.dp), ink, 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    if (!MusicStyle.enabled) {
+        Row(Modifier.fillMaxWidth().height(56.dp).rise(3), Arrangement.spacedBy(Gap)) {
+            Square(Ic.Grid, "Semua aplikasi", Modifier.weight(1f).fillMaxHeight(), Purple, OnAccent, openAll)
+            Square(Ic.Settings, "Pengaturan", Modifier.weight(1f).fillMaxHeight(), Tile, Dark, s.openSettings)
+        }
+        return
+    }
+    val m = rememberNowPlaying()
+    Row(Modifier.fillMaxWidth().height(126.dp).rise(3), Arrangement.spacedBy(Gap)) {
+        Column(Modifier.weight(1.2f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Picked), Alignment.Center) {
+                    val art = m.art
+                    if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Icon(Ic.Music, null, Modifier.size(22.dp), Purple)
+                }
+                Column(Modifier.padding(start = 8.dp)) {
+                    Text(m.title, color = Dark, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(m.artist, color = Dark, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+                listOf(
+                    Triple(R.drawable.ic_prev, "Sebelumnya", m.prev),
+                    Triple(if (m.playing) R.drawable.ic_pause else R.drawable.ic_play, "Putar atau jeda", m.play),
+                    Triple(R.drawable.ic_next, "Berikutnya", m.next),
+                ).forEach { (icon, label, click) ->
+                    Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = click), Alignment.Center) {
+                        Icon(painterResource(icon), label, Modifier.size(18.dp), Purple)
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(Gap)) {
+            Square(Ic.Grid, "Semua aplikasi", Modifier.fillMaxWidth().weight(1f), Purple, OnAccent, openAll)
+            Square(Ic.Settings, "Pengaturan", Modifier.fillMaxWidth().weight(1f), Tile, Dark, s.openSettings)
+        }
+    }
+}
+
+/** Tuas geser: satu kartu berisi dua baris daftar seperti menu Windows. */
+@Composable
+private fun ListCard(s: MenuState, openAll: () -> Unit) =
+    Column(Modifier.fillMaxWidth().rise(4).clip(RoundedCornerShape(18.dp)).background(Tile)) {
+        listOf(
+            Triple(Ic.Grid, "Semua aplikasi", openAll),
+            Triple(Ic.Settings, "Pengaturan", s.openSettings),
+        ).forEachIndexed { i, (icon, text, click) ->
+            if (i > 0) Box(Modifier.fillMaxWidth().padding(start = 50.dp).height(1.dp).background(Dark.copy(alpha = .12f)))
+            Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, Modifier.size(20.dp), Purple)
+                Text(text, Modifier.weight(1f).padding(start = 14.dp), Dark, 13.sp, fontWeight = FontWeight.Bold)
+                Icon(Ic.Next, null, Modifier.size(16.dp), Dark)
+            }
+        }
+    }
+
+/** Mesin kapsul: satu panel, musik lalu bilah terbelah dua di bawahnya. */
+@Composable
+private fun SplitCard(s: MenuState, sheet: Color, openAll: () -> Unit) =
+    Column(Modifier.fillMaxWidth().rise(3).clip(RoundedCornerShape(20.dp)).background(sheet).tap {}) {
+        if (MusicStyle.enabled) MiniMusic(Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap))
+        Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(
+                Triple(Ic.Grid, "Semua aplikasi", openAll),
+                Triple(Ic.Settings, "Pengaturan", s.openSettings),
+            ).forEachIndexed { i, (icon, text, click) ->
+                if (i > 0) Box(Modifier.width(1.dp).height(28.dp).background(Dark.copy(alpha = .18f)))
+                Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = click), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Icon(icon, null, Modifier.size(20.dp), Purple)
+                    Text(text, Modifier.padding(top = 3.dp), Dark, 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+        }
+    }
