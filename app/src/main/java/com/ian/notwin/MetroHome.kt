@@ -200,7 +200,8 @@ fun MetroHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     val apps = s.featured(13)
     val text = Dark
-    Column(Modifier.fillMaxWidth().themeBg(sheet).glassEdge(RectangleShape).tap {}.padding(12.dp), Arrangement.spacedBy(TileGap)) {
+    Column(Modifier.fillMaxWidth().themeBg(sheet).glassEdge(RectangleShape).metroSwipe(toLeft = true, action = openAll)
+        .tap {}.padding(12.dp), Arrangement.spacedBy(TileGap)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Start", Modifier.weight(1f), text, 36.sp, fontWeight = FontWeight.Light)
             Text(StartLayout.userName, Modifier.padding(end = 10.dp), text, 14.sp, maxLines = 1)

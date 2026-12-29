@@ -100,7 +100,12 @@ fun StartMenu(
         layout != 0 && !showAll && !inSearch,
         transitionSpec = {
             val toDrawer = !targetState
-            (slideInVertically(spring(.7f, 300f)) { if (toDrawer) it / 3 else -it / 6 } +
+            // Metro: daftar aplikasi masuk dari kanan, layar Start keluar ke kiri
+            if (layout == 43) {
+                (slideInHorizontally(tween(320)) { if (toDrawer) it else -it } + fadeIn(tween(200)))
+                    .togetherWith(slideOutHorizontally(tween(320)) { if (toDrawer) -it else it } + fadeOut(tween(200)))
+                    .using(SizeTransform { _, _ -> tween(320) })
+            } else (slideInVertically(spring(.7f, 300f)) { if (toDrawer) it / 3 else -it / 6 } +
                 scaleIn(spring(.65f, 300f), .85f, TransformOrigin(.5f, 1f)) + fadeIn(tween(220, 60)))
                 .togetherWith(
                     slideOutVertically(tween(260)) { if (toDrawer) -it / 8 else it / 3 } +
@@ -117,6 +122,10 @@ fun StartMenu(
         }
         val born = remember { SystemClock.uptimeMillis() }
         LaunchedEffect(focusSearch) { if (focusSearch > focused) { focused = focusSearch; focus.requestFocus() } }
+        if (layout == 43) {
+            MetroApps(state, sheet, focus) { closeSearch() }
+            return@AnimatedContent
+        }
         var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
         var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
         val found = remember(apps, query, sort) {
