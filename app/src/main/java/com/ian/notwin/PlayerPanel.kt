@@ -229,7 +229,7 @@ private fun rememberSheet(): Pair<PanelState, ComponentName?> {
     return sheet to service
 }
 
-/** Widget dari start menu meluncur dan membesar ke atas, antrean muncul di bawahnya. Satu window, tanpa Dialog. */
+/** Widget dari start menu meluncur dan membesar ke atas (portrait) atau ke kiri (landscape), antrean muncul di bawah/kanannya. Satu window, tanpa Dialog. */
 @Composable
 private fun HeroPanel(hero: Hero) {
     val (sheet, service) = rememberSheet()
@@ -252,13 +252,40 @@ private fun HeroPanel(hero: Hero) {
             val pad = with(density) { 12.dp.toPx() }
             val w = hero.size.width.toFloat().coerceAtLeast(1f)
             val h = hero.size.height.toFloat().coerceAtLeast(1f)
-            // selebar layar, tapi tidak lebih dari separuh tinggi supaya antrean tetap terlihat
-            val scale = minOf((constraints.maxWidth - 2 * pad) / w, constraints.maxHeight * .48f / h)
-            val targetX = (constraints.maxWidth - w * scale) / 2
-            val top = with(density) { (pad * 2 + h * scale).toDp() }
+            val isLandscape = constraints.maxWidth > constraints.maxHeight
 
-            Box(Modifier.fillMaxSize().padding(top = top, start = 12.dp, end = 12.dp, bottom = 8.dp)
-                .graphicsLayer { alpha = move.value.coerceIn(0f, 1f); translationY = (1f - move.value) * 80.dp.toPx() }) {
+            val scale: Float
+            val targetX: Float
+            val targetY: Float
+            val queuePadding: PaddingValues
+
+            if (isLandscape) {
+                // Pakai ukuran asli widget (1f), dan hanya perkecil jika lebih besar dari area aman layar
+                val maxW = (constraints.maxWidth - 3 * pad) * 0.55f
+                val maxH = constraints.maxHeight - 2 * pad
+                scale = minOf(1f, maxW / w, maxH / h)
+                targetX = pad
+                targetY = (constraints.maxHeight - h * scale) / 2f
+
+                // Sisa lebar layar di sebelah kanan widget otomatis menjadi area antrean
+                val queueStart = with(density) { (pad * 2 + w * scale).toDp() }
+                queuePadding = PaddingValues(start = queueStart, top = 8.dp, end = 12.dp, bottom = 8.dp)
+            } else {
+                // selebar layar, tapi tidak lebih dari separuh tinggi supaya antrean tetap terlihat
+                scale = minOf((constraints.maxWidth - 2 * pad) / w, constraints.maxHeight * .48f / h)
+                targetX = (constraints.maxWidth - w * scale) / 2f
+                targetY = pad
+
+                val queueTop = with(density) { (pad * 2 + h * scale).toDp() }
+                queuePadding = PaddingValues(top = queueTop, start = 12.dp, end = 12.dp, bottom = 8.dp)
+            }
+
+            Box(Modifier.fillMaxSize().padding(queuePadding)
+                .graphicsLayer {
+                    alpha = move.value.coerceIn(0f, 1f)
+                    if (isLandscape) translationX = (1f - move.value) * 80.dp.toPx()
+                    else translationY = (1f - move.value) * 80.dp.toPx()
+                }) {
                 val queue = sheet.queue
                 androidx.compose.animation.Crossfade(ready && queue != null, animationSpec = tween(220), label = "antrean") {
                     if (it) QueueList(sheet, queue.orEmpty(), service) else QueueLoading()
@@ -270,7 +297,7 @@ private fun HeroPanel(hero: Hero) {
                     val t = move.value
                     transformOrigin = TransformOrigin(0f, 0f)
                     translationX = lerp(hero.position.x - origin.x, targetX, t)
-                    translationY = lerp(hero.position.y - origin.y, pad, t)
+                    translationY = lerp(hero.position.y - origin.y, targetY, t)
                     scaleX = lerp(1f, scale, t)
                     scaleY = scaleX
                 }
