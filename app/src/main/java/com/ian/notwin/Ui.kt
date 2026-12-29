@@ -1,0 +1,71 @@
+package com.ian.notwin
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+
+val PageBg get() = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
+val Tile get() = if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
+val Picked get() = lerp(Tile, Theme.accent, .18f)
+val Big = RoundedCornerShape(24.dp)
+/** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
+val Gap = 10.dp
+
+@Composable
+fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =
+    Box(Modifier.size(44.dp).clip(Round).clickable(onClick = onClick), Alignment.Center) {
+        Icon(icon, label, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurface)
+    }
+
+@Composable
+fun TopBar(close: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) =
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RoundAction(Ic.Back, "Kembali", close)
+        Spacer(Modifier.weight(1f))
+        actions()
+    }
+
+/** Kerangka halaman yang sama untuk semua sub-menu pengaturan. */
+@Composable
+fun PageTitle(title: String, note: String) = Column(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+    Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun PickCard(name: String, on: Boolean, modifier: Modifier, pick: () -> Unit, preview: @Composable () -> Unit) {
+    val border by androidx.compose.animation.animateColorAsState(if (on) Theme.accent else Color.Transparent, label = "pilih")
+    Column(
+        modifier.clip(Big).background(if (on) Picked else Tile).border(2.dp, border, Big).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
+            preview()
+            Box(Modifier.matchParentSize().clickable(onClick = pick))
+        }
+        Row(Modifier.padding(top = 10.dp).height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (on) Icon(Ic.Done, "Dipilih", Modifier.padding(end = 6.dp).size(18.dp), Theme.accent)
+            Text(name, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+/** Skema warna Material 3 lengkap yang diturunkan dari warna aksen. */
+fun appColors(): ColorScheme {
+    val on = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
+    return (if (Theme.dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = Theme.accent, onPrimary = OnAccent,
+        primaryContainer = lerp(Tile, Theme.accent, .24f), onPrimaryContainer = on,
+        secondaryContainer = Picked, onSecondaryContainer = on,
+        background = PageBg, onBackground = on, surface = PageBg, onSurface = on,
+        surfaceVariant = Picked, onSurfaceVariant = on.copy(alpha = .7f),
+        surfaceContainerLow = Tile, surfaceContainer = Tile, surfaceContainerHigh = Picked, surfaceContainerHighest = Picked,
+    )
+}
