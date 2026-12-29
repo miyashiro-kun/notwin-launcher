@@ -436,11 +436,11 @@ fun OrbitHome(s: MenuState, openAll: () -> Unit) {
     val list = s.featured(8)
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
         val radius = maxWidth / 2 - 30.dp
-        AudioBars(m.playing, Purple, Modifier.size(maxWidth * .56f), BarsRing)
-        Column(Modifier.size(maxWidth * .38f).clip(CircleShape).background(Tile).clickable(onClick = m.play),
+        if (MusicStyle.enabled) AudioBars(m.playing, Purple, Modifier.size(maxWidth * .56f), BarsRing)
+        Column(Modifier.size(maxWidth * .38f).clip(CircleShape).background(Tile).clickable(enabled = MusicStyle.enabled, onClick = m.play),
             Arrangement.Center, Alignment.CenterHorizontally) {
             MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true)
-            MenuLabel(if (m.playing) m.title else now.fmt("EEE, d MMM"), 11, modifier = Modifier.padding(horizontal = 12.dp))
+            MenuLabel(if (m.playing && MusicStyle.enabled) m.title else now.fmt("EEE, d MMM"), 11, modifier = Modifier.padding(horizontal = 12.dp))
         }
         list.forEachIndexed { i, app ->
             val angle = (i * 2 * Math.PI / list.size - Math.PI / 2 - (1 - spin.value) * Math.PI).toFloat()
@@ -468,10 +468,12 @@ fun BentoHome(s: MenuState, openAll: () -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth().height(168.dp), Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
-            MenuLabel(m.title, 13, bold = true)
-            AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(70.dp))
-            MiniControls(m, Dark)
+        if (MusicStyle.enabled) {
+            Column(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+                MenuLabel(m.title, 13, bold = true)
+                AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(70.dp))
+                MiniControls(m, Dark)
+            }
         }
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
             list.chunked(3).forEach { row ->
@@ -506,9 +508,11 @@ fun TerminalHome(s: MenuState, openAll: () -> Unit) {
                 Line("[${i + 1}] ./${app.label.lowercase().replace(' ', '-')}", Modifier.padding(start = 10.dp), Color.White)
             }
         }
-        Line("$ play \"${m.title}\"", Modifier.padding(top = 8.dp))
-        AudioBars(m.playing, green, Modifier.fillMaxWidth().height(44.dp), BarsBottom)
-        MiniControls(m, green)
+        if (MusicStyle.enabled) {
+            Line("$ play \"${m.title}\"", Modifier.padding(top = 8.dp))
+            AudioBars(m.playing, green, Modifier.fillMaxWidth().height(44.dp), BarsBottom)
+            MiniControls(m, green)
+        }
         Line("$ apps --all  (${s.apps.size})", Modifier.fillMaxWidth().clickable(onClick = openAll).padding(vertical = 6.dp))
     }
     BottomBar(s, "Semua aplikasi", false, openAll)
@@ -540,10 +544,12 @@ fun DeckHome(s: MenuState, openAll: () -> Unit) {
             MenuLabel(app.label, 15, modifier = Modifier.padding(12.dp), bold = true)
         }
     }
-    CardBox(Modifier.fillMaxWidth()) {
-        MenuLabel(m.title, 13, bold = true)
-        AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(46.dp), BarsWave)
-        Box(Modifier.fillMaxWidth(), Alignment.Center) { MiniControls(m, Dark) }
+    if (MusicStyle.enabled) {
+        CardBox(Modifier.fillMaxWidth()) {
+            MenuLabel(m.title, 13, bold = true)
+            AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(46.dp), BarsWave)
+            Box(Modifier.fillMaxWidth(), Alignment.Center) { MiniControls(m, Dark) }
+        }
     }
     BottomBar(s, "Semua aplikasi", true, openAll)
 }
@@ -562,23 +568,25 @@ fun VinylHome(s: MenuState, openAll: () -> Unit) {
             last = t
         }
     }
-    Box(Modifier.fillMaxWidth().height(230.dp), Alignment.Center) {
-        AudioBars(m.playing, Purple, Modifier.size(230.dp), BarsRing)
-        Box(Modifier.size(158.dp).graphicsLayer { rotationZ = angle }.clip(CircleShape).background(Color(0xFF17151A))
-            .clickable(onClick = m.play), Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                for (i in 1..6) drawCircle(Color.White.copy(alpha = .09f), size.minDimension / 2 * (.5f + i * .07f), style = Stroke(1.dp.toPx()))
-            }
-            Box(Modifier.size(74.dp).clip(CircleShape).background(Theme.accent), Alignment.Center) {
-                if (m.art != null) Image(m.art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(32.dp), OnAccent)
+    if (MusicStyle.enabled) {
+        Box(Modifier.fillMaxWidth().height(230.dp), Alignment.Center) {
+            AudioBars(m.playing, Purple, Modifier.size(230.dp), BarsRing)
+            Box(Modifier.size(158.dp).graphicsLayer { rotationZ = angle }.clip(CircleShape).background(Color(0xFF17151A))
+                .clickable(onClick = m.play), Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    for (i in 1..6) drawCircle(Color.White.copy(alpha = .09f), size.minDimension / 2 * (.5f + i * .07f), style = Stroke(1.dp.toPx()))
+                }
+                Box(Modifier.size(74.dp).clip(CircleShape).background(Theme.accent), Alignment.Center) {
+                    if (m.art != null) Image(m.art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    else Icon(painterResource(R.drawable.ic_music), null, Modifier.size(32.dp), OnAccent)
+                }
             }
         }
-    }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        MenuLabel(m.title, 16, bold = true)
-        MenuLabel(m.artist, 12)
-        MiniControls(m, Dark)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            MenuLabel(m.title, 16, bold = true)
+            MenuLabel(m.artist, 12)
+            MiniControls(m, Dark)
+        }
     }
     Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(8.dp), Arrangement.SpaceEvenly) {
         s.featured(5).forEach { LiveIcon(it, s, 46) }
