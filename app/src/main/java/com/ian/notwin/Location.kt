@@ -1,5 +1,6 @@
 package com.ian.notwin
 
+import androidx.compose.ui.graphics.Color
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.ViewGroup
@@ -57,7 +58,8 @@ fun WeatherLocationScreen(prefs: SharedPreferences, changed: () -> Unit, close: 
     val lo = number(lon)?.takeIf { it in -180.0..180.0 }
 
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         val scroll = rememberScrollState()
         // isian koordinat bisa digulir di layar pendek; peta mengisi sisa tinggi
         Column(

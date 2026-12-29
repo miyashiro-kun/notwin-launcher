@@ -88,7 +88,7 @@ fun StartMenu(
     }
     // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
     val wx = rememberWx(prefs, version)
-    val sheet = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val sheet = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val state = MenuState(apps, recent, prefs, query, onQuery, pins, launch, ::togglePin, wx, openSettings, openDetail, openLayouts)
     when (layout) {
         4 -> { TabLayout(state, sheet, focusSearch); return }
@@ -128,7 +128,7 @@ fun StartMenu(
         val closable = inSearch || showAll
         Column(
             Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-                .background(sheet).tap {}.padding(Gap),
+                .themeBg(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
         ) {
             // search bar Material 3, tombol pengaturan ada di ujung kanan
             TextField(

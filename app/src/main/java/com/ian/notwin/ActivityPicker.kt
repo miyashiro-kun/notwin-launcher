@@ -1,5 +1,6 @@
 package com.ian.notwin
 
+import androidx.compose.ui.graphics.Color
 import android.content.*
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -49,7 +50,8 @@ fun ActivityPicker(apps: List<App>, prefs: SharedPreferences, changed: () -> Uni
     }
 
     FullDialog(close) {
-        Surface(Modifier.fillMaxSize(), color = PageBg) {
+        Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.padding(12.dp)) {
                 TopBar(close)
                 PageTitle("Tombol shortcut", "Pilih aplikasi, lalu activity-nya")

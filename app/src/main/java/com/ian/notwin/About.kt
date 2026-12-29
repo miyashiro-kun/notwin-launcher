@@ -78,7 +78,7 @@ fun AboutScreen(close: () -> Unit) {
     LaunchedEffect(Unit) { Updater.check() }
     fun link(url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     Column(
-        Modifier.fillMaxSize().background(PageBg).verticalScroll(rememberScrollState()).systemBarsPadding().padding(16.dp),
+        Modifier.fillMaxSize().themeBg(PageBg).verticalScroll(rememberScrollState()).systemBarsPadding().padding(16.dp),
         Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

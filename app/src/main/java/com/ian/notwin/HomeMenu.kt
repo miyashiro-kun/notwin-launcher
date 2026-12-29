@@ -137,15 +137,17 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                     Item("Animasi start menu", Ic.Bolt) { go(actions.animations) }
                     Item("Ikon Start", Ic.Grid) { go(actions.startIcon) }
                     if (!isDefault) Item("Jadikan launcher default", Ic.Home) { system(Intent(Settings.ACTION_HOME_SETTINGS)) }
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        val modes = listOf("Terang", "Gelap", "Auto")
-                        modes.forEachIndexed { i, name ->
-                            SegmentedButton(
-                                selected = Theme.mode == i,
-                                onClick = { Theme.mode = i; prefs.edit().putInt("mode", i).apply() },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                                icon = {},
-                            ) { Text(name, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
+                    // lima tema tidak muat sebaris, dibagi dua baris
+                    listOf("Terang", "Gelap", "Auto", "Glass", "Gradient").withIndex().chunked(3).forEach { row ->
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
+                            row.forEachIndexed { at, (i, name) ->
+                                SegmentedButton(
+                                    selected = Theme.mode == i,
+                                    onClick = { Theme.mode = i; prefs.edit().putInt("mode", i).apply() },
+                                    shape = SegmentedButtonDefaults.itemShape(at, row.size),
+                                    icon = {},
+                                ) { Text(name, maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+                            }
                         }
                     }
                 }

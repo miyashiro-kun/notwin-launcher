@@ -291,7 +291,8 @@ fun ClassicWeather(w: Wx) = Column(
 fun WeatherStyleScreen(prefs: SharedPreferences, openLocation: () -> Unit, close: () -> Unit) {
     val w = rememberWx(prefs, 0)
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget cuaca", "Ketuk gaya yang ingin dipakai")

@@ -21,7 +21,7 @@ import kotlin.math.*
 /** Delapan widget cuaca. Urutannya dipakai halaman detail dan pemilih widget. */
 val WeatherTileNames = listOf("Curah hujan", "Angin", "Matahari", "Indeks UV", "Kualitas udara", "Jarak pandang", "Kelembapan", "Tekanan")
 
-val TileBg get() = if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
+val TileBg get() = if (Theme.gradient) lerp(gradientMid(), Color.White, .14f) else if (Theme.glass) glassTint(.25f, .55f) else if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
 val TileFill get() = lerp(TileBg, Theme.accent, if (Theme.dark) .3f else .2f)
 
 private val Squircle = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
@@ -141,7 +141,7 @@ private fun SunTile(w: Wx, modifier: Modifier) = Frame(Squircle, modifier) {
         drawLine(accent, Offset(0f, base), Offset(size.width, base), 2.dp.toPx())
         // posisi matahari mengikuti kurva bukit
         val sun = Offset(x(t), base - (base - top) * (1 - cos(t * 2 * PI.toFloat())) / 2)
-        drawCircle(TileBg, 10.dp.toPx(), sun)
+        drawCircle(TileBg.copy(alpha = 1f), 10.dp.toPx(), sun)
         drawCircle(Color(0xFFFFB020), 8.dp.toPx(), sun)
     }
     Head(Ic.Sunset, "Matahari", Modifier.padding(16.dp))
@@ -234,7 +234,7 @@ private fun HumidityTile(w: Wx, modifier: Modifier) = Frame(Squircle, modifier) 
     Row(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         val on = MaterialTheme.colorScheme.onSurface
         Box(Modifier.size(34.dp).clip(CircleShape).background(lerp(TileBg, on, .8f)), Alignment.Center) {
-            Text("${w.dew}°", color = TileBg, fontSize = 14.sp, lineHeight = 18.sp)
+            Text("${w.dew}°", color = TileBg.copy(alpha = 1f), fontSize = 14.sp, lineHeight = 18.sp)
         }
         Label("Titik embun", 13, Modifier.padding(start = 8.dp))
     }

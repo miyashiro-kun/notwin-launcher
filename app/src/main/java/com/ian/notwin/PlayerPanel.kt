@@ -330,7 +330,7 @@ fun PlayerSheet() {
         Column(
             Modifier.fillMaxWidth(.95f).fillMaxHeight(.94f)
                 .graphicsLayer { translationY = (1f - enter.value) * 300.dp.toPx(); alpha = enter.value.coerceIn(0f, 1f) }
-                .clip(RoundedCornerShape(36.dp)).background(PageBg)
+                .clip(RoundedCornerShape(36.dp)).themeBg(PageBg)
                 .background(Brush.verticalGradient(listOf(Theme.accent.copy(alpha = .28f), Color.Transparent), endY = 800f))
                 .padding(14.dp),
             Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally,

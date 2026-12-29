@@ -166,7 +166,8 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
 fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     val city = rememberWx(prefs, 0).city
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")

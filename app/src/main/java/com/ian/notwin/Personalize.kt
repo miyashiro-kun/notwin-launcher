@@ -28,13 +28,18 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 object Theme {
-    var mode by mutableIntStateOf(0) // 0 terang, 1 gelap, 2 adaptif
+    var mode by mutableIntStateOf(0) // 0 terang, 1 gelap, 2 adaptif, 3 glass, 4 gradient
     var accent by mutableStateOf(Color(0xFF6A4C9C))
+    var accent2 by mutableStateOf(Color(0xFFD6457A))
+    val gradient get() = mode == 4
     var hour by mutableIntStateOf(Calendar.getInstance()[Calendar.HOUR_OF_DAY])
-    val dark get() = mode == 1 || (mode == 2 && hour !in 6..17)
+    val glass get() = mode == 3
+    // glass memakai kaca gelap, jadi teksnya terang
+    val dark get() = mode == 1 || glass || gradient || (mode == 2 && hour !in 6..17)
     fun load(p: SharedPreferences) {
         mode = p.getInt("mode", 0)
         accent = Color(p.getInt("accent", 0xFF6A4C9C.toInt()))
+        accent2 = Color(p.getInt("accent2", 0xFFD6457A.toInt()))
     }
 }
 
@@ -42,9 +47,11 @@ val Purple get() = Theme.accent
 val OnAccent get() = if (Theme.accent.luminance() > .45f) Color.Black else Color.White
 val Dark get() = if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
 val Strong get() = lerp(Theme.accent, Color.Black, .4f)
-val Menu get() = if (Theme.dark) lerp(Color(0xFF17151D), Theme.accent, .1f).copy(alpha = .95f)
+val Menu get() = if (Theme.gradient) gradientMid().copy(alpha = .97f)
+    else if (Theme.glass) lerp(Color(0xFF17151D), Theme.accent, .15f).copy(alpha = .7f)
+    else if (Theme.dark) lerp(Color(0xFF17151D), Theme.accent, .1f).copy(alpha = .95f)
     else lerp(Color.White, Theme.accent, .25f).copy(alpha = .95f)
-val Card get() = Color.White.copy(alpha = if (Theme.dark) .09f else .6f)
+val Card get() = Color.White.copy(alpha = if (Theme.glass) .12f else if (Theme.dark) .09f else .6f)
 
 private fun Modifier.pick(onPick: (Float, Float) -> Unit) = pointerInput(Unit) {
     awaitEachGesture {
@@ -84,9 +91,18 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
     var h by remember { mutableFloatStateOf(hsv[0]) }
     var s by remember { mutableFloatStateOf(hsv[1]) }
     var v by remember { mutableFloatStateOf(hsv[2]) }
+    var slot by remember { mutableIntStateOf(0) } // warna gradient yang sedang diatur
     fun apply() {
-        Theme.accent = Color.hsv(h, s, v)
-        prefs.edit().putInt("accent", Theme.accent.toArgb()).apply()
+        val c = Color.hsv(h, s, v)
+        val second = Theme.gradient && slot == 1
+        if (second) Theme.accent2 = c else Theme.accent = c
+        prefs.edit().putInt(if (second) "accent2" else "accent", c.toArgb()).apply()
+    }
+    /** Pindahkan posisi picker ke warna yang dipilih. */
+    fun select(i: Int) {
+        slot = i
+        android.graphics.Color.colorToHSV((if (i == 1) Theme.accent2 else Theme.accent).toArgb(), hsv)
+        h = hsv[0]; s = hsv[1]; v = hsv[2]
     }
     fun choose(c: Int) {
         android.graphics.Color.colorToHSV(c, hsv)
@@ -108,20 +124,28 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
     }
 
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState(if (toWallpaper) Int.MAX_VALUE else 0)).padding(16.dp), Arrangement.spacedBy(12.dp)) {
             TopBar(close) {
-                RoundAction(Ic.Reset, "Warna bawaan") { choose(0xFF6A4C9C.toInt()) }
+                RoundAction(Ic.Reset, "Warna bawaan") {
+                    Theme.accent2 = Color(0xFFD6457A)
+                    prefs.edit().putInt("accent2", 0xFFD6457A.toInt()).apply()
+                    slot = 0
+                    choose(0xFF6A4C9C.toInt())
+                }
                 if (!LocalEmbedded.current) RoundAction(Ic.Done, "Selesai", close)
             }
             PageTitle("Tema & ikon", "Warna, bentuk ikon, dan wallpaper")
             Column(Modifier.clip(Big).background(Tile)) {
                 listOf("Terang" to "Latar cerah sepanjang hari", "Gelap" to "Nyaman untuk mata di malam hari",
-                    "Adaptif" to "Terang 06.00–18.00, gelap di luar itu").forEachIndexed { i, (name, note) ->
+                    "Adaptif" to "Terang 06.00–18.00, gelap di luar itu",
+                    "Glass" to "Permukaan tembus pandang di atas wallpaper",
+                    "Gradient" to "Latar perpaduan dua warna pilihanmu").forEachIndexed { i, (name, note) ->
                     val on = Theme.mode == i
                     Row(
                         Modifier.fillMaxWidth().background(if (on) Picked else Color.Transparent)
-                            .clickable { Theme.mode = i; prefs.edit().putInt("mode", i).apply() }.padding(18.dp),
+                            .clickable { Theme.mode = i; prefs.edit().putInt("mode", i).apply(); select(0) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(on, null)
@@ -132,14 +156,23 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                     }
                 }
             }
-            Section("Warna aksen") {
+            Section(if (Theme.gradient) "Warna gradient" else "Warna aksen") {
+                if (Theme.gradient) {
+                    Box(Modifier.fillMaxWidth().height(56.dp).clip(Soft).background(gradientBrush()))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Theme.accent, Theme.accent2).forEachIndexed { i, c ->
+                            FilterChip(slot == i, { select(i) }, { Text("Warna ${i + 1}") }, Modifier.weight(1f),
+                                leadingIcon = { Box(Modifier.size(18.dp).clip(Round).background(c)) })
+                        }
+                    }
+                }
                 // bidang saturasi x kecerahan, lalu bilah hue
                 Canvas(Modifier.fillMaxWidth().height(200.dp).pick { x, y -> s = x; v = 1f - y; apply() }) {
                     val round = CornerRadius(16.dp.toPx())
                     drawRoundRect(Brush.horizontalGradient(listOf(Color.White, Color.hsv(h, 1f, 1f))), cornerRadius = round)
                     drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)), cornerRadius = round)
                     val at = Offset(size.width * s, size.height * (1f - v))
-                    drawCircle(Theme.accent, 13.dp.toPx(), at)
+                    drawCircle(Color.hsv(h, s, v), 13.dp.toPx(), at)
                     drawCircle(Color.White, 13.dp.toPx(), at, style = Stroke(3.dp.toPx()))
                 }
                 Canvas(Modifier.fillMaxWidth().height(28.dp).pick { x, _ -> h = x * 359f; apply() }) {

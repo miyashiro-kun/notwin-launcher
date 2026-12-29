@@ -11,12 +11,28 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-val PageBg get() = if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
-val Tile get() = if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
+/** Warna kaca: gelap bercampur aksen, tembus pandang. */
+fun glassTint(accent: Float, alpha: Float) = lerp(Color(0xFF15131C), Theme.accent, accent).copy(alpha = alpha)
+
+private fun deep(c: Color) = lerp(c, Color.Black, .55f)
+fun gradientBrush() = Brush.linearGradient(listOf(deep(Theme.accent), deep(Theme.accent2)))
+/** Warna tengah gradient, untuk permukaan yang harus polos. */
+fun gradientMid() = deep(lerp(Theme.accent, Theme.accent2, .5f))
+/** Latar gradient di tema Gradient, warna polos di tema lain. */
+fun Modifier.themeBg(color: Color) = if (Theme.gradient) background(gradientBrush()) else background(color)
+
+// halaman penuh dibuat lebih pekat supaya teks tetap terbaca
+val PageBg get() = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
+val Tile get() = if (Theme.gradient) lerp(gradientMid(), Color.White, .1f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
 val Picked get() = lerp(Tile, Theme.accent, .18f)
 val Big = RoundedCornerShape(24.dp)
 /** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
 val Gap = 10.dp
+
+/** Kilau tepi kaca: terang di atas, memudar ke bawah. Hanya aktif di tema Glass. */
+fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else border(
+    1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), shape,
+)
 
 @Composable
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =
@@ -78,6 +94,9 @@ fun appColors(): ColorScheme {
         secondaryContainer = Picked, onSecondaryContainer = on,
         background = PageBg, onBackground = on, surface = PageBg, onSurface = on,
         surfaceVariant = Picked, onSurfaceVariant = on.copy(alpha = .7f),
-        surfaceContainerLow = Tile, surfaceContainer = Tile, surfaceContainerHigh = Picked, surfaceContainerHighest = Picked,
+        surfaceContainerLow = Tile,
+        // menu dan dialog mengambang butuh latar lebih pekat
+        surfaceContainer = if (Theme.glass) glassTint(.18f, .9f) else Tile,
+        surfaceContainerHigh = if (Theme.glass) glassTint(.28f, .94f) else Picked, surfaceContainerHighest = Picked,
     )
 }

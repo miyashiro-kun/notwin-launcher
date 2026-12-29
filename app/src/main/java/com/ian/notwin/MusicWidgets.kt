@@ -689,7 +689,8 @@ private fun ClassicPlayer(t: Track) {
 @Composable
 fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         LazyVerticalGrid(
             GridCells.Fixed(2), Modifier.safeDrawingPadding().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),

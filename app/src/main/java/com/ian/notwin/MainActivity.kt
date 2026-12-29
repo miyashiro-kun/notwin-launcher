@@ -150,6 +150,16 @@ class MainActivity : ComponentActivity() {
             }
             request = null
         }
+        // tema Glass: buramkan wallpaper saat start menu terbuka (Android 12+, jika perangkat mendukung)
+        LaunchedEffect(open, Theme.glass) {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                val flag = android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                if (open && Theme.glass) {
+                    window.addFlags(flag)
+                    window.attributes = window.attributes.apply { blurBehindRadius = 60 }
+                } else window.clearFlags(flag)
+            }
+        }
         LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
@@ -189,7 +199,7 @@ class MainActivity : ComponentActivity() {
             }
             Row(
                 Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Tile).padding(8.dp),
+                    .themeBg(Tile).glassEdge(RoundedCornerShape(26.dp)).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 val corner by animateDpAsState(if (open) 24.dp else 16.dp, spring(.4f, 400f), label = "start")

@@ -63,7 +63,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
     var revision by remember { mutableIntStateOf(0) }
     val shortcut = revision.let { prefs.getString("shortcutName", null) } ?: "Belum dipilih"
     val place = "${prefs.getString("lat", "-7.09")}, ${prefs.getString("lon", "110.92")}"
-    val theme = listOf("Terang", "Gelap", "Adaptif")[Theme.mode]
+    val theme = listOf("Terang", "Gelap", "Adaptif", "Glass", "Gradient")[Theme.mode]
     val shape = if (IconStyle.enabled) "ikon ${ShapeNames[IconStyle.shape].lowercase()}" else "ikon bawaan"
     fun pairWireless() {
         if (Build.VERSION.SDK_INT < 30) toast("Butuh Android 11 ke atas")
@@ -205,7 +205,7 @@ private fun SettingsPanes(
     LaunchedEffect(current) { prefs.edit().putInt("settingsBoot", boot).putInt("settingsPane", current.ordinal).apply() }
     BackHandler(onBack = close)
 
-    Row(Modifier.fillMaxSize().background(PageBg).safeDrawingPadding()) {
+    Row(Modifier.fillMaxSize().themeBg(PageBg).safeDrawingPadding()) {
         Column(Modifier.weight(.38f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundAction(Ic.Back, "Kembali", close)

@@ -333,7 +333,8 @@ fun MenuAnimScreen(prefs: SharedPreferences, close: () -> Unit) {
         if (shown) { shown = false; delay(550) }
         shown = true
     }
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
             TopBar(close)
             PageTitle("Animasi start menu", "Ketuk untuk mencoba dan memakai")

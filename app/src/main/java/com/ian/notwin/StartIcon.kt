@@ -234,7 +234,8 @@ fun StartGlyph(style: Int, color: Color, modifier: Modifier) {
 @Composable
 fun StartIconScreen(prefs: SharedPreferences, close: () -> Unit) {
     BackHandler(onBack = close)
-    Surface(Modifier.fillMaxSize(), color = PageBg) {
+    Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.safeDrawingPadding().padding(16.dp), Arrangement.spacedBy(12.dp)) {
             TopBar(close)
             PageTitle("Ikon Start", "Ikon tombol start menu di taskbar")
