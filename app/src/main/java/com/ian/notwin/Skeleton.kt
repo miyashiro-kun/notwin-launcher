@@ -175,6 +175,12 @@ fun layoutBones(style: Int): List<Bone> {
             Bone(70f, 124f, 62f, 62f, 31f, 2), card(10f, 220f, 180f, 36f)) + bottom()
         42 -> listOf(Bone(36f, 10f, 128f, 128f, 64f, 0), card(10f, 120f, 180f, 96f), Bone(78f, 108f, 44f, 44f, 22f, 2),
             card(10f, 226f, 180f, 36f)) + bottom()
+        43 -> {
+            fun tile(x: Float, y: Float, w: Float, h: Float, tone: Int = 2) = Bone(x, y, w, h, 0f, tone)
+            fun quad(x: Float, y: Float) = List(4) { tile(x + it % 2 * 46f, y + it / 2 * 33f, 43f, 30f) }
+            listOf(tile(10f, 26f, 180f, 62f), tile(10f, 91f, 180f, 62f), tile(10f, 156f, 89f, 63f),
+                tile(10f, 222f, 180f, 62f), Bone(10f, 8f, 50f, 12f, 2f, 0)) + quad(101f, 156f)
+        }
         else -> listOf(card(8f, 10f, 46f, 80f), card(8f, 96f, 46f, 66f), Bone(18f, 22f, 26f, 22f, 5f, 2), Bone(18f, 50f, 26f, 22f, 5f, 2),
             Bone(20f, 212f, 22f, 22f, 11f), Bone(20f, 240f, 22f, 22f, 11f), Bone(20f, 268f, 22f, 22f, 11f),
             card(62f, 10f, 130f, 26f), card(62f, 42f, 130f, 60f), Bone(70f, 52f, 40f, 40f, 9f), card(62f, 108f, 130f, 184f)) +

@@ -1,12 +1,5 @@
 package com.ian.notwin
 
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,31 +31,10 @@ val Big = RoundedCornerShape(24.dp)
 /** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
 val Gap = 10.dp
 
-/**
- * Tepi kaca dengan refraksi tiruan: bevel tebal yang menangkap cahaya, sedikit pecahan warna (dispersi),
- * dan garis tepi tajam. Wallpaper di balik jendela tidak bisa dibaca, jadi pikselnya tidak benar-benar dibelokkan.
- */
-fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else drawWithCache {
-    val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
-    fun light(a: Float) = Brush.linearGradient(
-        0f to Color.White.copy(alpha = a), .3f to Color.White.copy(alpha = a * .15f),
-        .7f to Color.White.copy(alpha = a * .1f), 1f to Color.White.copy(alpha = a * .7f),
-        start = Offset.Zero, end = Offset(size.width, size.height),
-    )
-    val boost = if (Theme.dark) 1f else 1.8f
-    val bevel = listOf(28.dp to .05f, 16.dp to .08f, 8.dp to .12f, 2.5.dp to .6f)
-        .map { (w, a) -> light((a * boost).coerceAtMost(1f)) to Stroke(w.toPx()) }
-    val shift = 2.dp.toPx()
-    val fringe = Stroke(3.dp.toPx())
-    onDrawWithContent {
-        drawContent()
-        clipPath(path) {
-            translate(shift, shift) { drawPath(path, Color(0xFF4FE3FF).copy(alpha = .22f), style = fringe) }
-            translate(-shift, -shift) { drawPath(path, Color(0xFFFF5FA8).copy(alpha = .22f), style = fringe) }
-            bevel.forEach { (brush, stroke) -> drawPath(path, brush, style = stroke) }
-        }
-    }
-}
+/** Garis tepi kaca: terang di atas, memudar ke bawah. Hanya aktif di tema Glass. */
+fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else border(
+    1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), shape,
+)
 
 @Composable
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) =

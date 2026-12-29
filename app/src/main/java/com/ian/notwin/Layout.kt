@@ -23,12 +23,12 @@ import kotlinx.coroutines.launch
 
 // Daftar layout, data bersama, pemilih layout, dan halaman pilihan.
 
-val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel", "Radar", "Mesin slot", "Telepon putar", "Piano", "Jendela timbul", "Pulau melayang", "Kotak surat", "Tiket", "Kubah", "Tali tarik", "Bunga mekar", "Tuas geser", "Mesin kapsul")
+val StartLayoutNames = listOf("Standar", "Disematkan", "Jam besar", "Halo", "Tab kategori", "Sidebar", "Orbit", "Bento", "Terminal", "Tumpukan kartu", "Piringan hitam", "Kipas", "Gelembung", "Ombak", "Papan flip", "Bentuk hidup", "Dasbor", "Majalah", "Laci halaman", "Linimasa", "Pusat kendali", "Mozaik ekspresif", "Karusel widget", "Kolase miring", "Akordeon", "Rel samping", "Roda putar", "Geser kartu", "Kaca pembesar", "Katapel", "Radar", "Mesin slot", "Telepon putar", "Piano", "Jendela timbul", "Pulau melayang", "Kotak surat", "Tiket", "Kubah", "Tali tarik", "Bunga mekar", "Tuas geser", "Mesin kapsul", "Metro")
 
 const val MaxPins = 8
 
 /** Layout tanpa kartu pembungkus. */
-private val FloatingLayouts = setOf(34, 35, 37, 38, 39, 42)
+private val FloatingLayouts = setOf(34, 35, 37, 38, 39, 42, 43)
 
 object StartLayout {
     var selected by mutableIntStateOf(0)
@@ -100,6 +100,7 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
             40 -> BloomHome(s, sheet, openAll)
             41 -> LeverHome(s, sheet, openAll)
             42 -> CapsuleHome(s, sheet, openAll)
+            43 -> MetroHome(s, sheet, openAll)
             else -> ControlHome(s, openAll)
         }
       }

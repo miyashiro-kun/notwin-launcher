@@ -206,7 +206,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                 val supported = android.os.Build.VERSION.SDK_INT >= 31 &&
                     ctx.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
                 Text(if (supported) "${Theme.blur} · terlihat saat start menu dibuka"
-                    else "Perangkat ini belum mendukung blur (butuh Android 12+ dan blur aktif)",
+                    else "Blur antar-jendela dimatikan oleh sistem di perangkat ini",
                     style = MaterialTheme.typography.bodySmall)
             }
             Section(if (Theme.gradient) "Warna gradient" else "Warna aksen") {

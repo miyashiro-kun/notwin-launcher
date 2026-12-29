@@ -802,14 +802,14 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
 /** Ringkasan lagu untuk layout di luar berkas ini. */
 class NowPlaying(
     val title: String, val artist: String, val art: ImageBitmap?, val playing: Boolean,
-    val prev: () -> Unit, val play: () -> Unit, val next: () -> Unit,
+    val prev: () -> Unit, val play: () -> Unit, val next: () -> Unit, val open: () -> Unit,
 )
 
 @Composable
 fun rememberNowPlaying(): NowPlaying {
     val t = rememberTrack()
     val a = Actions(LocalContext.current, t)
-    return NowPlaying(t.title, t.artist, t.art, t.playing, a::prev, a::play, a::next)
+    return NowPlaying(t.title, t.artist, t.art, t.playing, a::prev, a::play, a::next, a::openPlayerAccess)
 }
 
 /** Gaya "Spektrum": visualizer selebar widget. */
