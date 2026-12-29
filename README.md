@@ -14,7 +14,7 @@ daftar notifikasi, serta tema yang bisa kamu sesuaikan sendiri.
 
 **Full** menampilkan notifikasi serta judul dan sampul lagu. **Lite** tidak meminta akses notifikasi.
 
-<img src="screenshot/banner.webp" width="100%" alt="Tampilan Notwin Launcher">
+<img src="screenshot/banner2.webp" width="100%" alt="Tampilan Notwin Launcher">
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF)
