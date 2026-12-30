@@ -86,7 +86,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Antrean Musik", "Layout ${QueueStyles[QueueStyle.selected]}", Ic.Queue, Pane.Queue, openQueue),
         ),
         "Umum" to listOf(
-            Entry("Mode hemat baterai", if (PowerSaver.on) "Aktif, animasi dimatikan" else "Matikan semua animasi dan transisi", Ic.Power, checked = PowerSaver.on) {
+            Entry("Matikan animasi", if (PowerSaver.on) "Aktif, launcher tanpa animasi" else "Hanya berlaku di launcher ini", Ic.Power, checked = PowerSaver.on) {
                 PowerSaver.toggle(ctx)
             },
             Entry("Bahasa Jawa", if (Lang.jv) "Basa Jawa aktif" else "Bahasa Indonesia", Ic.Info, checked = Lang.jv) {

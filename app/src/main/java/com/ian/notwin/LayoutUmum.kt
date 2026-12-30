@@ -275,7 +275,7 @@ fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier, s
 @Composable
 fun rememberPop(i: Int): Animatable<Float, AnimationVector1D> {
     val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { delay(i * 45L); a.animateTo(1f, spring(.45f, 220f)) }
+    LaunchedEffect(Unit) { if (!PowerSaver.on) delay(i * 45L); a.animateTo(1f, spring(.45f, 220f)) }
     return a
 }
 

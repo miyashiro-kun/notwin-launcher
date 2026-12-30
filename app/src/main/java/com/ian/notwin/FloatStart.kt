@@ -337,7 +337,7 @@ class FloatMenuActivity : ComponentActivity() {
         fun close() {
             scope.launch {
                 open = false
-                delay(260)
+                if (!PowerSaver.on) delay(260)
                 finish()
             }
         }

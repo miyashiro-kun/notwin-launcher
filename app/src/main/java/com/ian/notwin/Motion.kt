@@ -29,7 +29,7 @@ fun Modifier.rise(order: Int, from: From = From.Below): Modifier = composed {
     // item yang baru muncul karena digulir tidak dianimasikan ulang
     val a = remember { Animatable(if (SystemClock.uptimeMillis() - born < 700) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (a.value < 1f) { delay(90L + order * 45L); a.animateTo(1f, spring(.55f, 320f)) }
+        if (a.value < 1f) { if (!PowerSaver.on) delay(90L + order * 45L); a.animateTo(1f, spring(.55f, 320f)) }
     }
     graphicsLayer {
         val away = 1f - a.value

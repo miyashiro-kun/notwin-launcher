@@ -312,7 +312,7 @@ fun Modifier.popIn(index: Int, born: Long): Modifier = composed {
     val a = remember { Animatable(if (SystemClock.uptimeMillis() - born < 500) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (a.value < 1f) {
-            delay(60L + minOf(index, 23) * 18L)
+            if (!PowerSaver.on) delay(60L + minOf(index, 23) * 18L)
             a.animateTo(1f, spring(.55f, 420f))
         }
     }
@@ -330,7 +330,7 @@ fun MenuAnimScreen(prefs: SharedPreferences, close: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     // pratinjau menutup dulu lalu membuka, supaya animasi keluar juga terlihat
     LaunchedEffect(replay) {
-        if (shown) { shown = false; delay(550) }
+        if (shown) { shown = false; if (!PowerSaver.on) delay(550) }
         shown = true
     }
     Surface(Modifier.fillMaxSize().themeBg(PageBg), color = if (Theme.gradient) Color.Transparent else PageBg,
