@@ -112,6 +112,8 @@ fun BoxScope.PhotoFace(app: App, small: Boolean, iconSize: androidx.compose.ui.u
     ) { i ->
         Image(photos[i.coerceIn(photos.indices)], app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
+    // redupkan sedikit foto album supaya tidak terlalu mencolok
+    if (photos.isNotEmpty()) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .25f)))
     if (!small) Text(
         app.label,
         Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = if (photos.isEmpty()) 0f else .45f))

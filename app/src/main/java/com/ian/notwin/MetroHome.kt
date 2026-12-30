@@ -1,5 +1,7 @@
 package com.ian.notwin
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
 import android.content.Intent
@@ -92,19 +94,31 @@ private fun MetroLine(text: String, size: Int, weight: FontWeight = FontWeight.N
 private fun MetroClock(modifier: Modifier) {
     val ctx = LocalContext.current
     val now = rememberNow()
+    val millis = now.time
+    val (events, granted) = rememberTodayEvents(millis)
+    var asked by remember { mutableIntStateOf(0) }
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
     MetroTile(modifier, tone(), faces = 2, onClick = {
         runCatching { ctx.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }) { face ->
         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp)) {
-            if (face == 0) {
-                Text(now.fmt("HH:mm"), color = OnTile, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light,
-                    fontFamily = ClockFont.family, maxLines = 1, softWrap = false)
-                MetroLine(now.fmt("EEEE, d MMMM"), 15)
-            } else {
-                Text(now.fmt("d"), color = OnTile, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light)
-                MetroLine(now.fmt("EEEE, MMMM yyyy"), 15)
+            val big = if (events.isEmpty()) 64 else 54
+            Text(now.fmt(if (face == 0) "HH:mm" else "d"), color = OnTile, fontSize = big.sp, lineHeight = (big + 6).sp,
+                fontWeight = FontWeight.Light, fontFamily = if (face == 0) ClockFont.family else null, maxLines = 1, softWrap = false)
+            MetroLine(now.fmt(if (face == 0) "EEEE, d MMMM" else "EEEE, MMMM yyyy"), 15)
+            events.firstOrNull()?.let {
+                MetroLine(if (events.size > 1 && face == 0) "• $it  +${events.size - 1}" else "• $it", 14, FontWeight.SemiBold)
             }
+            if (face == 1) events.getOrNull(1)?.let { MetroLine("• $it", 14, FontWeight.SemiBold) }
         }
+        // versi Lite tidak meminta izin kalender
+        if (BuildConfig.FLAVOR == "full" && !granted) Text(
+            "Tampilkan acara",
+            Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color.Black.copy(alpha = .45f))
+                .clickable { request.launch(android.Manifest.permission.READ_CALENDAR) }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            Color.White, 11.sp,
+        )
         MetroCaption("Jam")
     }
 }

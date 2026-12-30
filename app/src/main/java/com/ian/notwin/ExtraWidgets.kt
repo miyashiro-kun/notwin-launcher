@@ -16,8 +16,9 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.*
 
-val ExtraWeatherNames = listOf("Langit hidup", "Termometer", "Grafik jam", "Saran hari ini", "Poster suhu")
-val ExtraClockStyles = listOf("Kalender sobek", "Jam kata", "Papan flip", "Busur hari", "Sebulan")
+val ExtraWeatherNames = listOf("Langit hidup", "Termometer", "Grafik jam", "Saran hari ini", "Poster suhu", "Kisi data", "Terbit terbenam", "Batang jam", "Kartu pos")
+val ExtraClockStyles = listOf("Kalender sobek", "Jam kata", "Papan flip", "Busur hari", "Sebulan",
+    "Tiket", "Angka tumpuk", "Cincin waktu", "Jam biner")
 
 private val White = Color.White
 private val Ink = Color(0xFF26232B)
@@ -55,7 +56,11 @@ fun ExtraWeather(index: Int, w: Wx, modifier: Modifier) {
                 1 -> thermometer(w)
                 2 -> hourChart(w, accent)
                 3 -> advice(w)
-                else -> poster(w, accent)
+                4 -> poster(w, accent)
+                5 -> statGrid(w, accent)
+                6 -> sunTimes(w)
+                7 -> hourBars(w, accent)
+                else -> postcard(w)
             }
         }
     }
@@ -252,7 +257,7 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
             say(fmt("EEEE"), 112f, 176f, 22f, ink, bold = true)
             say(fmt("d MMMM yyyy"), 112f, 201f, 13f, ink.copy(alpha = .75f))
         }
-        else -> { // satu bulan penuh, minggu dimulai Senin
+        4 -> { // satu bulan penuh, minggu dimulai Senin
             val bg = Tile
             val ink = if (Theme.dark) Color(0xFFE9E6EF) else Ink
             all(bg)
@@ -272,5 +277,104 @@ fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
                 say(d.toString(), at.x, at.y, 12f, if (today) onAccent else if (cell % 7 == 6) Red else ink, bold = today)
             }
         }
+        5 -> { // sobekan tiket
+            all(accent)
+            block(16f, 22f, 192f, 180f, Color(0xFFFFF9EC), 18f)
+            listOf(16f, 208f).forEach { drawCircle(accent, 13f, Offset(it, 140f)) }
+            repeat(13) { block(36f + it * 12f, 139f, 7f, 2f, Ink.copy(alpha = .35f)) }
+            say(fmt("EEEE").uppercase(), 112f, 48f, 16f, Ink.copy(alpha = .65f), bold = true)
+            say(fmt("HH:mm"), 112f, 94f, 58f, Ink, bold = true, max = 164f, clock = true)
+            say(fmt("d MMMM yyyy"), 112f, 171f, 19f, Ink, bold = true, max = 164f)
+        }
+        6 -> { // jam dan menit bertumpuk
+            all(Color(0xFF121116))
+            say(fmt("HH"), 82f, 62f, 104f, White, bold = true, max = 130f, clock = true)
+            say(fmt("mm"), 82f, 162f, 104f, lerp(White, accent, .7f), bold = true, max = 130f, clock = true)
+            say(fmt("EEE").uppercase(), 184f, 78f, 18f, White.copy(alpha = .6f), bold = true, max = 56f)
+            say(fmt("d"), 184f, 112f, 38f, White, bold = true, max = 56f)
+            say(fmt("MMM").uppercase(), 184f, 146f, 18f, White.copy(alpha = .6f), bold = true, max = 56f)
+        }
+        7 -> { // cincin jam, menit, detik
+            all(lerp(Color(0xFF101726), accent, .1f))
+            val parts = listOf((hour % 12 * 60 + minute) / 720f, minute / 60f, now[Calendar.SECOND] / 60f)
+            val colors = listOf(accent, Color(0xFF4FD1B5), Color(0xFFFFB454))
+            parts.forEachIndexed { i, part ->
+                val inset = 16f + i * 17f
+                val box = Size(224f - inset * 2, 224f - inset * 2)
+                drawArc(White.copy(alpha = .1f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(11f))
+                drawArc(colors[i], -90f, 360f * part, false, Offset(inset, inset), box, style = Stroke(11f, cap = StrokeCap.Round))
+            }
+            say(fmt("HH:mm"), 112f, 105f, 30f, White, bold = true, max = 90f, clock = true)
+            say(fmt("d MMM"), 112f, 134f, 14f, White.copy(alpha = .7f), max = 90f)
+        }
+        8 -> { // biner: satu kolom per digit, bit terendah di bawah
+            all(Color(0xFF17151D))
+            fmt("HHmm").forEachIndexed { col, ch ->
+                val x = 40f + col * 46f + if (col > 1) 6f else 0f
+                for (bit in 0..3) drawCircle(
+                    if ((ch.digitToInt() shr bit) and 1 == 1) accent else White.copy(alpha = .12f),
+                    16f, Offset(x, 144f - bit * 38f),
+                )
+                say(ch.toString(), x, 176f, 17f, White.copy(alpha = .8f), bold = true)
+            }
+            say(fmt("EEEE, d MMMM"), 112f, 205f, 14f, White.copy(alpha = .65f), max = 196f)
+        }
     }
+}
+
+private fun DrawScope.statGrid(w: Wx, accent: Color) {
+    drawRect(lerp(Color(0xFF15131C), accent, .15f), size = Size(200f, 200f))
+    say(w.city, 14f, 22f, 13f, White.copy(alpha = .75f), Paint.Align.LEFT, max = 110f)
+    say("${w.temp}°", 188f, 26f, 30f, White, Paint.Align.RIGHT, true, 60f)
+    listOf("Terasa" to "${w.feels}°", "Lembap" to "${w.humidity}%", "Angin" to "${w.wind} km/j", "Hujan" to "${w.rain}%")
+        .forEachIndexed { i, (name, value) ->
+            val x = 12f + i % 2 * 91f
+            val y = 50f + i / 2 * 72f
+            block(x, y, 85f, 66f, White.copy(alpha = .1f), 14f)
+            say(name, x + 10, y + 19, 12f, lerp(White, accent, .4f), Paint.Align.LEFT, max = 65f)
+            say(value, x + 10, y + 45, 22f, White, Paint.Align.LEFT, true, 66f)
+        }
+}
+
+private fun DrawScope.sunTimes(w: Wx) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF2C2A5C), Color(0xFFF08A5D)), 0f, 150f), size = Size(200f, 200f))
+    drawCircle(Color(0xFFFFD66B), 34f, Offset(100f, 132f))
+    block(0f, 132f, 200f, 68f, Color(0xFF221C38))
+    say("${w.temp}°", 100f, 42f, 46f, White, bold = true)
+    say(w.desc, 100f, 76f, 14f, White)
+    say("Terbit", 50f, 150f, 12f, White.copy(alpha = .65f))
+    say(w.sunrise, 50f, 170f, 21f, White, bold = true, max = 80f)
+    say("Terbenam", 150f, 150f, 12f, White.copy(alpha = .65f))
+    say(w.sunset, 150f, 170f, 21f, White, bold = true, max = 80f)
+    say(w.city, 100f, 190f, 10f, White.copy(alpha = .55f))
+}
+
+private fun DrawScope.hourBars(w: Wx, accent: Color) {
+    drawRect(Color(0xFFF6F3FA), size = Size(200f, 200f))
+    say(w.city, 14f, 22f, 13f, Ink.copy(alpha = .7f), Paint.Align.LEFT, max = 110f)
+    say("${w.temp}°", 186f, 30f, 34f, Ink, Paint.Align.RIGHT, true, 60f)
+    val temps = w.temps.take(6)
+    if (temps.isEmpty()) { say("Memuat data…", 100f, 115f, 13f, Ink); return }
+    val min = temps.min()
+    val span = (temps.max() - min).coerceAtLeast(1f)
+    val now = Calendar.getInstance()[Calendar.HOUR_OF_DAY]
+    temps.forEachIndexed { i, t ->
+        val x = 14f + i * 30f
+        val tall = 34f + 70f * (t - min) / span
+        block(x, 166f - tall, 22f, tall, if (i == 0) accent else lerp(White, accent, .45f), 11f)
+        say("${t.roundToInt()}°", x + 11, 154f - tall, 12f, Ink, bold = true)
+        say(if (i == 0) "Kini" else "%02d".format((now + i) % 24), x + 11, 182f, 11f, Ink.copy(alpha = .65f), max = 26f)
+    }
+}
+
+private fun DrawScope.postcard(w: Wx) {
+    drawRect(if (w.day) Color(0xFF8ECDF0) else Color(0xFF253462), size = Size(200f, 200f))
+    drawCircle(if (w.day) Color(0xFFFFD45C) else Color(0xFFE8ECFF), 22f, Offset(152f, 48f))
+    drawCircle(Color(0xFF4F9A6A), 100f, Offset(40f, 196f))
+    drawCircle(Color(0xFF38794F), 92f, Offset(172f, 206f))
+    block(12f, 130f, 176f, 58f, Color(0xFFFFF9EC), 14f)
+    say("${w.temp}°", 24f, 159f, 36f, Ink, Paint.Align.LEFT, true, 66f)
+    say(w.desc, 176f, 149f, 14f, Ink, Paint.Align.RIGHT, true, 88f)
+    say("↑${w.high}°  ↓${w.low}°", 176f, 170f, 12f, Ink.copy(alpha = .7f), Paint.Align.RIGHT, max = 88f)
+    say(w.city, 16f, 24f, 14f, if (w.day) Ink else White, Paint.Align.LEFT, true, 110f)
 }
