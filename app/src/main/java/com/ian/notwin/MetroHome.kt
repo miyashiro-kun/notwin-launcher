@@ -1,5 +1,7 @@
 package com.ian.notwin
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.compose.animation.core.Animatable
@@ -31,7 +33,11 @@ import kotlin.math.roundToInt
 
 // Layout "Metro": grid 4 kolom bergaya Windows, tile sudut tajam dengan live tile yang membalik.
 
-private val TileGap = 4.dp
+// tema Neo dan Clay butuh jarak lebih lega untuk bayangannya
+private val TileGap get() = if (chunky) 8.dp else 4.dp
+
+/** Tile siku seperti Windows; di tema Neo dan Clay mengikuti sudut temanya. */
+fun metroShape(): Shape = if (chunky) RoundedCornerShape(12.dp) else RectangleShape
 
 /** Variasi warna tile dari satu aksen, seperti Windows. */
 private fun tone(dim: Float = 0f) = lerp(Theme.accent, Color.Black, dim)
@@ -68,7 +74,7 @@ private fun MetroTile(
             scaleX = scale; scaleY = scale
             rotationX = turn.value
             cameraDistance = 16 * density
-        }.clipToBounds().background(color)
+        }.slab(metroShape(), color)
             .combinedClickable(press, null, onClick = onClick, onLongClick = onLongClick),
     ) { content(face % faces) }
 }
@@ -173,9 +179,11 @@ private fun MetroApp(app: App?, s: MenuState, modifier: Modifier, size: Dp, smal
     }
     var menu by remember { mutableStateOf(false) }
     // hanya tile sedang yang hidup: sisi belakangnya menampilkan nama dan kategori
-    MetroTile(modifier, tone(if (small) .12f else 0f), faces = if (small) 1 else 2, offset = offset,
+    val gallery = remember(app.pkg) { isGallery(app) }
+    MetroTile(modifier, tone(if (small) .12f else 0f), faces = if (small || gallery) 1 else 2, offset = offset,
         onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }) { face ->
-        if (face == 0) {
+        if (gallery) PhotoFace(app, small, size)
+        else if (face == 0) {
             Image(app.icon, app.label, Modifier.align(Alignment.Center).size(size).appIcon())
             if (!small) MetroCaption(app.label)
         } else Column(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
@@ -196,12 +204,12 @@ private fun MetroQuad(apps: List<App?>, s: MenuState, unit: Dp) =
     }
 
 @Composable
-fun MetroHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
+fun MetroHome(s: MenuState, openAll: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     val apps = s.featured(13)
     val text = Dark
-    Column(Modifier.fillMaxWidth().themeBg(sheet).glassEdge(RectangleShape).metroSwipe(toLeft = true, action = openAll)
-        .tap {}.padding(12.dp), Arrangement.spacedBy(TileGap)) {
+    Column(Modifier.fillMaxWidth().metroSwipe(toLeft = true, action = openAll)
+        .padding(12.dp), Arrangement.spacedBy(TileGap)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Start", Modifier.weight(1f), text, 36.sp, fontWeight = FontWeight.Light)
             Text(StartLayout.userName, Modifier.padding(end = 10.dp), text, 14.sp, maxLines = 1)
