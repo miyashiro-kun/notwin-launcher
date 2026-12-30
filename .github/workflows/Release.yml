@@ -24,8 +24,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          LAST=$(gh release list --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^v1\.//p' | sort -n | tail -1)
-          echo "VERSION_CODE=$(( ${LAST:-1} + 1 ))" >> "$GITHUB_ENV"
+          LAST=$(gh release list --limit 100 --json tagName,name -q '.[] | .tagName, .name' | awk '
+            /^(v|Notwin )[0-9]+\.[0-9]+(\.[0-9]+)?$/ {
+              sub(/^(v|Notwin )/, ""); n = split($0, a, ".")
+              c = n == 3 ? a[3] + 0 : (a[1] - 1) * 10 + a[2]
+              if (c > max) max = c
+            }
+            END { if (max) print max }')
+          CODE=$(( ${LAST:-1} + 1 ))
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$(( CODE / 10 + 1 )).$(( CODE % 10 ))" >> "$GITHUB_ENV"
       - name: Build signed release APK
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
@@ -40,4 +48,4 @@ jobs:
       - name: Terbitkan GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.$VERSION_CODE" app/build/outputs/apk/*/release/*.apk --target "$GITHUB_SHA" --title "Notwin 1.$VERSION_CODE" --generate-notes --latest
+        run: gh release create "v$VERSION_NAME.$VERSION_CODE" app/build/outputs/apk/*/release/*.apk --target "$GITHUB_SHA" --title "Notwin $VERSION_NAME" --generate-notes --latest
