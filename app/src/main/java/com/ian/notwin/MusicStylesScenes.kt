@@ -1,5 +1,11 @@
 package com.ian.notwin
 
+import kotlin.math.atan2
+import kotlin.math.abs
+import kotlin.math.acos
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import android.content.*
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -233,6 +239,36 @@ internal fun CoverStack(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize
 
 // ---------- jeli ----------
 
+/** Leher cairan (metaball) di antara dua lingkaran; null kalau terlalu jauh. */
+internal fun liquidNeck(c1: Offset, r1: Float, c2: Offset, r2: Float, max: Float): Path? {
+    val d = (c2 - c1).getDistance()
+    if (d > max || d <= abs(r1 - r2)) return null
+    val overlap = d < r1 + r2
+    val u1 = if (overlap) acos(((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d)).coerceIn(-1f, 1f)) else 0f
+    val u2 = if (overlap) acos(((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d)).coerceIn(-1f, 1f)) else 0f
+    val angle = atan2(c2.y - c1.y, c2.x - c1.x)
+    val spread = acos(((r1 - r2) / d).coerceIn(-1f, 1f))
+    val half = PI.toFloat() / 2
+    val a1 = angle + u1 + (spread - u1) * .5f
+    val a2 = angle - u1 - (spread - u1) * .5f
+    val a3 = angle + PI.toFloat() - u2 - (PI.toFloat() - u2 - spread) * .5f
+    val a4 = angle - PI.toFloat() + u2 + (PI.toFloat() - u2 - spread) * .5f
+    fun polar(c: Offset, a: Float, r: Float) = Offset(c.x + cos(a) * r, c.y + sin(a) * r)
+    val p1 = polar(c1, a1, r1)
+    val p2 = polar(c1, a2, r1)
+    val p3 = polar(c2, a3, r2)
+    val p4 = polar(c2, a4, r2)
+    val pinch = minOf(1.2f, (p1 - p3).getDistance() / (r1 + r2)) * minOf(1f, 2 * d / (r1 + r2))
+    fun Path.curve(a: Offset, b: Offset, end: Offset) = cubicTo(a.x, a.y, b.x, b.y, end.x, end.y)
+    return Path().apply {
+        moveTo(p1.x, p1.y)
+        curve(polar(p1, a1 - half, r1 * pinch), polar(p3, a3 + half, r2 * pinch), p3)
+        lineTo(p4.x, p4.y)
+        curve(polar(p4, a4 - half, r2 * pinch), polar(p2, a2 + half, r1 * pinch), p2)
+        close()
+    }
+}
+
 /**
  * Gumpalan kenyal yang bisa ditarik: kiri/kanan lalu lepas untuk ganti lagu, atas/bawah untuk volume.
  * Ketuk untuk putar atau jeda; saat dilepas ia memantul kembali.
@@ -247,28 +283,49 @@ internal fun Jelly(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     val pull = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var level by remember { mutableStateOf<Float?>(null) }
     var side by remember { mutableIntStateOf(0) }
+    // tombol yang sedang didekati cairan: -1 sebelumnya, 1 berikutnya
+    val reach = with(LocalDensity.current) { 14.dp.toPx() }
+    val near by remember { derivedStateOf { if (pull.value.x > reach) 1 else if (pull.value.x < -reach) -1 else 0 } }
 
+    // liquid merge: satu bentuk bergradasi, dari sampul ke tombol yang didekati
+    val colors = if (MusicStyle.followAccent) listOf(lerp(p.accent, Color.White, .35f), p.accent)
+        else listOf(Color(0xFFF29A5F), Color(0xFFE0247E))
+    val onLiquid = if (MusicStyle.followAccent) p.onAccent else Color.White
     Canvas(Modifier.fillMaxSize()) {
         val phase = spin.floatValue * PI.toFloat() / 180f
-        val drag = pull.value
-        val length = drag.getDistance()
-        val toward = atan2(drag.y, drag.x)
         val origin = Offset(150.dp.toPx(), 100.dp.toPx())
-        fun blob(radius: Float, shift: Float) = Path().apply {
+        val at = origin + pull.value
+        val body = 40.dp.toPx()
+        // bergoyang hanya saat diam; saat ditarik jadi bulat mulus supaya leher cairannya rapi
+        val calm = (1f - pull.value.getDistance() / 16.dp.toPx()).coerceIn(0f, 1f) * energy
+        val main = Path().apply {
             for (i in 0..72) {
                 val angle = i / 72f * 2 * PI.toFloat()
-                val wobble = (sin(angle * 3 + phase * 2 + shift) * 4f + sin(angle * 5 - phase * 3 + shift) * 2.5f).dp.toPx() * energy
-                // bagian yang menghadap arah tarikan memanjang
-                val stretch = max(0f, cos(angle - toward)).pow(4) * length
-                val r = radius + wobble + stretch
-                val x = origin.x + cos(angle) * r
-                val y = origin.y + sin(angle) * r
+                val r = body + (sin(angle * 3 + phase * 2) * 3f + sin(angle * 5 - phase * 3) * 2f).dp.toPx() * calm
+                val x = at.x + cos(angle) * r
+                val y = at.y + sin(angle) * r
                 if (i == 0) moveTo(x, y) else lineTo(x, y)
             }
             close()
         }
-        drawPath(blob(58.dp.toPx(), 2f), p.accent.copy(alpha = .25f))
-        drawPath(blob(48.dp.toPx(), 0f), p.accent)
+        val dir = if (pull.value.x >= 0f) 1 else -1
+        val button = Offset((150 + dir * 118).dp.toPx(), origin.y)
+        val small = 22.dp.toPx()
+        val neck = liquidNeck(at, body, button, small, body + small + 40.dp.toPx())
+        val brush = Brush.linearGradient(
+            if (dir > 0) colors else colors.reversed(),
+            start = Offset(if (dir > 0) at.x - body else button.x - small, origin.y - body),
+            end = Offset(if (neck == null) at.x + body else if (dir > 0) button.x + small else at.x + body, origin.y + body),
+        )
+        listOf(-1, 1).forEach { side ->
+            if (neck == null || side != dir)
+                drawCircle(p.strip, 18.dp.toPx(), Offset((150 + side * 118).dp.toPx(), origin.y))
+        }
+        drawPath(main, brush)
+        neck?.let {
+            drawPath(it, brush)
+            drawCircle(brush, small, button)
+        }
     }
     Box(
         Modifier.offset(116.dp, 66.dp).size(68.dp)
@@ -293,7 +350,7 @@ internal fun Jelly(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
                     change.consume()
                     total += amount
                     val up = vertical ?: (abs(total.y) > abs(total.x)).also { vertical = it }
-                    val limit = 56.dp.toPx()
+                    val limit = 50.dp.toPx()
                     if (up) {
                         val next = (from - total.y / 120.dp.toPx()).coerceIn(0f, 1f)
                         level = next
@@ -320,11 +377,12 @@ internal fun Jelly(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
         Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, onClick = a::like)
     }
-    Box(Modifier.offset(12.dp, 82.dp).size(if (side < 0) 46.dp else 36.dp).slab(Round, if (side < 0) p.accent else p.strip), Alignment.Center) {
-        Btn(painterResource(R.drawable.ic_prev), "Sebelumnya", if (side < 0) p.onAccent else p.ink, onClick = a::prev)
-    }
-    Box(Modifier.offset(if (side > 0) 242.dp else 252.dp, 82.dp).size(if (side > 0) 46.dp else 36.dp).slab(Round, if (side > 0) p.accent else p.strip), Alignment.Center) {
-        Btn(painterResource(R.drawable.ic_next), "Berikutnya", if (side > 0) p.onAccent else p.ink, onClick = a::next)
+    listOf(-1, 1).forEach { dir ->
+        // ukuran dan posisi tetap: pusat ikon selalu (150 ± 118, 100), sama dengan lingkarannya
+        Box(Modifier.offset((128 + dir * 118).dp, 78.dp).size(44.dp), Alignment.Center) {
+            Btn(painterResource(if (dir < 0) R.drawable.ic_prev else R.drawable.ic_next), if (dir < 0) "Sebelumnya" else "Berikutnya",
+                if (near == dir) onLiquid else p.ink, 44, onClick = if (dir < 0) a::prev else a::next)
+        }
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Line(level?.let { "Volume ${(it * 100).roundToInt()}%" } ?: "Tarik: ganti lagu / volume", 9, p.sub)

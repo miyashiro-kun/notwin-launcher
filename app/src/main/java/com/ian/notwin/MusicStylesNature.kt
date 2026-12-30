@@ -1,5 +1,7 @@
 package com.ian.notwin
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import android.content.*
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -64,6 +66,42 @@ internal fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     var seek by remember { mutableStateOf<Float?>(null) }
     var level by remember { mutableStateOf<Float?>(null) }
     val shownLevel by animateFloatAsState(level ?: t.volume, spring(.45f, 200f), label = "air")
+    // posisi tujuan setelah seek ditahan sampai laporan pemutar stabil di sana. Sebagian pemutar
+    // sempat melaporkan 0 atau posisi lama saat buffering, itu yang membuat perahu berkedip.
+    var pending by remember { mutableStateOf<Float?>(null) }
+    var since by remember { mutableLongStateOf(0L) }
+    val now by rememberUpdatedState(t)
+    fun held(f: Float) = f + if (now.playing && now.duration > 0) (SystemClock.elapsedRealtime() - since).toFloat() / now.duration else 0f
+    LaunchedEffect(t.title) { if (SystemClock.elapsedRealtime() - since > 1000) pending = null }
+    LaunchedEffect(pending, since) {
+        val goal = pending ?: return@LaunchedEffect
+        var stable = 0
+        while (stable < 4 && SystemClock.elapsedRealtime() - since < 5000) {
+            delay(250)
+            val close = now.duration > 0 && abs(now.progress - held(goal)) * now.duration < 3000
+            stable = if (close) stable + 1 else 0
+        }
+        pending = null
+    }
+    val target = (seek ?: pending?.let(::held) ?: t.progress).coerceIn(0f, 1f)
+    // posisi tampil = tujuan + sisa jarak. Lompatan (ganti lagu, kembali ke 00:00) meluruhkan
+    // sisa jarak dengan ease, tanpa terpotong pembaruan posisi tiap setengah detik.
+    val latest by rememberUpdatedState(target)
+    val dragging by rememberUpdatedState(seek != null)
+    val gap = remember { Animatable(0f) }
+    var base by remember { mutableFloatStateOf(target) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { latest to dragging }.collect { (goal, drag) ->
+            val shown = base + gap.value
+            val jump = abs(goal - base) > .02f
+            base = goal
+            if (drag) gap.snapTo(0f)
+            else if (jump) {
+                gap.snapTo(shown - goal)
+                launch { gap.animateTo(0f, tween(900, easing = FastOutSlowInEasing)) }
+            }
+        }
+    }
 
     Canvas(
         Modifier.fillMaxSize().pointerInput(Unit) {
@@ -73,7 +111,7 @@ internal fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
             fun at(x: Float) = ((x / size.width - .08f) / .84f).coerceIn(0f, 1f)
             detectDragGestures(
                 onDragStart = { total = Offset.Zero; vertical = null; from = volume },
-                onDragEnd = { seek?.let { actions.seek(it) }; seek = null; level = null },
+                onDragEnd = { seek?.let { actions.seek(it); since = SystemClock.elapsedRealtime(); pending = it }; seek = null; level = null },
                 onDragCancel = { seek = null; level = null },
             ) { change, amount ->
                 change.consume()
@@ -101,7 +139,7 @@ internal fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
         drawCircle(Color(0xFFFFB65C), 16.dp.toPx(), Offset(262.dp.toPx(), 40.dp.toPx()))
         drawPath(sea(2.2f, -5.dp.toPx()), p.accent.copy(alpha = .4f))
 
-        val x = size.width * (.08f + .84f * (seek ?: t.progress).coerceIn(0f, 1f))
+        val x = size.width * (.08f + .84f * (base + gap.value).coerceIn(0f, 1f))
         val y = surface(x, 0f)
         val tilt = atan2(surface(x + 8f, 0f) - surface(x - 8f, 0f), 16f) * 180f / PI.toFloat()
         rotate(tilt, Offset(x, y)) {
@@ -116,7 +154,7 @@ internal fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
         Art(t.art, Modifier.size(44.dp), 12, a::openPlayerAccess)
         Titles(t, p, Modifier.padding(start = 10.dp))
     }
-    Line(level?.let { "Volume ${(it * 100).roundToInt()}%" } ?: "${clock(seek?.let { (it * t.duration).toLong() } ?: t.position)} / ${clock(t.duration)}",
+    Line(level?.let { "Volume ${(it * 100).roundToInt()}%" } ?: "${clock((seek ?: pending?.let(::held))?.coerceIn(0f, 1f)?.let { (it * t.duration).toLong() } ?: t.position)} / ${clock(t.duration)}",
         10, p.sub, Modifier.offset(14.dp, 58.dp))
     Row(
         Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).slab(Round, p.strip).padding(horizontal = 8.dp, vertical = 3.dp),

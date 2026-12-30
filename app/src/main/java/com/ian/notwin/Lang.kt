@@ -23,13 +23,14 @@ object Lang {
     var jv by mutableStateOf(false)
         private set
     fun init(c: Context) { jv = c.getSharedPreferences("notwin", Context.MODE_PRIVATE).getBoolean("jawa", false) }
-    fun toggle(c: Context) {
-        jv = !jv
+    fun set(c: Context, jawa: Boolean) {
+        jv = jawa
         c.getSharedPreferences("notwin", Context.MODE_PRIVATE).edit().putBoolean("jawa", jv).apply()
     }
 }
 
 private val Jawa = mapOf(
+    "Bahasa" to "Basa",
     "Jam" to "Jam",
     "Cuaca" to "Hawa",
     "Pengaturan" to "Setelan",

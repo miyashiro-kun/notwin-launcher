@@ -11,9 +11,10 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.*
+import org.json.JSONArray
 import org.json.JSONObject
 
-class Release(val code: Int, val name: String, val notes: String, val url: String, val size: Long)
+class Release(val code: Int, val name: String, val notes: String, val url: String, val size: Long, val beta: Boolean = false)
 
 /** Update dari GitHub Release: cek, unduh, batal, hapus, dan pasang. */
 object Updater {
@@ -61,10 +62,12 @@ object Updater {
     /** auto = cek diam-diam paling sering tiap 6 jam, lalu munculkan pop up bila ada versi baru. */
     fun check(auto: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (checking || progress != null || (auto && now - lastCheck < 6 * 3_600_000L)) return
+        if (checking || progress != null || (auto && release?.beta == true) || (auto && now - lastCheck < 6 * 3_600_000L)) return
         if (BuildConfig.UPDATE_REPO.isEmpty()) { message = "Update hanya aktif di APK hasil GitHub Actions"; return }
         checking = true
         if (!auto) message = ""
+        // file beta yang sudah diunduh jangan sampai dikira update stabil
+        if (release?.beta == true) { file.delete(); ready = false; release = null }
         scope.launch {
             try {
                 val json = JSONObject(open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
@@ -77,7 +80,7 @@ object Updater {
                 lastCheck = now
                 if (code > BuildConfig.VERSION_CODE) {
                     ready = file.exists() && downloadedCode() == code
-                    release = Release(code, json.getString("tag_name"), json.optString("body"),
+                    release = Release(code, json.getString("tag_name").split('.').take(2).joinToString("."), json.optString("body"),
                         apk.getString("browser_download_url"), apk.getLong("size"))
                     message = ""
                     if (auto) popup = true
@@ -87,6 +90,41 @@ object Updater {
                 }
             } catch (t: Throwable) {
                 if (!auto) message = "Gagal cek update: ${t.message}"
+            } finally {
+                checking = false
+            }
+        }
+    }
+
+    /** Pre-release terbaru bertag beta-N. Hanya dipanggil setelah tanda tangan admin cocok. */
+    fun checkBeta() {
+        if (checking || progress != null) return
+        if (BuildConfig.UPDATE_REPO.isEmpty()) { message = "Update hanya aktif di APK hasil GitHub Actions"; return }
+        checking = true
+        message = ""
+        file.delete()
+        ready = false
+        release = null
+        scope.launch {
+            try {
+                val list = JSONArray(open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=50")
+                    .inputStream.bufferedReader().use { it.readText() })
+                val found = (0 until list.length()).map { list.getJSONObject(it) }
+                    .filter { it.optBoolean("prerelease") && !it.optBoolean("draft") && it.getString("tag_name").startsWith("beta-") }
+                    .maxByOrNull { it.getString("tag_name").removePrefix("beta-").toIntOrNull() ?: 0 }
+                val number = found?.getString("tag_name")?.removePrefix("beta-")?.toIntOrNull() ?: 0
+                if (found == null || number <= BuildConfig.BETA) {
+                    message = if (found == null) "Belum ada versi beta" else "Sudah beta terbaru"
+                } else {
+                    val assets = found.getJSONArray("assets")
+                    val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.first {
+                        it.getString("name").let { n -> n.endsWith(".apk") && BuildConfig.FLAVOR in n }
+                    }
+                    release = Release(number, "Beta $number", found.optString("body"),
+                        apk.getString("browser_download_url"), apk.getLong("size"), beta = true)
+                }
+            } catch (t: Throwable) {
+                message = "Gagal cek beta: ${t.message}"
             } finally {
                 checking = false
             }
