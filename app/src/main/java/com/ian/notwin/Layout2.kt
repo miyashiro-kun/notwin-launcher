@@ -96,8 +96,8 @@ private fun DayScene(hour: Int, modifier: Modifier) = Canvas(modifier) {
     }
     fun hills(top: Float, alpha: Float) = drawPath(Path().apply {
         moveTo(0f, h * (top + .08f))
-        quadraticBezierTo(w * .28f, h * (top - .14f), w * .58f, h * (top + .06f))
-        quadraticBezierTo(w * .82f, h * (top + .18f), w, h * (top - .02f))
+        quadraticTo(w * .28f, h * (top - .14f), w * .58f, h * (top + .06f))
+        quadraticTo(w * .82f, h * (top + .18f), w, h * (top - .02f))
         lineTo(w, h); lineTo(0f, h); close()
     }, hill.copy(alpha = alpha))
     hills(.70f, .6f)

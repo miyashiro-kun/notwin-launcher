@@ -49,7 +49,7 @@ fun HomeMenu(at: Offset?, prefs: SharedPreferences, actions: HomeMenuActions, mo
     if (!visible.currentState && !visible.targetState) return
     val anchor = last[0]
 
-    val transition = updateTransition(visible, label = "homeMenu")
+    val transition = rememberTransition(visible, label = "homeMenu")
     val progress by transition.animateFloat(
         { if (targetState) spring(.7f, 500f) else tween(140) }, label = "progress",
     ) { if (it) 1f else 0f }
