@@ -47,7 +47,6 @@ private fun UpdateActions() {
 private fun UpdatePanel() = Panel {
     val found = Updater.release
     var signing by remember { mutableStateOf(false) }
-    var admin by remember { mutableStateOf(false) }
     Text(if (found != null) "Versi ${found.name} tersedia" else "Pembaruan aplikasi", color = Dark,
         style = MaterialTheme.typography.titleMedium)
     Text("Terpasang: ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})", color = Dark.copy(alpha = .7f), fontSize = 13.sp)
@@ -56,9 +55,9 @@ private fun UpdatePanel() = Panel {
         Text(if (Updater.checking) "Memeriksa…" else "Cek update")
     }
     if (Updater.progress == null) OutlinedButton(
-        { if (admin) Updater.checkBeta() else signing = true }, Modifier.fillMaxWidth(), !Updater.checking,
+        { signing = true }, Modifier.fillMaxWidth(), !Updater.checking,
     ) { Text("Cek versi beta") }
-    if (signing) AdminSignatureDialog({ signing = false }) { signing = false; admin = true; Updater.checkBeta() }
+    if (signing) AdminSignatureDialog({ signing = false }) { signing = false; Updater.checkBeta() }
 }
 
 @Composable

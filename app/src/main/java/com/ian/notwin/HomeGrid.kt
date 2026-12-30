@@ -58,8 +58,9 @@ object HomeStore {
         (0 until ROWS).flatMap { y -> (0 until COLS).map { x -> HomeItem(kind, pkg, x, y, w, h) } }.firstOrNull { fits(it) }
     fun add(item: HomeItem) = save(items + item)
     fun replace(old: HomeItem, new: HomeItem) = save(items.map { if (it == old) new else it })
-    fun remove(item: HomeItem) = save(items - item)
-    fun clear() = save(emptyList())
+    fun remove(item: HomeItem) { release(item); save(items - item) }
+    fun clear() { items.forEach(::release); save(emptyList()) }
+    private fun release(item: HomeItem) { if (item.kind == "sys") item.pkg.toIntOrNull()?.let(SystemWidgets::delete) }
 }
 
 @Composable
@@ -105,7 +106,8 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                     ) {
                         Image(app.icon, app.label, Modifier.size(min(cw * item.w, ch * item.h) * .6f).appIcon())
                         Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else WidgetBody(item.kind, prefs)
+                    } else if (item.kind == "sys") SystemWidgetBody(item.pkg.toInt())
+                    else WidgetBody(item.kind, prefs)
                     DropdownMenu(menu == item, { menu = null }) {
                         if (!HomeStore.locked) {
                             DropdownMenuItem({ Text("Ukuran & posisi") }, { menu = null; sizing = item })

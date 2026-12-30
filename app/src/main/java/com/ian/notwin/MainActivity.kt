@@ -99,8 +99,14 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = colors) { Home(); UpdatePopup() }
         }
     }
-    override fun onStart() { super.onStart(); Screen.enter() }
-    override fun onStop() { super.onStop(); Screen.leave() }
+    override fun onStart() { super.onStart(); Screen.enter(); SystemWidgets.start(this) }
+    override fun onStop() { super.onStop(); Screen.leave(); SystemWidgets.stop(this) }
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        SystemWidgets.result(this, requestCode, resultCode)
+    }
     override fun onDestroy() {
         getSystemService(LauncherApps::class.java).unregisterCallback(packageWatcher)
         super.onDestroy()
@@ -268,6 +274,7 @@ class MainActivity : ComponentActivity() {
         Page(personalize) { PersonalizeScreen(prefs, toWallpaper) { personalize = false } }
         if (PlayerPanel.open) PlayerSheet()
         HomeEditor(apps)
+        SystemWidgetPicker()
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
     }
 }

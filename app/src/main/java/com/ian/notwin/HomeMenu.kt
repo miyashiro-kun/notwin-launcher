@@ -119,12 +119,22 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                 }
                 2 -> {
                     Header("Widget") { page = 0 }
+                    fun place(kind: String, w: Int, h: Int) = go {
+                        val spot = if (HomeStore.locked) null else HomeStore.spot(kind, "", w, h)
+                        if (spot != null) HomeStore.add(spot)
+                        else Toast.makeText(ctx, tr(if (HomeStore.locked) "Tata letak dikunci" else "Layar utama penuh"), Toast.LENGTH_SHORT).show()
+                    }
+                    Item("Tambah jam", Ic.Clock) { place("clock", 2, 2) }
+                    Item("Tambah cuaca", Ic.Cloud) { place("weather", 3, 2) }
+                    Item("Tambah musik", Ic.Music) { place("music", 5, 2) }
+                    Item("Tambah widget aplikasi", Ic.Widgets) { go { SystemWidgets.picking = true } }
+                    Item("Atur layar utama", Ic.Grid) { go { HomeStore.editor = true } }
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     Item("Cuaca", Ic.Cloud, WeatherStyles[WeatherStyle.selected]) { go(actions.weather) }
                     Item("Jam", Ic.Clock, ClockStyles[ClockStyle.selected]) { go(actions.clock) }
                     Item("Musik", Ic.Music, MusicStyles[MusicStyle.selected]) { go(actions.music) }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     Item("Tombol shortcut", Ic.Bolt) { go(actions.shortcut) }
-                    Item("Widget layar utama", Ic.Grid) { go { HomeStore.editor = true } }
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
