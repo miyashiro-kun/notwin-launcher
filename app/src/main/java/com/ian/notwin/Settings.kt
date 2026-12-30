@@ -7,6 +7,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import android.os.Build
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clipToBounds
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +42,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Unit, openPersonalize: () -> Unit, openPicker: () -> Unit, openWeather: () -> Unit, openClock: () -> Unit, openStartIcon: () -> Unit, openMusic: () -> Unit, openQueue: () -> Unit, openLayouts: () -> Unit, openAnimations: () -> Unit, close: () -> Unit) {
     var about by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf(false) }
     if (about) { AboutScreen { about = false }; return }
     val ctx = LocalContext.current
     fun system(action: String) { ctx.startActivity(Intent(action)) }
@@ -89,9 +95,27 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Matikan animasi", if (PowerSaver.on) "Aktif, launcher tanpa animasi" else "Hanya berlaku di launcher ini", Ic.Power, checked = PowerSaver.on) {
                 PowerSaver.toggle(ctx)
             },
-            Entry("Bahasa Jawa", if (Lang.jv) "Basa Jawa aktif" else "Bahasa Indonesia", Ic.Info, checked = Lang.jv) {
-                Lang.toggle(ctx)
-            },
+            // accordion MD3: pilihan bahasa membuka di bawah barisnya
+            Entry("Bahasa", if (Lang.jv) "Basa Jawa" else "Bahasa Indonesia", Ic.Info, open = { language = !language }, trailing = {
+                val turn by animateFloatAsState(if (language) 180f else 0f, label = "panah")
+                Text("▾", Modifier.graphicsLayer { rotationZ = turn }, color = Purple)
+            }, below = {
+                AnimatedVisibility(language) {
+                    Column(Modifier.selectableGroup().padding(start = 56.dp, bottom = 8.dp)) {
+                        listOf(false to "Bahasa Indonesia", true to "Basa Jawa").forEach { (jawa, name) ->
+                            Row(
+                                Modifier.fillMaxWidth().height(48.dp)
+                                    .selectable(Lang.jv == jawa, role = Role.RadioButton) { Lang.set(ctx, jawa); language = false }
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(Lang.jv == jawa, null)
+                                Text(name, Modifier.padding(start = 12.dp))
+                            }
+                        }
+                    }
+                }
+            }),
         ),
         "Start menu" to listOf(
             Entry("Tombol shortcut", shortcut, Ic.Bolt, Pane.Shortcut, openPicker),
@@ -176,10 +200,11 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
                             headlineContent = { Text(e.title) },
                             supportingContent = { Text(e.note) },
                             leadingContent = { Badge(e.icon) },
-                            trailingContent = e.checked?.let { on -> { Switch(on, { e.open() }) } },
+                            trailingContent = e.trailing ?: e.checked?.let { on -> { Switch(on, { e.open() }) } },
                             colors = ListItemDefaults.colors(containerColor = Tile),
                             modifier = Modifier.clickable(onClick = e.open),
                         )
+                        e.below?.invoke()
                     }
                 }
             }
@@ -190,6 +215,12 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
 
 /** [pane] terisi kalau menu punya halaman sendiri; yang lain langsung dijalankan. */
 private class Entry(val title: String, val note: String, val icon: ImageVector, val pane: Pane?, val checked: Boolean? = null, val open: () -> Unit) {
+    var trailing: (@Composable () -> Unit)? = null
+        private set
+    var below: (@Composable () -> Unit)? = null
+        private set
+    constructor(title: String, note: String, icon: ImageVector, open: () -> Unit, trailing: @Composable () -> Unit, below: @Composable () -> Unit) :
+        this(title, note, icon, null, null, open) { this.trailing = trailing; this.below = below }
     constructor(title: String, note: String, icon: ImageVector, checked: Boolean? = null, open: () -> Unit) : this(title, note, icon, null, checked, open)
     constructor(title: String, note: String, icon: ImageVector, pane: Pane, open: () -> Unit) : this(title, note, icon, pane, null, open)
 }
@@ -229,10 +260,11 @@ private fun SettingsPanes(
                             headlineContent = { Text(e.title) },
                             supportingContent = { Text(e.note) },
                             leadingContent = { Badge(e.icon) },
-                            trailingContent = e.checked?.let { on -> { Switch(on, { e.open() }) } },
+                            trailingContent = e.trailing ?: e.checked?.let { on -> { Switch(on, { e.open() }) } },
                             colors = ListItemDefaults.colors(containerColor = if (e.pane == current) Picked else Tile),
                             modifier = Modifier.clickable { if (e.pane != null) pane = e.pane else e.open() },
                         )
+                        e.below?.invoke()
                     }
                 }
             }
