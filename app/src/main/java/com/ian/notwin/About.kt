@@ -21,7 +21,7 @@ import androidx.core.graphics.drawable.toBitmap
 
 @Composable
 private fun Panel(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(8.dp), content = content)
+    Column(Modifier.fillMaxWidth().slab(Big, Tile).padding(18.dp), Arrangement.spacedBy(8.dp), content = content)
 
 /** Tombol sesuai keadaan: cek, update sekarang, batal, pasang, hapus. */
 @Composable

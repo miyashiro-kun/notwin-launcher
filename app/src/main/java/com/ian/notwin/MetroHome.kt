@@ -133,6 +133,9 @@ private fun MetroWeather(s: MenuState, modifier: Modifier) {
                 w.temps.take(5).forEachIndexed { i, t ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         MetroLine(if (i == 0) "Kini" else "%02d".format((hour + i) % 24), 12)
+                        // jam pertama mengikuti kondisi saat ini, sisanya ramalan per jam
+                        val at = if (i == 0) w else w.copy(code = w.codes.getOrElse(i) { w.code }, day = w.days.getOrElse(i) { w.day })
+                        Sprite(6, at, Modifier.padding(vertical = 4.dp).size(30.dp))
                         MetroLine("${t.roundToInt()}°", 22, FontWeight.Light)
                     }
                 }
@@ -210,11 +213,7 @@ fun MetroHome(s: MenuState, openAll: () -> Unit) {
     val text = Dark
     Column(Modifier.fillMaxWidth().metroSwipe(toLeft = true, action = openAll)
         .padding(12.dp), Arrangement.spacedBy(TileGap)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Start", Modifier.weight(1f), text, 36.sp, fontWeight = FontWeight.Light)
-            Text(StartLayout.userName, Modifier.padding(end = 10.dp), text, 14.sp, maxLines = 1)
-            Avatar(36) { editing = true }
-        }
+        Text("Start", Modifier.padding(bottom = 10.dp), text, 36.sp, fontWeight = FontWeight.Light)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val unit = (maxWidth - TileGap * 3) / 4
             val medium = unit * 2 + TileGap
@@ -242,10 +241,20 @@ fun MetroHome(s: MenuState, openAll: () -> Unit) {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Pengaturan", Modifier.clickable(onClick = s.openSettings).padding(vertical = 10.dp), text, 14.sp)
-            Spacer(Modifier.weight(1f))
-            Text("Semua aplikasi  →", Modifier.clickable(onClick = openAll).padding(vertical = 10.dp), text, 16.sp)
+        // kartu akun + pengaturan di kiri, semua aplikasi di kanan
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(56.dp), Arrangement.spacedBy(TileGap)) {
+            Row(Modifier.weight(1f).fillMaxHeight().slab(metroShape(), Tile).clickable(onClick = s.openSettings)
+                .padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(36) { editing = true }
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text(StartLayout.userName, color = text, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Pengaturan", color = text.copy(alpha = .75f), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+                }
+            }
+            Box(Modifier.weight(1f).fillMaxHeight().slab(metroShape(), Tile).clickable(onClick = openAll), Alignment.Center) {
+                Text("Semua aplikasi  →", color = text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
     if (editing) PinEditor(s) { editing = false }

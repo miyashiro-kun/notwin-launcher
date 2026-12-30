@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 private fun SectionHead(title: String, icon: ImageVector? = null, label: String = "", onClick: () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         MenuLabel(title, 14, modifier = Modifier.weight(1f), bold = true)
-        if (icon != null) Box(Modifier.size(34.dp).clip(Round).background(Picked).clickable(onClick = onClick), Alignment.Center) {
+        if (icon != null) Box(Modifier.size(34.dp).slab(Round, Picked).clickable(onClick = onClick), Alignment.Center) {
             Icon(icon, label, Modifier.size(18.dp), Dark)
         }
     }
@@ -91,7 +91,7 @@ private fun SearchBar(s: MenuState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun WeatherChip(s: MenuState, modifier: Modifier = Modifier) =
-    Row(modifier.clip(Round).background(Tile).clickable(onClick = s.openDetail).padding(horizontal = 12.dp, vertical = 9.dp),
+    Row(modifier.slab(Round, Tile).clickable(onClick = s.openDetail).padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Humidity, null, Modifier.size(16.dp), Purple)
         MenuLabel("${s.wx.temp}° • Kelembapan ${s.wx.humidity}%", 12, modifier = Modifier.padding(start = 6.dp))
@@ -101,7 +101,7 @@ private fun WeatherChip(s: MenuState, modifier: Modifier = Modifier) =
 @Composable
 private fun LastOpened(s: MenuState, modifier: Modifier = Modifier) {
     val last = s.recent.firstOrNull() ?: return
-    Row(modifier.clip(Round).background(Picked).clickable { s.launch(last.pkg) }.padding(horizontal = 12.dp, vertical = 9.dp),
+    Row(modifier.slab(Round, Picked).clickable { s.launch(last.pkg) }.padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Image(last.icon, null, Modifier.size(24.dp).appIcon())
         MenuLabel("Terakhir dibuka: ${last.label}", 12, modifier = Modifier.weight(1f, fill = false).padding(horizontal = 10.dp))
@@ -159,7 +159,7 @@ private fun BubbleFooter(s: MenuState, openAll: () -> Unit) {
     fun Modifier.float(i: Int) = graphicsLayer { translationY = kotlin.math.sin(phase.value + i * 2f) * 5.dp.toPx() }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
         Box(Modifier.float(0)) { PowerButton { open -> Key(Ic.Power, "Daya", Modifier.size(52.dp), CircleShape, Tile, Dark, open) } }
-        Row(Modifier.float(1).height(60.dp).clip(Round).background(Purple).clickable(onClick = openAll).padding(horizontal = 26.dp),
+        Row(Modifier.float(1).height(60.dp).slab(Round, Purple).clickable(onClick = openAll).padding(horizontal = 26.dp),
             verticalAlignment = Alignment.CenterVertically) { MenuLabel("${s.apps.size} aplikasi", 15, OnAccent, bold = true) }
         Key(Ic.Settings, "Pengaturan", Modifier.float(2).size(44.dp), CircleShape, Picked, Dark, s.openSettings)
     }
@@ -171,7 +171,7 @@ private fun SlideFooter(s: MenuState, openAll: () -> Unit) {
     val scope = rememberCoroutineScope()
     val x = remember { Animatable(0f) }
     val open by rememberUpdatedState(openAll)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp).clip(Round).background(Tile)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp).slab(Round, Tile)) {
         val end = with(LocalDensity.current) { (maxWidth - 60.dp).toPx() }
         MenuLabel("Geser untuk semua aplikasi  ›››", 13, Purple, Modifier.align(Alignment.Center))
         Key(Ic.Grid, "Semua aplikasi", Modifier.graphicsLayer { translationX = x.value }.padding(5.dp).size(50.dp)
@@ -191,9 +191,9 @@ private fun SlideFooter(s: MenuState, openAll: () -> Unit) {
 /** Tombol pil footer Ombak: ikon dalam lingkaran aksen di samping label. */
 @Composable
 private fun WaveKey(icon: ImageVector, label: String, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().height(52.dp).clip(Round).background(Tile).clickable(onClick = onClick).padding(6.dp),
+    Row(Modifier.fillMaxWidth().height(52.dp).slab(Round, Tile).clickable(onClick = onClick).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Purple), Alignment.Center) {
+        Box(Modifier.size(40.dp).slab(CircleShape, Purple), Alignment.Center) {
             Icon(icon, null, Modifier.size(22.dp), OnAccent)
         }
         MenuLabel(label, 13, modifier = Modifier.weight(1f).padding(start = 10.dp), bold = true)
@@ -236,7 +236,7 @@ fun PinnedHome(s: MenuState, openAll: () -> Unit) {
         SectionHead("Terbaru & Saran")
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             s.recent.drop(1).take(6).forEach { app ->
-                Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Picked).clickable { s.launch(app.pkg) }.padding(horizontal = 10.dp, vertical = 8.dp),
+                Row(Modifier.slab(RoundedCornerShape(14.dp), Picked).clickable { s.launch(app.pkg) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Image(app.icon, null, Modifier.size(24.dp).appIcon())
                     MenuLabel(app.label, 12, modifier = Modifier.padding(start = 8.dp))
@@ -261,11 +261,11 @@ fun PinnedHome(s: MenuState, openAll: () -> Unit) {
 fun ClockHome(s: MenuState, openAll: () -> Unit, edit: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().height(148.dp), Arrangement.spacedBy(Gap)) {
-        Column(Modifier.weight(1.8f).fillMaxHeight().rise(1, From.Left).clip(Big).background(Tile), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1.8f).fillMaxHeight().rise(1, From.Left).slab(Big, Tile), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(now.fmt("HH:mm"), color = Purple, fontSize = 58.sp, lineHeight = 64.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             MenuLabel(now.fmt("EEE, d MMM").uppercase(), 16, Purple, bold = true)
         }
-        Column(Modifier.weight(1f).fillMaxHeight().rise(2, From.Right).clip(Big).background(Tile).clickable(onClick = s.openDetail),
+        Column(Modifier.weight(1f).fillMaxHeight().rise(2, From.Right).slab(Big, Tile).clickable(onClick = s.openDetail),
             Arrangement.Center, Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(36.dp))
             Text("${s.wx.temp}°", color = Dark, fontSize = 30.sp, lineHeight = 36.sp)
@@ -289,7 +289,7 @@ fun HelloHome(s: MenuState, openAll: () -> Unit, edit: () -> Unit) {
         WeatherChip(s)
     }
     // kolom cari di sini hanya pintu masuk ke daftar lengkap
-    Row(Modifier.fillMaxWidth().height(50.dp).clip(Round).background(Tile).clickable(onClick = openAll).padding(horizontal = 18.dp),
+    Row(Modifier.fillMaxWidth().height(50.dp).slab(Round, Tile).clickable(onClick = openAll).padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Search, null, Modifier.size(20.dp), Dark)
         MenuLabel("Cari aplikasi atau web", 14, modifier = Modifier.padding(start = 12.dp))
@@ -327,7 +327,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
     ) {
         if (!searching) {
             Row(Modifier.fillMaxWidth().rise(0, From.Left), Arrangement.SpaceBetween) {
-                Row(Modifier.clip(Round).background(Tile).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.slab(Round, Tile).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Ic.Clock, null, Modifier.size(16.dp), Purple)
                     Text(ClockFont.line(now.fmt("HH:mm"), now.fmt(" • EEE, d MMM")), Modifier.padding(start = 6.dp), Dark, 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -335,7 +335,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
             }
             LayoutPlayer(3, Modifier.fillMaxWidth().rise(2, From.Right))
         }
-        Column(Modifier.weight(1f).rise(4).clip(Big).background(Tile).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(Modifier.weight(1f).rise(4).slab(Big, Tile).padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 MenuLabel(if (searching) "Hasil pencarian" else "Semua Aplikasi", 14, Purple, Modifier.weight(1f), bold = true)
                 SortButton(s, sort)
@@ -360,7 +360,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
         SearchBar(s, Modifier.rise(6).focusRequester(focus))
         Row(Modifier.fillMaxWidth().rise(7), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             PowerButton()
-            Box(Modifier.clip(Round).background(Tile).padding(horizontal = 14.dp, vertical = 8.dp)) { MenuLabel("${s.apps.size} aplikasi", 12) }
+            Box(Modifier.slab(Round, Tile).padding(horizontal = 14.dp, vertical = 8.dp)) { MenuLabel("${s.apps.size} aplikasi", 12) }
             CircleBtn(Ic.Settings, "Pengaturan", onClick = s.openSettings)
         }
     } }
@@ -390,7 +390,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
                     Text(now.fmt("EEE, d MMM").uppercase(), Modifier.fillMaxWidth().padding(top = 6.dp), Purple, 9.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false)
                 }
-                Column(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable(onClick = s.openDetail).padding(8.dp),
+                Column(Modifier.fillMaxWidth().slab(Big, Tile).clickable(onClick = s.openDetail).padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     MenuLabel("${s.wx.temp}°", 24)
                     Sprite(6, s.wx, Modifier.size(32.dp))
@@ -409,7 +409,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
             SearchBar(s, Modifier.rise(1, From.Right).focusRequester(focus))
             if (!searching) LayoutPlayer(4, Modifier.fillMaxWidth().rise(3, From.Right))
-            Column(Modifier.weight(1f).rise(4).clip(Big).background(Tile).padding(8.dp)) {
+            Column(Modifier.weight(1f).rise(4).slab(Big, Tile).padding(8.dp)) {
                 Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     MenuLabel(if (searching) "Hasil pencarian" else "Semua Aplikasi", 14, Purple, Modifier.weight(1f), bold = true)
                     SortButton(s, sort)
@@ -419,7 +419,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
                         var menu by remember { mutableStateOf(false) }
                         Box(Modifier.rise(5 + s.apps.indexOf(app) % 10, From.Right)) {
                             Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Picked)
+                                Modifier.fillMaxWidth().slab(RoundedCornerShape(18.dp), Picked)
                                     .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true })
                                     .padding(horizontal = 10.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -448,7 +448,7 @@ fun OrbitHome(s: MenuState, openAll: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
         val radius = maxWidth / 2 - 30.dp
         if (MusicStyle.enabled) AudioBars(m.playing, Purple, Modifier.size(maxWidth * .56f), BarsRing)
-        Column(Modifier.size(maxWidth * .38f).clip(CircleShape).background(Tile).clickable(enabled = MusicStyle.enabled, onClick = m.play),
+        Column(Modifier.size(maxWidth * .38f).slab(CircleShape, Tile).clickable(enabled = MusicStyle.enabled, onClick = m.play),
             Arrangement.Center, Alignment.CenterHorizontally) {
             MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true, font = ClockFont.family)
             MenuLabel(if (m.playing && MusicStyle.enabled) m.title else now.fmt("EEE, d MMM"), 11, modifier = Modifier.padding(horizontal = 12.dp))
@@ -472,7 +472,7 @@ fun BentoHome(s: MenuState, openAll: () -> Unit) {
             MenuLabel(now.fmt("HH:mm"), 46, OnAccent, bold = true, font = ClockFont.family)
             MenuLabel(now.fmt("EEEE, d MMMM"), 12, OnAccent)
         }
-        Column(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(Tile).clickable(onClick = s.openDetail),
+        Column(Modifier.weight(1f).fillMaxHeight().slab(CircleShape, Tile).clickable(onClick = s.openDetail),
             Arrangement.Center, Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(38.dp))
             MenuLabel("${s.wx.temp}°", 30)
@@ -480,7 +480,7 @@ fun BentoHome(s: MenuState, openAll: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().height(168.dp), Arrangement.spacedBy(8.dp)) {
         if (MusicStyle.enabled) {
-            Column(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxHeight().slab(Big, Tile).padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
                 MenuLabel(m.title, 13, bold = true)
                 AudioBars(m.playing, Purple, Modifier.fillMaxWidth().height(70.dp))
                 MiniControls(m, Dark)
@@ -488,7 +488,7 @@ fun BentoHome(s: MenuState, openAll: () -> Unit) {
         }
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
             list.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth().weight(1f).clip(Big).background(Tile), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().weight(1f).slab(Big, Tile), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                     row.forEach { LiveIcon(it, s, 44) }
                 }
             }
@@ -550,7 +550,7 @@ fun DeckHome(s: MenuState, openAll: () -> Unit) {
             scaleX = k; scaleY = k
             translationX = off * size.width * .12f
             alpha = 1f - kotlin.math.abs(off) * .35f
-        }.clip(RoundedCornerShape(28.dp)).background(Tile).clickable { s.launch(app.pkg) },
+        }.slab(RoundedCornerShape(28.dp), Tile).clickable { s.launch(app.pkg) },
             Arrangement.Center, Alignment.CenterHorizontally) {
             Image(app.icon, null, Modifier.size(88.dp).appIcon())
             MenuLabel(app.label, 15, modifier = Modifier.padding(12.dp), bold = true)
@@ -600,7 +600,7 @@ fun VinylHome(s: MenuState, openAll: () -> Unit) {
             MiniControls(m, Dark)
         }
     }
-    Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(8.dp), Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().slab(Round, Tile).padding(8.dp), Arrangement.SpaceEvenly) {
         s.featured(5).forEach { LiveIcon(it, s, 46) }
     }
     BottomBar(s, "Semua aplikasi", false, openAll)
@@ -627,7 +627,7 @@ fun FanHome(s: MenuState, openAll: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MenuLabel(now.fmt("HH:mm"), 30, Purple, bold = true, font = ClockFont.family)
             MenuLabel(now.fmt("EEE, d MMM"), 11)
-            Row(Modifier.padding(top = 4.dp).clip(Round).background(Tile).clickable(onClick = s.openDetail)
+            Row(Modifier.padding(top = 4.dp).slab(Round, Tile).clickable(onClick = s.openDetail)
                 .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Sprite(6, s.wx, Modifier.size(20.dp))
                 MenuLabel("${s.wx.temp}°", 14, modifier = Modifier.padding(start = 6.dp), bold = true)
@@ -647,12 +647,12 @@ fun BubbleHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Avatar(56, s.openLayouts)
-        Column(Modifier.weight(1f).clip(RoundedCornerShape(8.dp, 28.dp, 28.dp, 28.dp)).background(Tile)
+        Column(Modifier.weight(1f).slab(RoundedCornerShape(8.dp, 28.dp, 28.dp, 28.dp), Tile)
             .padding(horizontal = 16.dp, vertical = 9.dp)) {
             MenuLabel(greeting(now.fmt("H").toInt()), 12)
             MenuLabel(StartLayout.userName, 18, Purple, bold = true)
         }
-        Column(Modifier.size(64.dp).clip(CircleShape).background(Picked).clickable(onClick = s.openDetail),
+        Column(Modifier.size(64.dp).slab(CircleShape, Picked).clickable(onClick = s.openDetail),
             Arrangement.Center, Alignment.CenterHorizontally) {
             MenuLabel(now.fmt("HH:mm"), 14, bold = true, font = ClockFont.family)
             MenuLabel("${s.wx.temp}°", 12)
@@ -682,7 +682,7 @@ fun WaveHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     val phase = rememberLoop(2800)
     val color = Purple
-    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable(onClick = s.openDetail).padding(horizontal = 18.dp, vertical = 12.dp),
+    Row(Modifier.fillMaxWidth().slab(Big, Tile).clickable(onClick = s.openDetail).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         MenuLabel(now.fmt("HH:mm"), 44, color, bold = true, font = ClockFont.family)
         Box(Modifier.padding(horizontal = 14.dp).size(2.dp, 40.dp).background(Picked))
@@ -695,7 +695,7 @@ fun WaveHome(s: MenuState, openAll: () -> Unit) {
             MenuLabel("${s.wx.temp}°", 14, bold = true)
         }
     }
-    Box(Modifier.fillMaxWidth().height(170.dp).clip(Big).background(Tile)) {
+    Box(Modifier.fillMaxWidth().height(170.dp).slab(Big, Tile)) {
         Canvas(Modifier.fillMaxSize()) {
             for (layer in 0..2) {
                 val path = Path()
@@ -742,7 +742,7 @@ fun FlipHome(s: MenuState, openAll: () -> Unit) {
         val pop = rememberPop(i * 2)
         Row(Modifier.fillMaxWidth().graphicsLayer {
             rotationX = (1f - pop.value) * -90f; transformOrigin = TransformOrigin(.5f, 0f); alpha = pop.value.coerceIn(0f, 1f)
-        }.clip(RoundedCornerShape(16.dp)).background(Tile).clickable { s.launch(app.pkg) }.padding(10.dp),
+        }.slab(RoundedCornerShape(16.dp), Tile).clickable { s.launch(app.pkg) }.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Image(app.icon, null, Modifier.size(30.dp).appIcon())
             MenuLabel(app.label.uppercase(), 13, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), bold = true)

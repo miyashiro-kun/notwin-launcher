@@ -24,15 +24,17 @@ fun gradientMid() = deep(lerp(Theme.accent, Theme.accent2, .5f))
 fun Modifier.themeBg(color: Color) = if (Theme.gradient) background(gradientBrush()) else background(color)
 
 // halaman penuh dibuat lebih pekat supaya teks tetap terbaca
-val PageBg get() = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
-val Tile get() = if (Theme.gradient) lerp(gradientMid(), Color.White, if (Theme.dark) .1f else .5f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
-val Picked get() = lerp(Tile, Theme.accent, .18f)
-val Big = RoundedCornerShape(24.dp)
+val PageBg get() = if (Theme.clay) clayTint(.12f) else if (Theme.neo) NeoPaper else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
+val Tile get() = if (Theme.clay) (if (Theme.dark) lerp(Color(0xFF393545), Theme.accent, .14f) else lerp(Color.White, Theme.accent, .07f)) else if (Theme.neo) (if (Theme.dark) Color(0xFF29272E) else Color.White) else if (Theme.gradient) lerp(gradientMid(), Color.White, if (Theme.dark) .1f else .5f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
+val Picked get() = lerp(Tile, Theme.accent, if (Theme.neo) .45f else if (Theme.clay) .3f else .18f)
+val Big get() = RoundedCornerShape(if (Theme.neo) 8.dp else if (Theme.clay) 28.dp else 24.dp)
 /** Jarak antar permukaan: tepi layar, start menu, taskbar, dan antar kartu. */
 val Gap = 10.dp
 
 /** Garis tepi kaca: terang di atas, memudar ke bawah. Hanya aktif di tema Glass. */
-fun Modifier.glassEdge(shape: Shape) = if (!Theme.glass) this else border(
+fun Modifier.glassEdge(shape: Shape) = if (Theme.clay) border(
+    3.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (Theme.dark) .2f else .9f), Color.Black.copy(alpha = .12f))), shape,
+) else if (Theme.neo) border(3.dp, NeoInk, shape) else if (!Theme.glass) this else border(
     1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), shape,
 )
 
@@ -73,7 +75,7 @@ fun PageTitle(title: String, note: String) = Column(Modifier.padding(start = 8.d
 fun PickCard(name: String, on: Boolean, modifier: Modifier, pick: () -> Unit, preview: @Composable () -> Unit) {
     val border by androidx.compose.animation.animateColorAsState(if (on) Theme.accent else Color.Transparent, label = "pilih")
     Column(
-        modifier.clip(Big).background(if (on) Picked else Tile).border(2.dp, border, Big).padding(12.dp),
+        modifier.slab(Big, if (on) Picked else Tile).border(2.dp, border, Big).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {

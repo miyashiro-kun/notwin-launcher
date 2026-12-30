@@ -59,13 +59,12 @@ private fun ShapeFooter(s: MenuState, openAll: () -> Unit) {
         PowerButton { open ->
             Key(Ic.Power, "Daya", Modifier.size(56.dp), RoundedCornerShape(50, 50, 12, 50), Picked, Dark, open)
         }
-        Row(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(corner, 50 - corner, corner, 50 - corner))
-            .background(Purple).clickable(onClick = openAll), Arrangement.Center, Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).height(56.dp).slab(RoundedCornerShape(corner, 50 - corner, corner, 50 - corner), Purple).clickable(onClick = openAll), Arrangement.Center, Alignment.CenterVertically) {
             MenuLabel("Semua aplikasi", 14, OnAccent, bold = true)
         }
         Box(Modifier.size(56.dp), Alignment.Center) {
             Box(Modifier.matchParentSize().graphicsLayer { rotationZ = phase.value * 57.2958f }
-                .clip(RoundedCornerShape(34)).background(Picked))
+                .slab(RoundedCornerShape(34), Picked))
             Key(Ic.Settings, "Pengaturan", Modifier.size(56.dp), CircleShape, Color.Transparent, Dark, s.openSettings)
         }
     }
@@ -108,7 +107,7 @@ private fun DayScene(hour: Int, modifier: Modifier) = Canvas(modifier) {
 @Composable
 private fun Header(s: MenuState) {
     val now = rememberNow()
-    Row(Modifier.fillMaxWidth().rise(0).clip(CircleShape).background(Picked).clickable(onClick = s.openDetail)
+    Row(Modifier.fillMaxWidth().rise(0).slab(CircleShape, Picked).clickable(onClick = s.openDetail)
         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(now.fmt("HH:mm"), Modifier.weight(1f), Dark, 28.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
         Text("${s.wx.temp}° ${s.wx.city}", color = Purple, maxLines = 1)
@@ -117,7 +116,7 @@ private fun Header(s: MenuState) {
 
 @Composable
 private fun AppBall(app: App, size: Dp, modifier: Modifier = Modifier) =
-    Box(modifier.size(size).clip(CircleShape).background(Tile), Alignment.Center) {
+    Box(modifier.size(size).slab(CircleShape, Tile), Alignment.Center) {
         Image(app.icon, app.label, Modifier.size(size * .68f).clip(CircleShape))
     }
 
@@ -146,7 +145,7 @@ fun MorphHome(s: MenuState, openAll: () -> Unit) {
                 val i = r * 4 + c
                 val pop = rememberPop(i)
                 Box(Modifier.weight(1f).aspectRatio(1f).graphicsLayer { scaleX = pop.value; scaleY = pop.value }
-                    .clip(morph(i)).background(Picked).clickable { s.launch(app.pkg) }, Alignment.Center) {
+                    .slab(morph(i), Picked).clickable { s.launch(app.pkg) }, Alignment.Center) {
                     Image(app.icon, app.label, Modifier.size(44.dp).appIcon())
                 }
             }
@@ -177,7 +176,7 @@ fun DashboardHome(s: MenuState, openAll: () -> Unit) {
             notes.forEachIndexed { i, n -> Box(Modifier.rise(2 + i, From.Left)) { InlineNotif(n) } }
             LayoutPlayer(4, Modifier.fillMaxWidth())
         }
-        Column(Modifier.clip(Round).background(Tile).padding(6.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.slab(Round, Tile).padding(6.dp), Arrangement.spacedBy(8.dp)) {
             s.featured(6).forEach { LiveIcon(it, s, 50, shape = CircleShape) }
             Key(Ic.Grid, "Semua aplikasi", Modifier.size(50.dp), CircleShape, Purple, OnAccent, openAll)
             Key(Ic.Settings, "Pengaturan", Modifier.size(50.dp), CircleShape, Picked, Dark, s.openSettings)
@@ -225,10 +224,10 @@ fun MagazineHome(s: MenuState, openAll: () -> Unit) {
 fun PagedHome(s: MenuState, openAll: () -> Unit) {
     val now = rememberNow()
     Row(Modifier.fillMaxWidth().clip(Big).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.size(132.dp).rise(1, From.Pop).clip(CircleShape).background(Purple), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.size(132.dp).rise(1, From.Pop).slab(CircleShape, Purple), Arrangement.Center, Alignment.CenterHorizontally) {
             MenuLabel(now.fmt("HH:mm"), 30, OnAccent, bold = true, font = ClockFont.family)
         }
-        Column(Modifier.size(132.dp).rise(2, From.Pop).clip(Big).background(Tile).clickable(onClick = s.openDetail), Arrangement.Center, Alignment.CenterHorizontally) {
+        Column(Modifier.size(132.dp).rise(2, From.Pop).slab(Big, Tile).clickable(onClick = s.openDetail), Arrangement.Center, Alignment.CenterHorizontally) {
             Sprite(6, s.wx, Modifier.size(44.dp))
             MenuLabel("${s.wx.temp}° · ${s.wx.humidity}%", 15)
         }
@@ -236,13 +235,13 @@ fun PagedHome(s: MenuState, openAll: () -> Unit) {
     }
     val pages = s.featured(24).chunked(8)
     val pager = rememberPagerState { pages.size }
-    HorizontalPager(pager, Modifier.fillMaxWidth().height(176.dp).clip(Big).background(Tile)) { p ->
+    HorizontalPager(pager, Modifier.fillMaxWidth().height(176.dp).slab(Big, Tile)) { p ->
         Column(Modifier.padding(8.dp)) { PinGrid(pages[p], s, 4) }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
         repeat(pages.size) { i ->
             val w by animateDpAsState(if (i == pager.currentPage) 24.dp else 8.dp, spring(.5f, 300f), label = "titik")
-            Box(Modifier.padding(3.dp).size(w, 8.dp).clip(Round).background(Purple))
+            Box(Modifier.padding(3.dp).size(w, 8.dp).slab(Round, Purple))
         }
         Spacer(Modifier.weight(1f))
         ExtendedFloatingActionButton(openAll) { Text("Semua") }
@@ -265,9 +264,9 @@ fun TimelineHome(s: MenuState, openAll: () -> Unit) {
             Row(Modifier.fillMaxWidth().height(62.dp).rise(1 + i, From.Right), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(28.dp).fillMaxHeight(), Alignment.Center) {
                     Box(Modifier.width(3.dp).fillMaxHeight().background(Picked))
-                    Box(Modifier.size(if (i == 0) 18.dp else 12.dp).clip(Round).background(Purple))
+                    Box(Modifier.size(if (i == 0) 18.dp else 12.dp).slab(Round, Purple))
                 }
-                Row(Modifier.weight(1f).padding(vertical = 4.dp).clip(Big).background(if (i == 0) Picked else Tile)
+                Row(Modifier.weight(1f).padding(vertical = 4.dp).slab(Big, if (i == 0) Picked else Tile)
                     .clickable { s.launch(app.pkg) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(app.icon, null, Modifier.size(32.dp).appIcon())
                     MenuLabel(app.label, 14, modifier = Modifier.weight(1f).padding(start = 12.dp))
@@ -299,7 +298,7 @@ fun ControlHome(s: MenuState, openAll: () -> Unit) {
     }
     MusicPlayer()
     NotifListener.items.firstOrNull()?.let { InlineNotif(it) }
-    Row(Modifier.fillMaxWidth().clip(Round).background(Tile).padding(8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().slab(Round, Tile).padding(8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         Key(Ic.Grid, "Semua aplikasi", Modifier.size(48.dp), CircleShape, Purple, OnAccent, openAll)
         s.featured(10).forEach { LiveIcon(it, s, 48) }
     }
@@ -308,7 +307,7 @@ fun ControlHome(s: MenuState, openAll: () -> Unit) {
 @Composable
 fun MosaicHome(s: MenuState, openAll: () -> Unit) {
     Column(
-        Modifier.padding(start = 10.dp).rise(0, From.Left).clip(RoundedCornerShape(28.dp)).background(Tile)
+        Modifier.padding(start = 10.dp).rise(0, From.Left).slab(RoundedCornerShape(28.dp), Tile)
             .padding(horizontal = 22.dp, vertical = 10.dp),
     ) {
         Text(rememberTime("EEEE"), color = Purple, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Black)
@@ -416,7 +415,7 @@ fun AccordionHome(s: MenuState, openAll: () -> Unit) {
         val fill by androidx.compose.animation.animateColorAsState(if (on) Picked else Tile, label = "warna")
         Column(Modifier.fillMaxWidth().rise(1 + id).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(fill)) {
             Row(Modifier.fillMaxWidth().clickable { pick(if (on) -1 else id) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(if (on) 16.dp else 24.dp)).background(Purple), Alignment.Center) {
+                Box(Modifier.size(48.dp).slab(RoundedCornerShape(if (on) 16.dp else 24.dp), Purple), Alignment.Center) {
                     Icon(icon, null, Modifier.size(24.dp), OnAccent)
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -443,7 +442,7 @@ fun AccordionHome(s: MenuState, openAll: () -> Unit) {
 fun RailHome(s: MenuState, openAll: () -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Gap)) {
         Column(
-            Modifier.width(60.dp).rise(1, From.Left).clip(Round).background(Picked).padding(vertical = 8.dp),
+            Modifier.width(60.dp).rise(1, From.Left).slab(Round, Picked).padding(vertical = 8.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
         ) {
             MorphButton(Ic.Grid, "Semua aplikasi", Modifier.size(48.dp), true, onClick = openAll)
@@ -491,7 +490,7 @@ fun WheelHome(s: MenuState, openAll: () -> Unit) {
                 Modifier.offset((r * cos(a)).toFloat().dp, (r * sin(a)).toFloat().dp).clip(CircleShape).clickable { s.launch(app.pkg) })
         }
         apps.getOrNull(picked)?.let { app ->
-            Column(Modifier.size(128.dp).clip(CircleShape).background(Picked).clickable { s.launch(app.pkg) },
+            Column(Modifier.size(128.dp).slab(CircleShape, Picked).clickable { s.launch(app.pkg) },
                 Arrangement.Center, Alignment.CenterHorizontally) {
                 Image(app.icon, null, Modifier.size(56.dp).clip(CircleShape))
                 Text(app.label, Modifier.padding(horizontal = 12.dp), Dark, 13.sp, maxLines = 1)
@@ -518,7 +517,7 @@ fun SwipeHome(s: MenuState, openAll: () -> Unit) {
                     Modifier.size(220.dp, 260.dp).graphicsLayer {
                         if (depth == 0) { translationX = x.value; rotationZ = x.value / 30f }
                         else { translationY = -depth * 16.dp.toPx(); scaleX = 1f - depth * .08f; scaleY = scaleX }
-                    }.clip(Big).background(if (depth == 0) Picked else Tile)
+                    }.slab(Big, if (depth == 0) Picked else Tile)
                         .then(if (depth > 0) Modifier else Modifier.clickable { s.launch(app.pkg) }.pointerInput(app.pkg, apps.size) {
                             detectHorizontalDragGestures(
                                 onDragCancel = { scope.launch { x.animateTo(0f) } },
@@ -600,7 +599,7 @@ fun SlingHome(s: MenuState, openAll: () -> Unit) {
             AppBall(app, size.coerceAtLeast(0.dp), Modifier.offset((116 * cos(a)).toFloat().dp, (116 * sin(a)).toFloat().dp)
                 .clip(CircleShape).clickable { s.launch(app.pkg) })
         }
-        Box(Modifier.graphicsLayer { translationX = shown.x; translationY = shown.y }.size(84.dp).clip(CircleShape).background(Purple)
+        Box(Modifier.graphicsLayer { translationX = shown.x; translationY = shown.y }.size(84.dp).slab(CircleShape, Purple)
             .pointerInput(apps) {
                 fun release() { held = false; pull = Offset.Zero }
                 detectDragGestures(

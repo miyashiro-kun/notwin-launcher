@@ -138,7 +138,8 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                     Item("Ikon Start", Ic.Grid) { go(actions.startIcon) }
                     if (!isDefault) Item("Jadikan launcher default", Ic.Home) { system(Intent(Settings.ACTION_HOME_SETTINGS)) }
                     val inset = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
-                    Segments(StyleNames, Theme.style, inset) { Theme.set(prefs, newStyle = it) }
+                    Segments(StyleNames.take(3), Theme.style, inset) { Theme.set(prefs, newStyle = it) }
+                    Segments(StyleNames.drop(3), Theme.style - 3, inset) { Theme.set(prefs, newStyle = it + 3) }
                     Segments(BaseNames, Theme.base, inset) { Theme.set(prefs, newBase = it) }
                 }
             }

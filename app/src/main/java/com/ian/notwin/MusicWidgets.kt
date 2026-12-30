@@ -312,7 +312,7 @@ private fun MusicFace(style: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(300f / 198f)) {
         CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / 300f, 1f)) {
             val shape = if (style == 16) TicketShape else RoundedCornerShape(24.dp)
-            Box(Modifier.fillMaxSize().clip(shape).background(p.bg)) {
+            Box(Modifier.fillMaxSize().slab(shape, p.bg)) {
                 when (style) {
                     1 -> QueueStrip(track, a, p)
                     2 -> FullArt(track, a, p)
@@ -410,7 +410,7 @@ private fun playPainter(t: Track) = painterResource(if (t.playing) R.drawable.ic
 /** Tombol putar/jeda; [filled] memberi lingkaran berwarna aksen. */
 @Composable
 private fun Play(t: Track, a: Actions, p: Pal, size: Int = 48, filled: Boolean = true) =
-    Box(Modifier.size(size.dp).clip(Round).background(if (filled) p.accent else Color.Transparent).clickable(onClick = a::play), Alignment.Center) {
+    Box(Modifier.size(size.dp).slab(Round, if (filled) p.accent else Color.Transparent).clickable(onClick = a::play), Alignment.Center) {
         Icon(playPainter(t), if (t.playing) "Jeda" else "Putar", Modifier.size((size / 2).dp), if (filled) p.onAccent else p.ink)
     }
 
@@ -438,7 +438,7 @@ private fun Seek(t: Track, a: Actions, p: Pal, wavy: Boolean = false, color: Col
 @Composable
 private fun OutputChip(t: Track, a: Actions, p: Pal, icon: ImageVector) =
     Row(
-        Modifier.widthIn(max = 170.dp).clip(Round).background(p.strip).clickable(onClick = a::output).padding(horizontal = 10.dp, vertical = 4.dp),
+        Modifier.widthIn(max = 170.dp).slab(Round, p.strip).clickable(onClick = a::output).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(14.dp), p.ink)
@@ -661,7 +661,7 @@ private fun Compact(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMaxSize(
 @Composable
 private fun ClassicPlayer(t: Track) {
     val a = Actions(LocalContext.current, t)
-    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(140.dp).slab(Soft, Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1))))
             .clickable(onClick = a::openPlayerAccess), Alignment.Center) {
             if (t.art != null) Image(t.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -674,7 +674,7 @@ private fun ClassicPlayer(t: Track) {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp)) {
                 @Composable
                 fun Control(icon: Int, click: () -> Unit) = Box(
-                    Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable(onClick = click), Alignment.Center,
+                    Modifier.size(44.dp, 36.dp).slab(Round, Purple).clickable(onClick = click), Alignment.Center,
                 ) { Icon(painterResource(icon), null, Modifier.size(20.dp), OnAccent) }
                 Control(R.drawable.ic_prev, a::prev)
                 Control(if (t.playing) R.drawable.ic_pause else R.drawable.ic_play, a::play)
@@ -702,7 +702,7 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                 Column {
                     TopBar(close)
                     PageTitle("Widget musik", "Ketuk gaya yang ingin dipakai")
-                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { show(!MusicStyle.enabled) }.padding(18.dp),
+                    Row(Modifier.fillMaxWidth().slab(Big, Tile).clickable { show(!MusicStyle.enabled) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Tampilkan widget musik")
@@ -711,7 +711,7 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                         Switch(MusicStyle.enabled, ::show)
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
+                    Row(Modifier.fillMaxWidth().slab(Big, Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Ikuti warna aksen")
@@ -753,7 +753,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
     val ink = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
     val p = Pal(Tile, Picked, ink, Theme.accent)
     if (variant == 0) {
-        Row(modifier.clip(Big).background(Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.slab(Big, Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Art(t.art, Modifier.size(62.dp).rise(3, From.Pop), 14, a::openPlayerAccess)
             Column(Modifier.weight(1f).padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Line(t.title, 13, p.ink, Modifier.basicMarquee(), bold = true)
@@ -767,7 +767,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
         return
     }
     val compact = variant == 4
-    Box(modifier.height(if (compact) 116.dp else 140.dp).clip(Big).background(Tile)) {
+    Box(modifier.height(if (compact) 116.dp else 140.dp).slab(Big, Tile)) {
         // layout tab: sampul juga menjadi latar samar
         if (variant == 3 && t.art != null) {
             val blur = remember(t.art) {
@@ -784,8 +784,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     @Composable
                     fun Control(painter: Painter, label: String, filled: Boolean, click: () -> Unit) = Box(
-                        Modifier.size(if (compact) 32.dp else 50.dp, if (compact) 30.dp else 40.dp).clip(Round)
-                            .background(if (filled) p.accent else if (compact) Picked else Color.Transparent)
+                        Modifier.size(if (compact) 32.dp else 50.dp, if (compact) 30.dp else 40.dp).slab(Round, if (filled) p.accent else if (compact) Picked else Color.Transparent)
                             .clickable(onClick = click),
                         Alignment.Center,
                     ) { Icon(painter, label, Modifier.size(if (compact) 14.dp else 20.dp), if (filled) p.onAccent else p.ink) }
@@ -920,9 +919,9 @@ private fun Vinyl(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
 private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     val spin = rememberSpin(t.playing, 140f)
     val shell = lerp(p.accent, Color.Black, .6f)
-    Box(Modifier.offset(14.dp, 10.dp).size(272.dp, 138.dp).clip(RoundedCornerShape(14.dp)).background(shell))
+    Box(Modifier.offset(14.dp, 10.dp).size(272.dp, 138.dp).slab(RoundedCornerShape(14.dp), shell))
     Row(
-        Modifier.offset(28.dp, 18.dp).size(244.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(p.strip).padding(6.dp),
+        Modifier.offset(28.dp, 18.dp).size(244.dp, 48.dp).slab(RoundedCornerShape(8.dp), p.strip).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Art(t.art, Modifier.size(36.dp), 6, a::openPlayerAccess)
@@ -959,8 +958,7 @@ private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize())
     Row(Modifier.offset(14.dp, 156.dp).size(272.dp, 32.dp), Arrangement.spacedBy(4.dp)) {
         @Composable
         fun Key(painter: Painter, label: String, main: Boolean, click: () -> Unit) = Box(
-            Modifier.weight(if (main) 1.6f else 1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
-                .background(if (main) p.accent else p.strip).clickable(onClick = click),
+            Modifier.weight(if (main) 1.6f else 1f).fillMaxHeight().slab(RoundedCornerShape(6.dp), if (main) p.accent else p.strip).clickable(onClick = click),
             Alignment.Center,
         ) { Icon(painter, label, Modifier.size(17.dp), if (main) p.onAccent else p.ink) }
         Key(rememberVectorPainter(Ic.Shuffle), "Acak", false, a::shuffle)
@@ -977,7 +975,7 @@ private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize())
 private fun RetroRadio(t: Track, a: Actions, p: Pal) =
     Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
         // skala tuner: jarum merah adalah posisi lagu, geser untuk mencari
-        Box(Modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(12.dp)).background(p.strip)) {
+        Box(Modifier.fillMaxWidth().height(66.dp).slab(RoundedCornerShape(12.dp), p.strip)) {
             Scrubber(t, a, Modifier.fillMaxSize()) { at ->
                 val pad = 12.dp.toPx()
                 val width = size.width - pad * 2
@@ -996,7 +994,7 @@ private fun RetroRadio(t: Track, a: Actions, p: Pal) =
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // kisi speaker dengan sampul di tengahnya
-            Box(Modifier.size(88.dp).clip(Round).background(p.ink), Alignment.Center) {
+            Box(Modifier.size(88.dp).slab(Round, p.ink), Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val step = 8.dp.toPx()
                     for (i in 0..11) for (j in 0..11)
@@ -1349,7 +1347,7 @@ private fun CoverStack(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize(
             Line("${clock(t.position)} / ${clock(t.duration)}", 10, p.sub)
         }
         Box(
-            Modifier.size(96.dp, 52.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(p.accent).clickable(onClick = a::play),
+            Modifier.size(96.dp, 52.dp).slab(RoundedCornerShape(corner.coerceAtLeast(0.dp)), p.accent).clickable(onClick = a::play),
             Alignment.Center,
         ) { Icon(playPainter(t), if (t.playing) "Jeda" else "Putar", Modifier.size(26.dp), p.onAccent) }
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -1448,10 +1446,10 @@ private fun Jelly(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
         Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, onClick = a::like)
     }
-    Box(Modifier.offset(12.dp, 82.dp).size(if (side < 0) 46.dp else 36.dp).clip(Round).background(if (side < 0) p.accent else p.strip), Alignment.Center) {
+    Box(Modifier.offset(12.dp, 82.dp).size(if (side < 0) 46.dp else 36.dp).slab(Round, if (side < 0) p.accent else p.strip), Alignment.Center) {
         Btn(painterResource(R.drawable.ic_prev), "Sebelumnya", if (side < 0) p.onAccent else p.ink, onClick = a::prev)
     }
-    Box(Modifier.offset(if (side > 0) 242.dp else 252.dp, 82.dp).size(if (side > 0) 46.dp else 36.dp).clip(Round).background(if (side > 0) p.accent else p.strip), Alignment.Center) {
+    Box(Modifier.offset(if (side > 0) 242.dp else 252.dp, 82.dp).size(if (side > 0) 46.dp else 36.dp).slab(Round, if (side > 0) p.accent else p.strip), Alignment.Center) {
         Btn(painterResource(R.drawable.ic_next), "Berikutnya", if (side > 0) p.onAccent else p.ink, onClick = a::next)
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1530,7 +1528,7 @@ private fun Boat(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     Line(level?.let { "Volume ${(it * 100).roundToInt()}%" } ?: "${clock(seek?.let { (it * t.duration).toLong() } ?: t.position)} / ${clock(t.duration)}",
         10, p.sub, Modifier.offset(14.dp, 58.dp))
     Row(
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).clip(Round).background(p.strip).padding(horizontal = 8.dp, vertical = 3.dp),
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).slab(Round, p.strip).padding(horizontal = 8.dp, vertical = 3.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         Btn(Ic.Shuffle, "Acak", p.ink, 30, 18, a::shuffle)
@@ -1558,7 +1556,7 @@ private fun Oscilloscope(t: Track, a: Actions, p: Pal) = Column(
         Btn(if (t.liked) Ic.HeartFull else Ic.Heart, "Suka", p.accent, 30, 18, a::like)
     }
 
-    Box(Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(p.strip)) {
+    Box(Modifier.fillMaxWidth().height(84.dp).slab(RoundedCornerShape(14.dp), p.strip)) {
         Scrubber(t, a, Modifier.fillMaxSize()) { at ->
             val midY = size.height / 2f
 
@@ -1820,7 +1818,7 @@ private fun SilkRibbon(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize(
                 Btn(Ic.Shuffle, "Acak", p.ink, 30, 18, a::shuffle)
                 Prev(a, p, 34)
                 Box(
-                    Modifier.size(pillW, 42.dp).clip(RoundedCornerShape(pillR)).background(p.accent).clickable(onClick = a::play),
+                    Modifier.size(pillW, 42.dp).slab(RoundedCornerShape(pillR), p.accent).clickable(onClick = a::play),
                     Alignment.Center,
                 ) { Icon(playPainter(t), if (t.playing) "Jeda" else "Putar", Modifier.size(22.dp), p.onAccent) }
                 NextBtn(a, p, 34)
@@ -1932,7 +1930,7 @@ private fun GuitarStrings(t: Track, a: Actions, p: Pal) = Column(
     }
 
     Canvas(
-        Modifier.fillMaxWidth().height(84.dp).clip(RoundedCornerShape(14.dp)).background(p.strip)
+        Modifier.fillMaxWidth().height(84.dp).slab(RoundedCornerShape(14.dp), p.strip)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

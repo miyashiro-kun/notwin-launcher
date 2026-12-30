@@ -199,16 +199,16 @@ class MainActivity : ComponentActivity() {
                 ), showHomeMenu) { homeMenu = null }
             }
             Row(
-                Modifier.padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .themeBg(Tile).glassEdge(RoundedCornerShape(26.dp)).padding(8.dp),
+                Modifier.padding(Gap).fillMaxWidth().clip(neoShape(RoundedCornerShape(26.dp)))
+                    .themeBg(Tile).glassEdge(neoShape(RoundedCornerShape(26.dp))).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 val corner by animateDpAsState(if (open) 24.dp else 16.dp, spring(.4f, 400f), label = "start")
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(corner.coerceAtLeast(0.dp))).background(Purple).clickable { open = !open }, Alignment.Center) {
+                Box(Modifier.size(48.dp).slab(RoundedCornerShape(corner.coerceAtLeast(0.dp)), Purple).clickable { open = !open }, Alignment.Center) {
                     StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                 }
                 Row(
-                    Modifier.width(108.dp).height(48.dp).clip(Round).background(lerp(Tile, Dark, .12f))
+                    Modifier.width(108.dp).height(48.dp).slab(Round, lerp(Tile, Dark, .12f))
                         .clickable { open = true; focusSearch++ }.padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -224,14 +224,10 @@ class MainActivity : ComponentActivity() {
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(
-                                    Modifier.size(40.dp).clip(RoundedCornerShape(14.dp))
-                                        .background(lerp(Tile, Color(tint), .25f))
+                                    Modifier.size(40.dp).slab(RoundedCornerShape(14.dp), lerp(Tile, Color(tint), .25f))
                                         .combinedClickable(onClick = { launch(app.pkg) }, onLongClick = { menu = true }),
                                     Alignment.Center,
                                 ) { Image(app.icon, app.label, Modifier.size(28.dp).appIcon()) }
-                                // garis untuk aplikasi terakhir dipakai, titik untuk yang lain
-                                Box(Modifier.padding(top = 3.dp).size(if (app.pkg == recent.firstOrNull { it in byPkg }) 14.dp else 4.dp, 4.dp)
-                                    .clip(Round).background(Purple))
                             }
                             NiceMenu(app, menu, { menu = false }) {
                                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {

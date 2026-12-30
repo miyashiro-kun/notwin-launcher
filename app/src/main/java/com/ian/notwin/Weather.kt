@@ -57,6 +57,8 @@ data class Wx(
     val aqi: Int? = null, val hours: List<String> = emptyList(), val temps: List<Float> = emptyList(),
     val rainSum: String = "--", val sunrise: String = "--:--", val sunset: String = "--:--",
     val visibility: String = "--", val dew: String = "--",
+    /** Kode cuaca dan siang/malam per jam, sejajar dengan [temps]. */
+    val codes: List<Int> = emptyList(), val days: List<Boolean> = emptyList(),
 ) {
     val desc get() = when (code) {
         0 -> "Cerah"; 1, 2 -> "Cerah berawan"; 3 -> "Mendung"; 45, 48 -> "Berkabut"
@@ -79,7 +81,7 @@ private fun fetchWx(c: Context, lat: String, lon: String): Wx? = runCatching {
     val at = "latitude=$lat&longitude=$lon"
     val j = JSONObject(URL("https://api.open-meteo.com/v1/forecast?$at&timezone=auto&forecast_days=2" +
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,pressure_msl,visibility,dew_point_2m" +
-        "&hourly=temperature_2m,precipitation_probability" +
+        "&hourly=temperature_2m,precipitation_probability,weather_code,is_day" +
         "&daily=temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset,precipitation_sum").readText())
     val cur = j.getJSONObject("current")
     val hourly = j.getJSONObject("hourly")
@@ -108,6 +110,8 @@ private fun fetchWx(c: Context, lat: String, lon: String): Wx? = runCatching {
         sunset = daily.getJSONArray("sunset").getString(0).substring(11, 16),
         visibility = (cur.optDouble("visibility", 0.0) / 1000).roundToInt().toString(),
         dew = n(cur, "dew_point_2m"),
+        codes = List(9) { hourly.getJSONArray("weather_code").optInt(now + it) },
+        days = List(9) { hourly.getJSONArray("is_day").optInt(now + it, 1) == 1 },
     )
 }.getOrNull()
 

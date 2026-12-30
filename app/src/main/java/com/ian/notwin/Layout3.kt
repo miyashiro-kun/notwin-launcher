@@ -52,12 +52,12 @@ private fun polar(deg: Float, r: Float) =
 @Composable
 private fun StatusHeader(s: MenuState) =
     Row(Modifier.fillMaxWidth().height(84.dp).rise(0), Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp, 12.dp, 12.dp, 24.dp)).background(Tile)
+        Column(Modifier.weight(1f).fillMaxHeight().slab(RoundedCornerShape(24.dp, 12.dp, 12.dp, 24.dp), Tile)
             .padding(horizontal = 18.dp), Arrangement.Center) {
             Text(rememberTime("HH:mm"), color = Purple, fontSize = 34.sp, lineHeight = 38.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
             Text(rememberTime("EEEE, d MMM"), color = Dark, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
         }
-        Row(Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp, 24.dp, 24.dp, 12.dp)).background(Picked)
+        Row(Modifier.fillMaxHeight().slab(RoundedCornerShape(12.dp, 24.dp, 24.dp, 12.dp), Picked)
             .clickable(onClick = s.openDetail).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Sprite(0, s.wx, Modifier.size(40.dp))
             Column(Modifier.padding(start = 8.dp).widthIn(max = 84.dp)) {
@@ -71,7 +71,7 @@ private fun StatusHeader(s: MenuState) =
 @Composable
 private fun RoundKey(icon: ImageVector, label: String, size: Int = 52, filled: Boolean = false, onClick: () -> Unit) =
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * .36f).dp)).background(if (filled) Purple else Tile)
+        Box(Modifier.size(size.dp).slab(RoundedCornerShape((size * .36f).dp), if (filled) Purple else Tile)
             .clickable(onClick = onClick), Alignment.Center) {
             Icon(icon, label, Modifier.size((size * .44f).dp), if (filled) OnAccent else Purple)
         }
@@ -83,9 +83,9 @@ private fun RoundKey(icon: ImageVector, label: String, size: Int = 52, filled: B
 fun MiniMusic(modifier: Modifier = Modifier) {
     if (!MusicStyle.enabled) return
     val m = rememberNowPlaying()
-    Row(modifier.height(60.dp).clip(CircleShape).background(Tile).padding(horizontal = 8.dp),
+    Row(modifier.height(60.dp).slab(CircleShape, Tile).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Picked), Alignment.Center) {
+        Box(Modifier.size(44.dp).slab(CircleShape, Picked), Alignment.Center) {
             val art = m.art
             if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(Ic.Music, null, Modifier.size(20.dp), Purple)
@@ -130,7 +130,7 @@ fun RadarHome(s: MenuState, openAll: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
         val side = minOf(maxWidth, 300.dp)
         val k = side / 300.dp
-        Box(Modifier.size(side).clip(CircleShape).background(Tile).drawBehind {
+        Box(Modifier.size(side).slab(CircleShape, Tile).drawBehind {
             for (i in 1..3) drawCircle(color.copy(alpha = .25f), size.minDimension / 6 * i - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
             rotate(sweep) { drawCircle(Brush.sweepGradient(listOf(Color.Transparent, color.copy(alpha = .45f)))) }
         }, Alignment.Center) {
@@ -142,12 +142,12 @@ fun RadarHome(s: MenuState, openAll: () -> Unit) {
                     .graphicsLayer { alpha = 1f - age / 600f; scaleX = if (age < 40) 1.25f else 1f; scaleY = scaleX }
                     .clip(CircleShape).clickable { s.launch(app.pkg) })
             }
-            Box(Modifier.size(52.dp).clip(CircleShape).background(Purple).clickable(onClick = openAll), Alignment.Center) {
+            Box(Modifier.size(52.dp).slab(CircleShape, Purple).clickable(onClick = openAll), Alignment.Center) {
                 Icon(Ic.Grid, "Semua aplikasi", Modifier.size(24.dp), OnAccent)
             }
         }
     }
-    Row(Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(Picked).clickable(onClick = s.openSettings),
+    Row(Modifier.fillMaxWidth().height(48.dp).slab(CircleShape, Picked).clickable(onClick = s.openSettings),
         Arrangement.Center, Alignment.CenterVertically) {
         Icon(Ic.Settings, null, Modifier.size(20.dp), Purple)
         Text("Atur radar & launcher", Modifier.padding(start = 10.dp), Dark, 13.sp, fontWeight = FontWeight.Bold)
@@ -161,7 +161,7 @@ fun SlotHome(s: MenuState, openAll: () -> Unit) {
     val reels = List(3) { rememberLazyListState(3000 + it * 7) }
     val scope = rememberCoroutineScope()
     // papan atas: jam di kiri, cuaca di kanan, deretan lampu di bawahnya
-    Column(Modifier.fillMaxWidth().rise(0).clip(RoundedCornerShape(24.dp)).background(Purple)
+    Column(Modifier.fillMaxWidth().rise(0).slab(RoundedCornerShape(24.dp), Purple)
         .clickable(onClick = s.openDetail).padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(rememberTime("HH:mm"), Modifier.weight(1f), OnAccent, 38.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
@@ -176,7 +176,7 @@ fun SlotHome(s: MenuState, openAll: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(264.dp), Alignment.Center) {
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
             reels.forEach { state ->
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().clip(Big).background(Tile), state,
+                LazyColumn(Modifier.weight(1f).fillMaxHeight().slab(Big, Tile), state,
                     flingBehavior = rememberSnapFlingBehavior(state)) {
                     if (apps.isNotEmpty()) items(6000) { i ->
                         val app = apps[i % apps.size]
@@ -214,7 +214,7 @@ fun DialHome(s: MenuState, openAll: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
         val side = minOf(maxWidth, 300.dp)
         val k = side / 300.dp
-        Box(Modifier.size(side).clip(CircleShape).background(Tile).pointerInput(apps) {
+        Box(Modifier.size(side).slab(CircleShape, Tile).pointerInput(apps) {
             val c = Offset(size.width / 2f, size.height / 2f)
             fun deg(o: Offset) = Math.toDegrees(atan2(o.y - c.y, o.x - c.x).toDouble()).toFloat()
             fun release() {
@@ -238,12 +238,12 @@ fun DialHome(s: MenuState, openAll: () -> Unit) {
         }, Alignment.Center) {
             apps.forEachIndexed { i, app ->
                 // lubang jari di bawah tiap ikon
-                Box(polar(home(i), 110f * k).size(58.dp * k).clip(CircleShape).background(Picked))
+                Box(polar(home(i), 110f * k).size(58.dp * k).slab(CircleShape, Picked))
                 Image(app.icon, app.label, polar(home(i) + angle.value, 110f * k).size(46.dp * k).clip(CircleShape)
                     .clickable { s.launch(app.pkg) })
             }
-            Box(polar(0f, 143f * k).size(18.dp, 8.dp).clip(CircleShape).background(Purple))
-            Column(Modifier.size(132.dp * k).clip(CircleShape).background(Purple).clickable(onClick = openAll).padding(12.dp),
+            Box(polar(0f, 143f * k).size(18.dp, 8.dp).slab(CircleShape, Purple))
+            Column(Modifier.size(132.dp * k).slab(CircleShape, Purple).clickable(onClick = openAll).padding(12.dp),
                 Arrangement.Center, Alignment.CenterHorizontally) {
                 val app = apps.getOrNull(grabbed)
                 if (app == null) Icon(Ic.Grid, null, Modifier.size(28.dp), OnAccent)
@@ -277,8 +277,7 @@ fun PianoHome(s: MenuState, openAll: () -> Unit) {
                         finishedListener = { if (down) { down = false; s.launch(app.pkg) } }, label = "tuts")
                     Column(Modifier.width(key).fillMaxHeight().padding(horizontal = 1.5.dp)
                         .padding(top = dip.coerceAtLeast(0.dp))
-                        .clip(RoundedCornerShape(6.dp, 6.dp, if (i == 4) 14.dp else 10.dp, if (i == 0) 14.dp else 10.dp))
-                        .background(if (down) Picked else Color(0xFFF7F5FA))
+                        .slab(RoundedCornerShape(6.dp, 6.dp, if (i == 4) 14.dp else 10.dp, if (i == 0) 14.dp else 10.dp), if (down) Picked else Color(0xFFF7F5FA))
                         .clickable { down = true }.padding(bottom = 14.dp), Arrangement.Bottom, Alignment.CenterHorizontally) {
                         Image(app.icon, app.label, Modifier.size(minOf(key - 14.dp, 44.dp)).clip(CircleShape))
                         Text(app.label, Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp), Color(0xFF1C1A22), 10.sp,
@@ -309,7 +308,7 @@ fun PianoHome(s: MenuState, openAll: () -> Unit) {
 fun PopHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(top = 76.dp).clip(RoundedCornerShape(40.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(40.dp)).tap {}.padding(Gap),
+            Modifier.fillMaxWidth().padding(top = 76.dp).clip(neoShape(RoundedCornerShape(40.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(40.dp))).tap {}.padding(Gap),
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             // ruang untuk bagian widget yang menimpa kartu
@@ -347,7 +346,7 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(188.dp), Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.weight(1.3f).fillMaxHeight().rise(0, From.Left)
-                .clip(RoundedCornerShape(80.dp, 80.dp, 24.dp, 80.dp)).background(Purple),
+                .slab(RoundedCornerShape(80.dp, 80.dp, 24.dp, 80.dp), Purple),
             Arrangement.Center, Alignment.CenterHorizontally,
         ) {
             Text(rememberTime("HH"), color = OnAccent, fontSize = 68.sp, lineHeight = 66.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
@@ -357,7 +356,7 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
             Column(
                 Modifier.fillMaxWidth().height(122.dp).rise(1, From.Right)
-                    .clip(RoundedCornerShape(50)).background(Tile).clickable(onClick = s.openDetail),
+                    .slab(RoundedCornerShape(50), Tile).clickable(onClick = s.openDetail),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
                 Sprite(0, s.wx, Modifier.size(50.dp))
@@ -371,8 +370,7 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
         // piringan lebih besar dari kapsulnya sehingga menonjol ke atas dan bawah
         Box(Modifier.fillMaxWidth().height(112.dp).rise(3), Alignment.CenterStart) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 48.dp).height(86.dp).clip(RoundedCornerShape(12.dp, 43.dp, 43.dp, 12.dp))
-                    .background(Tile).padding(start = 72.dp, end = 10.dp),
+                Modifier.fillMaxWidth().padding(start = 48.dp).height(86.dp).slab(RoundedCornerShape(12.dp, 43.dp, 43.dp, 12.dp), Tile).padding(start = 72.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -397,7 +395,7 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
                 Alignment.Center,
             ) {
                 val art = music.art
-                Box(Modifier.size(72.dp).clip(CircleShape).background(Picked), Alignment.Center) {
+                Box(Modifier.size(72.dp).slab(CircleShape, Picked), Alignment.Center) {
                     if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     else Icon(Ic.Music, null, Modifier.size(30.dp), Purple)
                 }
@@ -421,7 +419,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             // tab map berisi jumlah notifikasi
             Row(
-                Modifier.clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Picked)
+                Modifier.slab(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), Picked)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -433,8 +431,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
                 fontFamily = ClockFont.family, fontWeight = FontWeight.Black, maxLines = 1)
         }
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 150.dp).clip(RoundedCornerShape(0.dp, 28.dp, 28.dp, 28.dp))
-                .background(Picked).padding(8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 150.dp).slab(RoundedCornerShape(0.dp, 28.dp, 28.dp, 28.dp), Picked).padding(8.dp),
             Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
             if (all.isEmpty()) {
@@ -448,7 +445,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth().rise(2), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Row(
-            Modifier.height(60.dp).clip(RoundedCornerShape(20.dp)).background(Tile).clickable(onClick = s.openDetail)
+            Modifier.height(60.dp).slab(RoundedCornerShape(20.dp), Tile).clickable(onClick = s.openDetail)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -465,7 +462,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
 fun TicketHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     var cut by remember { mutableIntStateOf(0) }
     val ink = Dark
-    Column(Modifier.fillMaxWidth().rise(0).clip(TicketShape(cut.toFloat())).themeBg(sheet).glassEdge(TicketShape(cut.toFloat())).tap {}) {
+    Column(Modifier.fillMaxWidth().rise(0).clip(neoShape(TicketShape(cut.toFloat()))).themeBg(sheet).glassEdge(neoShape(TicketShape(cut.toFloat()))).tap {}) {
         // bagian atas: jam berangkat menuju cuaca
         Column(Modifier.fillMaxWidth().onSizeChanged { cut = it.height }.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -501,7 +498,7 @@ fun TicketHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
             // kode batang membuka semua aplikasi
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Tile).clickable(onClick = openAll)
+                    Modifier.weight(1f).slab(RoundedCornerShape(18.dp), Tile).clickable(onClick = openAll)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -540,7 +537,7 @@ fun DomeHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     val picked = apps.getOrNull(Math.floorMod((-rot.value / 45f).roundToInt(), 8))
     Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
         Column(Modifier.fillMaxWidth().padding(top = 56.dp)
-            .clip(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp)).tap {}.padding(Gap),
+            .clip(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).tap {}.padding(Gap),
             verticalArrangement = Arrangement.spacedBy(Gap)) {
             Spacer(Modifier.height(52.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().height(184.dp).pointerInput(Unit) {
@@ -561,7 +558,7 @@ fun DomeHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
                             .size(size).clip(CircleShape).clickable { s.launch(app.pkg) })
                     }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).width(150.dp).clip(CircleShape).background(Picked)
+                Column(Modifier.align(Alignment.BottomCenter).width(150.dp).slab(CircleShape, Picked)
                     .clickable { picked?.let { s.launch(it.pkg) } }.padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(picked?.label ?: "Geser", color = Dark, fontSize = 14.sp, fontWeight = FontWeight.Black,
@@ -587,7 +584,7 @@ fun StringHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp).height(132.dp)
-                .clip(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp)).tap {}
+                .clip(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).tap {}
                 .padding(start = 24.dp, end = 128.dp), Arrangement.Center) {
                 Text(rememberTime("HH:mm"), color = Purple, fontSize = 40.sp, lineHeight = 44.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
                 Text("Tarik tali untuk membuka", color = Dark, fontSize = 12.sp, maxLines = 2)
@@ -612,7 +609,7 @@ fun StringHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
                     val extra = with(LocalDensity.current) { pull.value.coerceAtLeast(0f).toDp() }
                     Box(Modifier.width(3.dp).height(length + extra).background(Purple))
-                    Box(Modifier.size(62.dp).clip(CircleShape).background(Tile).clickable { s.launch(app.pkg) }, Alignment.Center) {
+                    Box(Modifier.size(62.dp).slab(CircleShape, Tile).clickable { s.launch(app.pkg) }, Alignment.Center) {
                         Image(app.icon, app.label, Modifier.size(44.dp).clip(CircleShape))
                     }
                 }
@@ -640,7 +637,7 @@ fun BloomHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val bloom by animateFloatAsState(if (open) 1f else 0f, spring(.55f, 260f), label = "mekar")
     Box(Modifier.fillMaxWidth().height(328.dp), Alignment.Center) {
-        Box(Modifier.size(260.dp).graphicsLayer { rotationZ = bloom * 45f }.clip(FlowerShape).background(Picked).tap {})
+        Box(Modifier.size(260.dp).graphicsLayer { rotationZ = bloom * 45f }.slab(FlowerShape, Picked).tap {})
         Box(Modifier.size(150.dp).graphicsLayer { alpha = (1f - bloom).coerceIn(0f, 1f) }) {
             ChosenClock(s, Modifier.fillMaxSize())
         }
@@ -648,13 +645,13 @@ fun BloomHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
             val t = Math.toRadians(i * 45.0 - 90)
             val r = 128.dp * bloom
             Box(Modifier.offset(r * cos(t).toFloat(), r * sin(t).toFloat()).size(50.dp)
-                .graphicsLayer { scaleX = bloom; scaleY = bloom }.clip(CircleShape).background(Tile)
+                .graphicsLayer { scaleX = bloom; scaleY = bloom }.slab(CircleShape, Tile)
                 .clickable { s.launch(app.pkg) }, Alignment.Center) {
                 Image(app.icon, app.label, Modifier.size(36.dp).clip(CircleShape))
             }
         }
         // tombol mekar: di bawah jam saat kuncup, pindah ke tengah saat mekar
-        Box(Modifier.offset(y = 92.dp * (1f - bloom)).size(56.dp).clip(CircleShape).background(Purple)
+        Box(Modifier.offset(y = 92.dp * (1f - bloom)).size(56.dp).slab(CircleShape, Purple)
             .clickable { open = !open }, Alignment.Center) {
             Icon(Ic.Grid, if (open) "Kuncupkan" else "Mekarkan", Modifier.size(26.dp), OnAccent)
         }
@@ -676,17 +673,17 @@ fun LeverHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     }
     Box(Modifier.fillMaxWidth(), Alignment.Center) {
         Text(if (held) app?.label ?: "" else "Geser tuas, lepas untuk membuka",
-            Modifier.clip(CircleShape).background(Picked).padding(horizontal = 16.dp, vertical = 8.dp),
+            Modifier.slab(CircleShape, Picked).padding(horizontal = 16.dp, vertical = 8.dp),
             Dark, 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(108.dp).rise(2), Alignment.CenterStart) {
         val slot = maxWidth / apps.size.coerceAtLeast(1)
-        Box(Modifier.fillMaxWidth().height(72.dp).clip(CircleShape).background(Picked))
+        Box(Modifier.fillMaxWidth().height(72.dp).slab(CircleShape, Picked))
         Row(Modifier.fillMaxWidth()) {
             apps.forEach { Box(Modifier.width(slot), Alignment.Center) { Image(it.icon, it.label, Modifier.size(36.dp).clip(CircleShape)) } }
         }
         val x by animateDpAsState(slot * index.toFloat() + slot / 2 - 46.dp, spring(.6f, 500f), label = "tuas")
-        Box(Modifier.offset(x = x).size(92.dp).clip(CircleShape).background(Purple), Alignment.Center) {
+        Box(Modifier.offset(x = x).size(92.dp).slab(CircleShape, Purple), Alignment.Center) {
             if (app != null) Image(app.icon, app.label, Modifier.size(56.dp).clip(CircleShape))
         }
         // lapisan sentuh paling atas untuk ketuk dan geser
@@ -725,7 +722,7 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     val scope = rememberCoroutineScope()
     var prize by remember { mutableStateOf<App?>(null) }
     Box(Modifier.fillMaxWidth().height(346.dp), Alignment.TopCenter) {
-        Box(Modifier.size(240.dp).clip(CircleShape).themeBg(sheet).glassEdge(CircleShape).tap {}) {
+        Box(Modifier.size(240.dp).clip(neoShape(CircleShape)).themeBg(sheet).glassEdge(neoShape(CircleShape)).tap {}) {
             apps.forEachIndexed { i, app ->
                 val t = i * 2.4f
                 val r = 22f * sqrt(i.toFloat())
@@ -734,19 +731,19 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
                     .clickable { s.launch(app.pkg) })
             }
         }
-        Box(Modifier.padding(top = 196.dp).fillMaxWidth().height(150.dp).clip(MachineShape).background(Purple).tap {})
+        Box(Modifier.padding(top = 196.dp).fillMaxWidth().height(150.dp).slab(MachineShape, Purple).tap {})
         Box(Modifier.padding(top = 176.dp).size(84.dp).graphicsLayer { rotationZ = turn.value }
-            .clip(CircleShape).background(Picked).clickable(enabled = !turn.isRunning) {
+            .slab(CircleShape, Picked).clickable(enabled = !turn.isRunning) {
                 scope.launch {
                     prize = null
                     turn.animateTo(turn.value + 360f, tween(700))
                     prize = apps.randomOrNull()
                 }
             }, Alignment.Center) {
-            Box(Modifier.size(56.dp, 16.dp).clip(CircleShape).background(Purple))
+            Box(Modifier.size(56.dp, 16.dp).slab(CircleShape, Purple))
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).width(210.dp).height(56.dp)
-            .clip(CircleShape).background(Tile).clickable { prize?.let { s.launch(it.pkg) } }.padding(horizontal = 10.dp),
+            .slab(CircleShape, Tile).clickable { prize?.let { s.launch(it.pkg) } }.padding(horizontal = 10.dp),
             Arrangement.Center, Alignment.CenterVertically) {
             val won = prize
             if (won != null) Image(won.icon, null, Modifier.size(40.dp).clip(CircleShape))
@@ -764,16 +761,16 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
 /** Tali tarik: musik di atas, lalu footer ala start menu Windows (akun, semua aplikasi, pengaturan). */
 @Composable
 private fun StartFooter(s: MenuState, sheet: Color, openAll: () -> Unit) =
-    Column(Modifier.fillMaxWidth().rise(3).clip(Big).themeBg(sheet).glassEdge(Big).tap {}.padding(Gap), Arrangement.spacedBy(Gap)) {
+    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(Big)).themeBg(sheet).glassEdge(neoShape(Big)).tap {}.padding(Gap), Arrangement.spacedBy(Gap)) {
         MiniMusic(Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tile).padding(8.dp),
+        Row(Modifier.fillMaxWidth().slab(RoundedCornerShape(18.dp), Tile).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(Purple), Alignment.Center) {
+            Box(Modifier.size(36.dp).slab(CircleShape, Purple), Alignment.Center) {
                 Text(StartLayout.userName.take(1).uppercase(), color = OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Black)
             }
             Text(StartLayout.userName, Modifier.weight(1f).padding(horizontal = 10.dp), Dark, 13.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Semua aplikasi  ›", Modifier.clip(RoundedCornerShape(10.dp)).background(Picked).clickable(onClick = openAll)
+            Text("Semua aplikasi  ›", Modifier.slab(RoundedCornerShape(10.dp), Picked).clickable(onClick = openAll)
                 .padding(horizontal = 12.dp, vertical = 9.dp), Dark, 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Box(Modifier.padding(start = 6.dp).size(36.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = s.openSettings),
                 Alignment.Center) { Icon(Ic.Settings, "Pengaturan", Modifier.size(20.dp), Dark) }
@@ -785,7 +782,7 @@ private fun StartFooter(s: MenuState, sheet: Color, openAll: () -> Unit) =
 private fun TileDeck(s: MenuState, openAll: () -> Unit) {
     @Composable
     fun Square(icon: ImageVector, text: String, modifier: Modifier, bg: Color, ink: Color, click: () -> Unit) =
-        Row(modifier.clip(RoundedCornerShape(18.dp)).background(bg).clickable(onClick = click).padding(horizontal = 14.dp),
+        Row(modifier.slab(RoundedCornerShape(18.dp), bg).clickable(onClick = click).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(20.dp), ink)
             Text(text, Modifier.padding(start = 8.dp), ink, 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -799,9 +796,9 @@ private fun TileDeck(s: MenuState, openAll: () -> Unit) {
     }
     val m = rememberNowPlaying()
     Row(Modifier.fillMaxWidth().height(126.dp).rise(3), Arrangement.spacedBy(Gap)) {
-        Column(Modifier.weight(1.2f).fillMaxHeight().clip(Big).background(Tile).padding(12.dp), Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1.2f).fillMaxHeight().slab(Big, Tile).padding(12.dp), Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Picked), Alignment.Center) {
+                Box(Modifier.size(46.dp).slab(RoundedCornerShape(12.dp), Picked), Alignment.Center) {
                     val art = m.art
                     if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     else Icon(Ic.Music, null, Modifier.size(22.dp), Purple)
@@ -833,7 +830,7 @@ private fun TileDeck(s: MenuState, openAll: () -> Unit) {
 /** Tuas geser: satu kartu berisi dua baris daftar seperti menu Windows. */
 @Composable
 private fun ListCard(s: MenuState, openAll: () -> Unit) =
-    Column(Modifier.fillMaxWidth().rise(4).clip(RoundedCornerShape(18.dp)).background(Tile)) {
+    Column(Modifier.fillMaxWidth().rise(4).slab(RoundedCornerShape(18.dp), Tile)) {
         listOf(
             Triple(Ic.Grid, "Semua aplikasi", openAll),
             Triple(Ic.Settings, "Pengaturan", s.openSettings),
@@ -851,7 +848,7 @@ private fun ListCard(s: MenuState, openAll: () -> Unit) =
 /** Mesin kapsul: satu panel, musik lalu bilah terbelah dua di bawahnya. */
 @Composable
 private fun SplitCard(s: MenuState, sheet: Color, openAll: () -> Unit) =
-    Column(Modifier.fillMaxWidth().rise(3).clip(RoundedCornerShape(20.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(20.dp)).tap {}) {
+    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(RoundedCornerShape(20.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(20.dp))).tap {}) {
         if (MusicStyle.enabled) MiniMusic(Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap))
         Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf(

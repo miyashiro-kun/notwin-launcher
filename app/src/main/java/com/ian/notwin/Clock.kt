@@ -80,7 +80,9 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
     val time = fmt("HH:mm")
 
     val accent = Theme.accent
-    Canvas(modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp))) {
+    Canvas(modifier.aspectRatio(1f).then(
+        if (chunky) Modifier.slab(RoundedCornerShape(22.dp), Tile) else Modifier.clip(RoundedCornerShape(22.dp)),
+    )) {
         scale(size.width / 224f, Offset.Zero) {
             val c = Offset(112f, 112f)
             fun all(color: Color) = box(0f, 0f, 224f, 224f, color)
@@ -184,7 +186,7 @@ fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")
-            Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().slab(Big, Tile).padding(18.dp), Arrangement.spacedBy(8.dp)) {
                 Text("Font jam", color = Purple, style = MaterialTheme.typography.titleMedium)
                 Text(ClockFont.name.ifEmpty { "Bawaan" }, style = MaterialTheme.typography.bodySmall)
                 Text("12:45", fontSize = 40.sp, fontFamily = ClockFont.family)

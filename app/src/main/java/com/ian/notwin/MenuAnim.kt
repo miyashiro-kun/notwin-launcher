@@ -339,14 +339,14 @@ fun MenuAnimScreen(prefs: SharedPreferences, close: () -> Unit) {
             TopBar(close)
             PageTitle("Animasi start menu", "Ketuk untuk mencoba dan memakai")
             val preview: @Composable (Modifier) -> Unit = { modifier ->
-                Box(modifier.padding(vertical = 8.dp).clip(Big).background(Picked)
+                Box(modifier.padding(vertical = 8.dp).slab(Big, Picked)
                     .clickable { replay++ }.padding(16.dp), Alignment.BottomStart) {
                     MenuAnimator(shown, MenuAnim.selected) {
-                        Column(Modifier.width(180.dp).height(170.dp).clip(Big).background(Tile).padding(16.dp),
+                        Column(Modifier.width(180.dp).height(170.dp).slab(Big, Tile).padding(16.dp),
                             Arrangement.spacedBy(14.dp)) {
                             repeat(3) {
                                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                                    repeat(4) { Box(Modifier.size(28.dp).clip(Round).background(Purple)) }
+                                    repeat(4) { Box(Modifier.size(28.dp).slab(Round, Purple)) }
                                 }
                             }
                         }

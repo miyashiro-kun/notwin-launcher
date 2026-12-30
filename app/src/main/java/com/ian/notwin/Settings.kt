@@ -257,7 +257,7 @@ private fun SettingsPanes(
 
 @Composable
 private fun Badge(icon: ImageVector) =
-    Box(Modifier.size(40.dp).clip(Round).background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
+    Box(Modifier.size(40.dp).slab(Round, MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
         Icon(icon, null, Modifier.size(22.dp), Purple)
     }
 

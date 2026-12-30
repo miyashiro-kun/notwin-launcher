@@ -40,7 +40,7 @@ import java.util.Calendar
 import kotlin.math.*
 
 val Round = RoundedCornerShape(50)
-val Soft = RoundedCornerShape(24.dp)
+val Soft get() = RoundedCornerShape(if (Theme.neo) 8.dp else if (Theme.clay) 28.dp else 24.dp)
 
 suspend fun <T> io(block: () -> T) = withContext(Dispatchers.IO) { block() }
 fun Modifier.tap(onTap: () -> Unit) = pointerInput(Unit) { detectTapGestures { onTap() } }
@@ -88,24 +88,24 @@ fun StartMenu(
     }
     // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
     val wx = rememberWx(prefs, version)
-    val sheet = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val sheet = if (Theme.clay) clayTint(.2f) else if (Theme.neo) lerp(NeoPaper, Theme.accent, if (Theme.dark) .18f else .3f) else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val state = MenuState(apps, recent, prefs, query, onQuery, pins, launch, ::togglePin, wx, openSettings, openDetail, openLayouts)
     when (layout) {
         4 -> { TabLayout(state, sheet, focusSearch); return }
         5 -> { SidebarLayout(state, sheet, focusSearch); return }
     }
     LaunchedEffect(focusSearch) { if (focusSearch > 0 && layout != 0) showAll = true }
+    if (layout == 43) {
+        val wantFocus = focusSearch > focused
+        MetroPanel(state, sheet, showAll || inSearch, focus, wantFocus, { focused = focusSearch }, { showAll = true }) { closeSearch() }
+        return
+    }
     // pindah antara layout ringkas dan drawer dianimasikan: tinggi melar, isi naik/turun
     AnimatedContent(
         layout != 0 && !showAll && !inSearch,
         transitionSpec = {
             val toDrawer = !targetState
-            // Metro: daftar aplikasi masuk dari kanan, layar Start keluar ke kiri
-            if (layout == 43) {
-                (slideInHorizontally(tween(320)) { if (toDrawer) it else -it } + fadeIn(tween(200)))
-                    .togetherWith(slideOutHorizontally(tween(320)) { if (toDrawer) -it else it } + fadeOut(tween(200)))
-                    .using(SizeTransform { _, _ -> tween(320) })
-            } else (slideInVertically(spring(.7f, 300f)) { if (toDrawer) it / 3 else -it / 6 } +
+            (slideInVertically(spring(.7f, 300f)) { if (toDrawer) it / 3 else -it / 6 } +
                 scaleIn(spring(.65f, 300f), .85f, TransformOrigin(.5f, 1f)) + fadeIn(tween(220, 60)))
                 .togetherWith(
                     slideOutVertically(tween(260)) { if (toDrawer) -it / 8 else it / 3 } +
@@ -122,10 +122,6 @@ fun StartMenu(
         }
         val born = remember { SystemClock.uptimeMillis() }
         LaunchedEffect(focusSearch) { if (focusSearch > focused) { focused = focusSearch; focus.requestFocus() } }
-        if (layout == 43) {
-            MetroApps(state, sheet, focus) { closeSearch() }
-            return@AnimatedContent
-        }
         var sort by remember { mutableIntStateOf(prefs.getInt("drawerSort", 0)) }
         var mode by remember { mutableIntStateOf(prefs.getInt("drawerMode", 0)) }
         val found = remember(apps, query, sort) {
@@ -142,12 +138,13 @@ fun StartMenu(
             // search bar Material 3, tombol pengaturan ada di ujung kanan
             TextField(
                 query, onQuery,
-                Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { searching = it.isFocused },
+                Modifier.fillMaxWidth().then(if (chunky) Modifier.padding(end = 4.dp, bottom = 4.dp).slab(Round, Tile) else Modifier)
+                    .focusRequester(focus).onFocusChanged { searching = it.isFocused },
                 placeholder = { Text("Cari aplikasi") },
                 leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), colors.onSurfaceVariant) },
                 trailingIcon = {
                     Box(
-                        Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
+                        Modifier.padding(end = 8.dp).size(40.dp).slab(Round, colors.primaryContainer)
                             .clickable { if (closable) closeSearch() else openSettings() },
                         Alignment.Center,
                     ) {
@@ -184,7 +181,7 @@ fun StartMenu(
                 }
                 item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)
+                        Modifier.fillMaxWidth().slab(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), Tile)
                             .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -202,7 +199,12 @@ fun StartMenu(
                 val cell: @Composable (App) -> Unit = { app ->
                     var menu by remember { mutableStateOf(false) }
                     val open = { launch(app.pkg) }
-                    Box(if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp)) {
+                    Box(
+                        if (chunky) {
+                            if (mode == 1) Modifier.padding(4.dp).slab(Soft, Tile)
+                            else Modifier.height(AppCell + 8.dp).padding(4.dp).slab(Soft, Tile).padding(top = 6.dp)
+                        } else if (mode == 1) Modifier.background(Tile) else Modifier.height(AppCell).background(Tile).padding(top = 6.dp),
+                    ) {
                         Box(Modifier.popIn(found.indexOf(app), born)) {
                         if (mode == 1) AppRow(app, { menu = true }, open) else AppItem(app, { menu = true }, open)
                     }
@@ -214,7 +216,7 @@ fun StartMenu(
                     items(list, key = { it.pkg }, span = { GridItemSpan(if (mode == 1) maxLineSpan else 1) }) { cell(it) }
                     val rest = if (mode == 1) 0 else (4 - list.size % 4) % 4
                     if (rest > 0) item(key = "fill $id", span = { GridItemSpan(rest) }) {
-                        Spacer(Modifier.height(AppCell).background(Tile))
+                        if (!chunky) Spacer(Modifier.height(AppCell).background(Tile))
                     }
                 }
                 if (mode == 2) {
@@ -222,7 +224,7 @@ fun StartMenu(
                     AppCategories.forEach { name ->
                         val list = groups[name] ?: return@forEach
                         item(key = "cat $name", span = { GridItemSpan(maxLineSpan) }) {
-                            Text("$name · ${list.size}", Modifier.fillMaxWidth().background(Tile)
+                            Text("$name · ${list.size}", Modifier.fillMaxWidth().then(if (chunky) Modifier.padding(4.dp).slab(Soft, Picked) else Modifier.background(Tile))
                                 .padding(start = 18.dp, top = 12.dp, bottom = 4.dp),
                                 color = Dark, style = MaterialTheme.typography.labelLarge)
                         }
@@ -230,14 +232,15 @@ fun StartMenu(
                     }
                 } else section(found, "all")
                 if (query.isNotEmpty()) item(key = "web", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.fillMaxWidth().background(Tile).clickable { searchWeb(ctx, query) }.padding(horizontal = 18.dp, vertical = 12.dp),
+                    Row(Modifier.fillMaxWidth().then(if (chunky) Modifier.padding(4.dp).slab(Soft, Tile) else Modifier.background(Tile)).clickable { searchWeb(ctx, query) }.padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(Ic.Search, null, Modifier.size(20.dp), Purple)
                         Text("Cari \"$query\" di web", Modifier.padding(start = 12.dp), color = Purple, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+                    if (chunky) Spacer(Modifier.height(8.dp))
+                    else Box(Modifier.fillMaxWidth().height(20.dp).slab(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), Tile))
                 }
             }
         }
@@ -250,7 +253,7 @@ fun DrawerChoice(label: String, icon: ImageVector, selected: Int, options: List<
     var show by remember { mutableStateOf(false) }
     Box {
         Box(
-            Modifier.padding(start = 6.dp).size(36.dp).clip(Round).background(MaterialTheme.colorScheme.primaryContainer)
+            Modifier.padding(start = 6.dp).size(36.dp).slab(Round, MaterialTheme.colorScheme.primaryContainer)
                 .clickable { show = true },
             Alignment.Center,
         ) { Icon(icon, label, Modifier.size(20.dp), MaterialTheme.colorScheme.onPrimaryContainer) }
@@ -299,7 +302,7 @@ private fun Widgets(wx: Wx, openDetail: () -> Unit) {
 /** Aplikasi yang dipin, empat per baris. */
 @Composable
 private fun Favorites(pins: List<App>, launch: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(Soft).background(Tile), Alignment.Center) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 88.dp).slab(Soft, Tile), Alignment.Center) {
         if (pins.isEmpty()) Text("Tahan aplikasi untuk pin ke favorit", color = Dark, fontSize = 13.sp)
         else Column(Modifier.padding(vertical = 4.dp)) {
             pins.chunked(4).forEach { row ->
@@ -331,7 +334,7 @@ private fun ShortcutButton(prefs: SharedPreferences, version: Int, openPicker: (
     }
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(Round).background(colors.primary)
+        Modifier.fillMaxWidth().height(56.dp).slab(Round, colors.primary)
             .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

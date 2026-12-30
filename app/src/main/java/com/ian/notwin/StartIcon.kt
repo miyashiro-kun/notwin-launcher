@@ -240,13 +240,13 @@ fun StartIconScreen(prefs: SharedPreferences, close: () -> Unit) {
             TopBar(close)
             PageTitle("Ikon Start", "Ikon tombol start menu di taskbar")
             // pratinjau taskbar
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Tile).padding(8.dp),
+            Row(Modifier.fillMaxWidth().slab(RoundedCornerShape(26.dp), Tile).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Purple), Alignment.Center) {
+                Box(Modifier.size(48.dp).slab(RoundedCornerShape(16.dp), Purple), Alignment.Center) {
                     StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                 }
-                Box(Modifier.width(108.dp).height(48.dp).clip(Round).background(Picked))
-                repeat(3) { Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Picked)) }
+                Box(Modifier.width(108.dp).height(48.dp).slab(Round, Picked))
+                repeat(3) { Box(Modifier.size(40.dp).slab(RoundedCornerShape(14.dp), Picked)) }
             }
             LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

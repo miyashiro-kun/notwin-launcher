@@ -228,7 +228,7 @@ class FloatService : Service() {
             alpha = 0f; scaleX = HIDDEN_SCALE; scaleY = HIDDEN_SCALE; rotation = HIDDEN_TURN
             setContent {
                 MaterialTheme(colorScheme = appColors()) {
-                    Box(Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(18.dp)).background(Purple), Alignment.Center) {
+                    Box(Modifier.fillMaxSize().padding(4.dp).slab(RoundedCornerShape(18.dp), Purple), Alignment.Center) {
                         StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                     }
                 }
@@ -362,14 +362,14 @@ class FloatMenuActivity : ComponentActivity() {
                 Row(
                     // jarak ekstra supaya mulai benar-benar di luar layar, melewati bilah navigasi
                     Modifier.graphicsLayer { translationY = (1f - rise) * (size.height + 80.dp.toPx()) }
-                        .padding(Gap).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Tile).padding(8.dp),
+                        .padding(Gap).fillMaxWidth().slab(RoundedCornerShape(26.dp), Tile).padding(8.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(Purple).clickable { close() }, Alignment.Center) {
+                    Box(Modifier.size(48.dp).slab(RoundedCornerShape(24.dp), Purple).clickable { close() }, Alignment.Center) {
                         StartGlyph(StartStyle.selected, OnAccent, Modifier.size(30.dp))
                     }
                     Row(
-                        Modifier.width(108.dp).height(48.dp).clip(Round).background(lerp(Tile, Dark, .12f))
+                        Modifier.width(108.dp).height(48.dp).slab(Round, lerp(Tile, Dark, .12f))
                             .clickable { open = true; focusSearch++ }.padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -379,7 +379,7 @@ class FloatMenuActivity : ComponentActivity() {
                     LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(recent.mapNotNull { byPkg[it] }, key = { it.pkg }) { app ->
                             Box(
-                                Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Picked).clickable { launch(app.pkg) },
+                                Modifier.size(40.dp).slab(RoundedCornerShape(14.dp), Picked).clickable { launch(app.pkg) },
                                 Alignment.Center,
                             ) { Image(app.icon, app.label, Modifier.size(28.dp).appIcon()) }
                         }

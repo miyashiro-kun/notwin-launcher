@@ -1,5 +1,11 @@
 package com.ian.notwin
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -40,8 +46,38 @@ fun Modifier.metroSwipe(toLeft: Boolean, action: () -> Unit): Modifier = compose
 
 private fun letterOf(app: App) = app.label.trim().firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' } ?: '#'
 
+/** Kartu start menu Metro: daftar aplikasi masuk dari kanan, layar Start keluar ke kiri. */
 @Composable
-fun MetroApps(s: MenuState, sheet: Color, focus: FocusRequester, back: () -> Unit) {
+fun MetroPanel(
+    s: MenuState, sheet: Color, showList: Boolean, focus: FocusRequester, wantFocus: Boolean, focusDone: () -> Unit,
+    openAll: () -> Unit, back: () -> Unit,
+) {
+    // tinggi layar Start dipakai juga oleh daftar, supaya kartunya tidak berubah ukuran
+    var height by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val shape = neoShape(RoundedCornerShape(32.dp))
+    AnimatedContent(
+        showList,
+        Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap).clip(shape).themeBg(sheet).glassEdge(shape).tap {},
+        transitionSpec = {
+            val dir = if (targetState) 1 else -1
+            slideInHorizontally(tween(320)) { it * dir }.togetherWith(slideOutHorizontally(tween(320)) { -it * dir })
+                .using(SizeTransform { _, _ -> tween(320) })
+        },
+        contentAlignment = Alignment.BottomCenter,
+        label = "metro",
+    ) { list ->
+        if (list) {
+            LaunchedEffect(wantFocus) { if (wantFocus) { focus.requestFocus(); focusDone() } }
+            MetroApps(s, focus, if (height > 0) Modifier.height(with(density) { height.toDp() }) else Modifier.fillMaxHeight(), back)
+        } else MenuScene {
+            Box(Modifier.onSizeChanged { height = it.height }.verticalScroll(rememberScrollState())) { MetroHome(s, openAll) }
+        }
+    }
+}
+
+@Composable
+fun MetroApps(s: MenuState, focus: FocusRequester, modifier: Modifier, back: () -> Unit) {
     // urutan baris: huruf (Char) lalu aplikasinya (App)
     val rows = remember(s.apps, s.query) {
         s.apps.filter { it.label.contains(s.query, true) }.sortedBy { it.label.lowercase() }
@@ -54,16 +90,18 @@ fun MetroApps(s: MenuState, sheet: Color, focus: FocusRequester, back: () -> Uni
     BackHandler(jumping) { jumping = false }
     val text = Dark
     Column(
-        Modifier.fillMaxSize().themeBg(sheet).glassEdge(RectangleShape).metroSwipe(toLeft = false, action = back)
+        modifier.fillMaxWidth().metroSwipe(toLeft = false, action = back)
             .tap {}.padding(12.dp),
         Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).border(2.dp, text).clickable(onClick = back), Alignment.Center) {
+            Box(Modifier.size(44.dp).then(if (chunky) Modifier.slab(RoundedCornerShape(12.dp), Tile) else Modifier.border(2.dp, text))
+                .clickable(onClick = back), Alignment.Center) {
                 Text("←", color = text, fontSize = 20.sp)
             }
             TextField(
-                s.query, s.onQuery, Modifier.weight(1f).padding(start = 10.dp).focusRequester(focus),
+                s.query, s.onQuery, Modifier.weight(1f).padding(start = 10.dp)
+                    .then(if (chunky) Modifier.slab(RoundedCornerShape(12.dp), Tile) else Modifier).focusRequester(focus),
                 placeholder = { Text("Cari aplikasi") }, singleLine = true, shape = RectangleShape,
                 colors = TextFieldDefaults.colors(focusedContainerColor = Tile, unfocusedContainerColor = Tile),
             )
@@ -76,7 +114,7 @@ fun MetroApps(s: MenuState, sheet: Color, focus: FocusRequester, back: () -> Uni
                         line.forEach { c ->
                             val on = c in used
                             Box(
-                                Modifier.weight(1f).aspectRatio(1f).background(if (on) Theme.accent else Tile)
+                                Modifier.weight(1f).aspectRatio(1f).slab(metroShape(), if (on) Theme.accent else Tile)
                                     .clickable(enabled = on) {
                                         jumping = false
                                         scope.launch { list.scrollToItem(rows.indexOf(c)) }
@@ -110,7 +148,7 @@ private fun MetroRow(app: App, s: MenuState) {
         Modifier.fillMaxWidth().combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).background(Theme.accent), Alignment.Center) {
+        Box(Modifier.size(48.dp).slab(metroShape(), Theme.accent), Alignment.Center) {
             Image(app.icon, null, Modifier.size(34.dp).appIcon())
         }
         Text(app.label, Modifier.padding(start = 14.dp), Dark, 18.sp, fontWeight = FontWeight.Light,
