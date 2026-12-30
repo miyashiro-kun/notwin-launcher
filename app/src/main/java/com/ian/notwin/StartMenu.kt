@@ -79,7 +79,7 @@ fun StartMenu(
     fun togglePin(app: App) {
         val ids = pins.map { it.pkg }
         if (app.pkg !in ids && ids.size >= MaxPins)
-            Toast.makeText(ctx, "Maksimal $MaxPins pin", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr("Maksimal $MaxPins pin"), Toast.LENGTH_SHORT).show()
         else {
             val next = if (app.pkg in ids) ids - app.pkg else ids + app.pkg
             prefs.edit().putString("pins", next.joinToString(",")).apply()

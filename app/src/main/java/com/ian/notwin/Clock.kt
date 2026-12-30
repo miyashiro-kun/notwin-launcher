@@ -56,7 +56,7 @@ private fun DrawScope.label(
         typeface = Typeface.create(if (condensed) "sans-serif-condensed" else "sans-serif", Typeface.BOLD)
     }
     if (clock) ClockFont.applyTo(paint, text)
-    drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
+    drawContext.canvas.nativeCanvas.drawText(tr(text), x, y, paint)
 }
 
 private fun DrawScope.box(x: Float, y: Float, w: Float, h: Float, color: Color, r: Float = 0f) =
@@ -69,7 +69,7 @@ fun ClockCard(style: Int, city: String, modifier: Modifier) {
     val now by produceState(Calendar.getInstance()) {
         while (true) { value = Calendar.getInstance(); delay(1000 - System.currentTimeMillis() % 1000) }
     }
-    fun fmt(pattern: String, at: Date = now.time) = SimpleDateFormat(pattern, Locale("id")).format(at)
+    fun fmt(pattern: String, at: Date = now.time) = at.fmt(pattern)
     val alarm = remember(now[Calendar.MINUTE]) {
         ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.let { fmt("HH:mm", Date(it.triggerTime)) }
     }
@@ -177,7 +177,7 @@ fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             if (!io { ClockFont.import(ctx, prefs, uri) })
-                Toast.makeText(ctx, "File itu bukan font TTF/OTF yang bisa dibaca", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr("File itu bukan font TTF/OTF yang bisa dibaca"), Toast.LENGTH_SHORT).show()
         }
     }
     BackHandler(onBack = close)

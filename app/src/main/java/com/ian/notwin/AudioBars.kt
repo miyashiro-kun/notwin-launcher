@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +98,7 @@ fun rememberSpectrum(playing: Boolean): SpectrumState {
     val shown = remember { FloatArray(Bands) }
     val frame = remember { mutableLongStateOf(0L) }
     val isPlaying by rememberUpdatedState(playing)
-    val live = isLive()
+    val live = isLive() && !PowerSaver.on
     LaunchedEffect(live) {
         if (!live) return@LaunchedEffect
         var last = 0L

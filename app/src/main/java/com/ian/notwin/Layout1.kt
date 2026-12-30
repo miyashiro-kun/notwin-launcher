@@ -59,7 +59,7 @@ private fun SectionHead(title: String, icon: ImageVector? = null, label: String 
 
 fun searchWeb(c: Context, query: String) {
     runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}"))) }
-        .onFailure { Toast.makeText(c, "Tidak ada browser", Toast.LENGTH_SHORT).show() }
+        .onFailure { Toast.makeText(c, tr("Tidak ada browser"), Toast.LENGTH_SHORT).show() }
 }
 
 @Composable
@@ -80,7 +80,7 @@ private fun SearchBar(s: MenuState, modifier: Modifier = Modifier) {
                 else runCatching {
                     voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
-                }.onFailure { Toast.makeText(ctx, "Pencarian suara tidak tersedia", Toast.LENGTH_SHORT).show() }
+                }.onFailure { Toast.makeText(ctx, tr("Pencarian suara tidak tersedia"), Toast.LENGTH_SHORT).show() }
             }) { Icon(if (typing) Ic.Close else Ic.Mic, if (typing) "Hapus" else "Cari dengan suara", Modifier.size(20.dp), Dark) }
         },
         singleLine = true, shape = Round,
@@ -505,7 +505,7 @@ fun TerminalHome(s: MenuState, openAll: () -> Unit) {
     val green = lerp(Color(0xFF6CFF9A), Theme.accent, .25f)
     val head = "${StartLayout.userName.lowercase()}@notwin:~$ ls --pinned"
     var typed by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (typed < head.length) { delay(18); typed++ } }
+    LaunchedEffect(PowerSaver.on) { if (PowerSaver.on) typed = head.length; while (typed < head.length) { delay(18); typed++ } }
     @Composable
     fun Line(text: String, modifier: Modifier = Modifier, color: Color = green) =
         Text(text, modifier, color, 13.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -573,7 +573,8 @@ fun VinylHome(s: MenuState, openAll: () -> Unit) {
     val speed by animateFloatAsState(if (m.playing) 1f else 0f, tween(1100), label = "putar")
     var angle by remember { mutableFloatStateOf(0f) }
     val current by rememberUpdatedState(speed)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(PowerSaver.on) {
+        if (PowerSaver.on) return@LaunchedEffect
         var last = 0L
         while (true) withFrameNanos { t ->
             if (last != 0L) angle = (angle + (t - last) / 1e9f * 80f * current) % 360f

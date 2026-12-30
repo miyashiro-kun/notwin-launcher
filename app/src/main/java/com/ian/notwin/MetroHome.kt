@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +56,9 @@ private fun MetroTile(
     var face by remember { mutableIntStateOf(0) }
     val turn = remember { Animatable(0f) }
     val covered = LocalCovered.current
-    LaunchedEffect(faces, covered) {
+    LaunchedEffect(faces, covered, PowerSaver.on) {
         turn.snapTo(0f)
-        if (faces < 2 || covered) return@LaunchedEffect
+        if (faces < 2 || covered || PowerSaver.on) return@LaunchedEffect
         delay(offset * 700L)
         while (true) {
             delay(4500)
@@ -92,19 +91,30 @@ private fun MetroLine(text: String, size: Int, weight: FontWeight = FontWeight.N
 private fun MetroClock(modifier: Modifier) {
     val ctx = LocalContext.current
     val now = rememberNow()
-    MetroTile(modifier, tone(), faces = 2, onClick = {
-        runCatching { ctx.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    }) { face ->
-        Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp)) {
+    val agenda = rememberTodayEvents(now)
+    fun open(intent: Intent) { runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    val calendar = { open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)) }
+    MetroTile(modifier, tone(), faces = 2, onClick = { open(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }) { face ->
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
             if (face == 0) {
                 Text(now.fmt("HH:mm"), color = OnTile, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light,
                     fontFamily = ClockFont.family, maxLines = 1, softWrap = false)
                 MetroLine(now.fmt("EEEE, d MMMM"), 15)
+                agenda.events.firstOrNull()?.let {
+                    val more = if (agenda.events.size > 1) "  +${agenda.events.size - 1}" else ""
+                    Box(Modifier.clickable(onClick = calendar)) { MetroLine("● $it$more", 14, FontWeight.SemiBold) }
+                }
             } else {
-                Text(now.fmt("d"), color = OnTile, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light)
+                Text(now.fmt("d"), color = OnTile, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.Light)
                 MetroLine(now.fmt("EEEE, MMMM yyyy"), 15)
+                Column(Modifier.clickable(onClick = calendar)) {
+                    agenda.events.take(3).forEach { MetroLine("● $it", 13, FontWeight.SemiBold) }
+                }
             }
         }
+        if (!agenda.granted) Text("Tampilkan agenda", Modifier.align(Alignment.TopEnd).padding(6.dp)
+            .background(Color.Black.copy(alpha = .45f)).clickable(onClick = agenda.ask)
+            .padding(horizontal = 8.dp, vertical = 4.dp), Color.White, 11.sp)
         MetroCaption("Jam")
     }
 }

@@ -43,10 +43,10 @@ object DoubleTapSleep {
 
     fun openPermission(c: Context) {
         if (Build.VERSION.SDK_INT < 28) {
-            Toast.makeText(c, "Butuh Android 9 ke atas, atau pakai root/ADB", Toast.LENGTH_LONG).show()
+            Toast.makeText(c, tr("Butuh Android 9 ke atas, atau pakai root/ADB"), Toast.LENGTH_LONG).show()
             return
         }
-        Toast.makeText(c, "Aktifkan \"Notwin: ketuk 2x untuk tidur\"", Toast.LENGTH_LONG).show()
+        Toast.makeText(c, tr("Aktifkan \"Notwin: ketuk 2x untuk tidur\""), Toast.LENGTH_LONG).show()
         runCatching { c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     }
 

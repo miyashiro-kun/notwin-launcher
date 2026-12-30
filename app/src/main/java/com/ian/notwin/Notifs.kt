@@ -341,7 +341,7 @@ private fun Details(item: Notif, large: ImageBitmap?) {
             item.actions.forEach { action ->
                 FilledTonalButton({
                     if (action.inputs != null) replying = action
-                    else if (!send(ctx, action.intent)) Toast.makeText(ctx, "Aksi gagal dijalankan", Toast.LENGTH_SHORT).show()
+                    else if (!send(ctx, action.intent)) Toast.makeText(ctx, tr("Aksi gagal dijalankan"), Toast.LENGTH_SHORT).show()
                 }) { Text(action.title, maxLines = 1) }
             }
             if (item.clearable) TextButton({ NotifListener.dismiss(item.key) }) { Text("Hapus") }
@@ -354,7 +354,7 @@ private fun Details(item: Notif, large: ImageBitmap?) {
                 inputs.forEach { results.putCharSequence(it.resultKey, reply) }
                 RemoteInput.addResultsToIntent(inputs, fill, results)
                 if (send(ctx, target.intent, fill)) { reply = ""; replying = null }
-                else Toast.makeText(ctx, "Balasan gagal dikirim", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(ctx, tr("Balasan gagal dikirim"), Toast.LENGTH_SHORT).show()
             }
             OutlinedTextField(
                 reply, { reply = it }, Modifier.fillMaxWidth(), placeholder = { Text(target.title) },

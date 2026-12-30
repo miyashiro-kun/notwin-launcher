@@ -79,11 +79,11 @@ object FloatStart {
         prefs(c).edit().putBoolean("floatStart", on).apply()
         sync(c)
         if (on && !allowed) {
-            Toast.makeText(c, "Izinkan Notwin tampil di atas aplikasi lain", Toast.LENGTH_LONG).show()
+            Toast.makeText(c, tr("Izinkan Notwin tampil di atas aplikasi lain"), Toast.LENGTH_LONG).show()
             runCatching {
                 c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")))
             }
-        } else if (on) Toast.makeText(c, "Tombol Start muncul saat kamu membuka aplikasi lain", Toast.LENGTH_LONG).show()
+        } else if (on) Toast.makeText(c, tr("Tombol Start muncul saat kamu membuka aplikasi lain"), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -163,7 +163,7 @@ class FloatService : Service() {
             private fun glide(to: Int) {
                 val self: View = this
                 snap = ValueAnimator.ofInt(params.x, to).apply {
-                    duration = 420
+                    duration = if (PowerSaver.on) 0L else 420L
                     interpolator = PathInterpolator(.05f, .7f, .1f, 1f)
                     addUpdateListener {
                         params.x = it.animatedValue as Int
@@ -256,11 +256,11 @@ class FloatService : Service() {
         if (show) {
             root.visibility = View.VISIBLE
             icon.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f)
-                .setStartDelay(60).setDuration(320).setInterpolator(OvershootInterpolator(1.6f))
+                .setStartDelay(if (PowerSaver.on) 0L else 60L).setDuration(if (PowerSaver.on) 0L else 320L).setInterpolator(OvershootInterpolator(1.6f))
                 .withLayer()
         } else {
             icon.animate().alpha(0f).scaleX(HIDDEN_SCALE).scaleY(HIDDEN_SCALE).rotation(HIDDEN_TURN)
-                .setStartDelay(0).setDuration(200).setInterpolator(AccelerateInterpolator())
+                .setStartDelay(0).setDuration(if (PowerSaver.on) 0L else 200L).setInterpolator(AccelerateInterpolator())
                 .withLayer()
                 // jendelanya baru dilepas dari layar setelah animasi selesai
                 .withEndAction { root.visibility = View.GONE }

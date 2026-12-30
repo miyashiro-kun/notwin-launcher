@@ -100,7 +100,7 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
     fun go(action: () -> Unit) { dismiss(); action() }
     fun system(intent: Intent) = go {
         if (runCatching { ctx.startActivity(intent) }.isFailure)
-            Toast.makeText(ctx, "Tidak bisa dibuka", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr("Tidak bisa dibuka"), Toast.LENGTH_SHORT).show()
     }
 
     Surface(

@@ -16,15 +16,15 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.*
 
-val ExtraWeatherNames = listOf("Langit hidup", "Termometer", "Grafik jam", "Saran hari ini", "Poster suhu")
-val ExtraClockStyles = listOf("Kalender sobek", "Jam kata", "Papan flip", "Busur hari", "Sebulan")
+val ExtraWeatherNames = listOf("Langit hidup", "Termometer", "Grafik jam", "Saran hari ini", "Poster suhu", "Tile Metro", "Kompas angin", "Cincin cuaca", "Ramalan baris")
+val ExtraClockStyles = listOf("Kalender sobek", "Jam kata", "Papan flip", "Busur hari", "Sebulan", "Metro tanggal", "Cincin waktu", "Jam biner", "Angka raksasa")
 
 private val White = Color.White
 private val Ink = Color(0xFF26232B)
 private val Red = Color(0xFFD64B45)
 
 /** Teks dengan titik tengah vertikal di [y]; diperkecil kalau lebih lebar dari [max]. */
-private fun DrawScope.say(
+fun DrawScope.say(
     value: String, x: Float, y: Float, size: Float, color: Color,
     align: Paint.Align = Paint.Align.CENTER, bold: Boolean = false, max: Float = 180f, clock: Boolean = false,
 ) {
@@ -34,13 +34,13 @@ private fun DrawScope.say(
         textAlign = align
         typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
         if (clock) ClockFont.applyTo(this, value)
-        val wide = measureText(value)
+        val wide = measureText(tr(value))
         if (wide > max) textSize = size * max / wide
     }
-    drawContext.canvas.nativeCanvas.drawText(value, x, y - (paint.ascent() + paint.descent()) / 2, paint)
+    drawContext.canvas.nativeCanvas.drawText(tr(value), x, y - (paint.ascent() + paint.descent()) / 2, paint)
 }
 
-private fun DrawScope.block(x: Float, y: Float, w: Float, h: Float, color: Color, r: Float = 0f) =
+fun DrawScope.block(x: Float, y: Float, w: Float, h: Float, color: Color, r: Float = 0f) =
     drawRoundRect(color, Offset(x, y), Size(w, h), CornerRadius(r))
 
 // ---------- cuaca, bidang 200 x 200 ----------
@@ -55,7 +55,8 @@ fun ExtraWeather(index: Int, w: Wx, modifier: Modifier) {
                 1 -> thermometer(w)
                 2 -> hourChart(w, accent)
                 3 -> advice(w)
-                else -> poster(w, accent)
+                4 -> poster(w, accent)
+                else -> newWeather(index - 5, w, accent)
             }
         }
     }
@@ -199,11 +200,12 @@ private fun spell(n: Int): String = when {
 
 /** [style] mengikuti urutan [ExtraClockStyles]. */
 fun DrawScope.extraClock(style: Int, now: Calendar, accent: Color) {
-    fun fmt(pattern: String) = SimpleDateFormat(pattern, Locale("id")).format(now.time)
+    fun fmt(pattern: String) = now.time.fmt(pattern)
     val hour = now[Calendar.HOUR_OF_DAY]
     val minute = now[Calendar.MINUTE]
     val onAccent = if (accent.luminance() > .45f) Ink else White
     fun all(color: Color) = block(0f, 0f, 224f, 224f, color)
+    if (style >= 5) return newClock(style - 5, now, accent)
     when (style) {
         0 -> { // kalender sobek
             all(Color(0xFFFFFCF5))

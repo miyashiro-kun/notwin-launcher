@@ -106,7 +106,7 @@ fun WeatherLocationScreen(prefs: SharedPreferences, changed: () -> Unit, close: 
             Button({
                 prefs.edit().putString("lat", la.toString()).putString("lon", lo.toString()).apply()
                 changed()
-                Toast.makeText(ctx, "Lokasi disimpan", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr("Lokasi disimpan"), Toast.LENGTH_SHORT).show()
                 close()
             }, Modifier.fillMaxWidth(), enabled = la != null && lo != null) { Text("Simpan lokasi") }
         }

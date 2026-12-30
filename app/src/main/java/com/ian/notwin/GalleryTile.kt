@@ -22,7 +22,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +84,7 @@ fun BoxScope.PhotoFace(app: App, small: Boolean, iconSize: androidx.compose.ui.u
     }
     var index by remember { mutableIntStateOf(0) }
     // berhenti saat menu tertutup atau tertutup pop up
-    val running = Screen.visible && !LocalCovered.current
+    val running = Screen.visible && !LocalCovered.current && !PowerSaver.on
     LaunchedEffect(photos.size, running) {
         while (running && photos.size > 1) {
             delay(4000)
@@ -112,6 +111,8 @@ fun BoxScope.PhotoFace(app: App, small: Boolean, iconSize: androidx.compose.ui.u
     ) { i ->
         Image(photos[i.coerceIn(photos.indices)], app.label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
+    // foto sedikit diredupkan agar tidak terlalu menyilaukan dan nama tetap terbaca
+    if (photos.isNotEmpty()) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .3f)))
     if (!small) Text(
         app.label,
         Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color.Black.copy(alpha = if (photos.isEmpty()) 0f else .45f))

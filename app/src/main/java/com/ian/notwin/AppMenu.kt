@@ -46,7 +46,7 @@ fun AppMenu(app: App, show: Boolean, pinned: Boolean, togglePin: () -> Unit, dis
     }
     fun run(action: () -> Unit) {
         dismiss()
-        if (runCatching(action).isFailure) Toast.makeText(ctx, "Tidak bisa dibuka", Toast.LENGTH_SHORT).show()
+        if (runCatching(action).isFailure) Toast.makeText(ctx, tr("Tidak bisa dibuka"), Toast.LENGTH_SHORT).show()
     }
     NiceMenu(app, show, dismiss) {
         shortcuts.forEach { s ->

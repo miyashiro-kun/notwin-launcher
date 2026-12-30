@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
@@ -337,8 +336,8 @@ fun IslandHome(s: MenuState, openAll: () -> Unit) {
     val music = rememberNowPlaying()
     // piringan berputar hanya saat musik diputar
     val spin = remember { Animatable(0f) }
-    LaunchedEffect(music.playing) {
-        if (music.playing) while (true) {
+    LaunchedEffect(music.playing, PowerSaver.on) {
+        if (music.playing && !PowerSaver.on) while (true) {
             spin.animateTo(spin.value + 360f, tween(8000, easing = LinearEasing))
         }
     }

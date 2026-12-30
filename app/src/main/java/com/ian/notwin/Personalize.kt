@@ -340,7 +340,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                                 }.isSuccess
                             }
                             busy = false
-                            Toast.makeText(ctx, if (ok) "Wallpaper dipasang: $name" else "Gagal memasang", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, tr(if (ok) "Wallpaper dipasang: $name" else "Gagal memasang"), Toast.LENGTH_SHORT).show()
                         }
                     }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (busy) "Memasang…" else "Pasang wallpaper") }
                 }

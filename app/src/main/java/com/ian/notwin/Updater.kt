@@ -149,7 +149,7 @@ object Updater {
     fun install(c: Context) {
         runCatching {
             if (!c.packageManager.canRequestPackageInstalls()) {
-                Toast.makeText(c, "Izinkan pemasangan, lalu ketuk Pasang lagi", Toast.LENGTH_LONG).show()
+                Toast.makeText(c, tr("Izinkan pemasangan, lalu ketuk Pasang lagi"), Toast.LENGTH_LONG).show()
                 c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${c.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             } else {

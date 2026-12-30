@@ -42,7 +42,7 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
     fun system(action: String) { ctx.startActivity(Intent(action)) }
 
     val scope = rememberCoroutineScope()
-    fun toast(text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
+    fun toast(text: String) = Toast.makeText(ctx, tr(text), Toast.LENGTH_SHORT).show()
     val askNotification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         toast(if (granted) "Izin diberikan, ketuk Pair lagi" else "Izin notifikasi diperlukan")
     }
@@ -84,6 +84,14 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Animasi start menu", MenuAnimNames[MenuAnim.selected].first, Ic.Bolt, Pane.Animation, openAnimations),
             Entry("Ikon Start", StartIcons[StartStyle.selected], Ic.Grid, Pane.StartIcon, openStartIcon),
             Entry("Antrean Musik", "Layout ${QueueStyles[QueueStyle.selected]}", Ic.Queue, Pane.Queue, openQueue),
+        ),
+        "Umum" to listOf(
+            Entry("Mode hemat baterai", if (PowerSaver.on) "Aktif, animasi dimatikan" else "Matikan semua animasi dan transisi", Ic.Power, checked = PowerSaver.on) {
+                PowerSaver.toggle(ctx)
+            },
+            Entry("Bahasa Jawa", if (Lang.jv) "Basa Jawa aktif" else "Bahasa Indonesia", Ic.Info, checked = Lang.jv) {
+                Lang.toggle(ctx)
+            },
         ),
         "Start menu" to listOf(
             Entry("Tombol shortcut", shortcut, Ic.Bolt, Pane.Shortcut, openPicker),
@@ -245,7 +253,7 @@ private fun SettingsPanes(
                         Pane.StartIcon -> StartIconScreen(prefs, close)
                         // close di sini hanya dipanggil setelah shortcut tersimpan
                         Pane.Shortcut -> ActivityPicker(apps, prefs, changed) {
-                            Toast.makeText(ctx, "Shortcut disimpan", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, tr("Shortcut disimpan"), Toast.LENGTH_SHORT).show()
                         }
                         Pane.About -> AboutScreen(close)
                     }

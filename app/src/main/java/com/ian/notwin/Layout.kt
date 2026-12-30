@@ -118,7 +118,7 @@ fun StartLayoutScreen(prefs: SharedPreferences, close: () -> Unit) {
                     ctx.contentResolver.openInputStream(uri)!!.use { input -> avatarFile(ctx).outputStream().use { input.copyTo(it) } }
                 }.isSuccess
             }
-            if (ok) StartLayout.photoVersion++ else Toast.makeText(ctx, "Gagal membuka foto", Toast.LENGTH_SHORT).show()
+            if (ok) StartLayout.photoVersion++ else Toast.makeText(ctx, tr("Gagal membuka foto"), Toast.LENGTH_SHORT).show()
         }
     }
     BackHandler(onBack = close)

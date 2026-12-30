@@ -53,7 +53,7 @@ fun rememberNow(): Date {
     return now
 }
 
-fun Date.fmt(pattern: String) = SimpleDateFormat(pattern, Locale("id")).format(this)
+fun Date.fmt(pattern: String) = trDate(SimpleDateFormat(pattern, Locale("id")).format(this))
 
 @Composable
 fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
@@ -82,7 +82,7 @@ fun PowerButton(size: Int = 44, trigger: (@Composable (() -> Unit) -> Unit)? = n
             val ok = io {
                 Adb.shell(command)?.let { runCatching { it.inputStream.readBytes() }; it.destroy(); true } ?: false
             }
-            if (!ok) Toast.makeText(ctx, "Butuh root atau ADB. Atur di Pengaturan", Toast.LENGTH_SHORT).show()
+            if (!ok) Toast.makeText(ctx, tr("Butuh root atau ADB. Atur di Pengaturan"), Toast.LENGTH_SHORT).show()
         }
     }
     Box {

@@ -345,7 +345,7 @@ fun PlayerSheet() {
                 Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val spin = remember { Animatable(0f) }
-                    LaunchedEffect(playing) { while (playing) spin.animateTo(spin.value + 30f, tween(1000, easing = LinearEasing)) }
+                    LaunchedEffect(playing, PowerSaver.on) { while (playing && !PowerSaver.on) spin.animateTo(spin.value + 30f, tween(1000, easing = LinearEasing)) }
                     Box(Modifier.size(128.dp).graphicsLayer { rotationZ = spin.value }.clip(RoundedCornerShape(50)).background(accent.primaryContainer), Alignment.Center) {
                         if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Icon(Ic.Music, null, Modifier.size(48.dp), accent.onPrimaryContainer)

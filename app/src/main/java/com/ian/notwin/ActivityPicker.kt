@@ -23,7 +23,7 @@ import androidx.compose.ui.window.DialogProperties
 fun startShortcut(ctx: Context, cn: ComponentName) {
     val intent = Intent().setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { ctx.startActivity(intent) }.isFailure)
-        Toast.makeText(ctx, "Activity ini tidak bisa dibuka", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, tr("Activity ini tidak bisa dibuka"), Toast.LENGTH_SHORT).show()
 }
 
 private val ActivityInfo.locked get() = !exported || !enabled || permission != null
@@ -76,7 +76,7 @@ fun ActivityPicker(apps: List<App>, prefs: SharedPreferences, changed: () -> Uni
                             val cn = ComponentName(info.packageName, info.name)
                             fun allowed(action: () -> Unit) {
                                 menu = false
-                                if (info.locked) Toast.makeText(ctx, "Terkunci: tidak diizinkan dibuka app lain", Toast.LENGTH_SHORT).show()
+                                if (info.locked) Toast.makeText(ctx, tr("Terkunci: tidak diizinkan dibuka app lain"), Toast.LENGTH_SHORT).show()
                                 else action()
                             }
                             Row(
