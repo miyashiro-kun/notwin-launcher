@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
         MenuAnim.load(getSharedPreferences("notwin", MODE_PRIVATE))
         DoubleTapSleep.load(getSharedPreferences("notwin", MODE_PRIVATE))
         QueueStyle.load(getSharedPreferences("notwin", MODE_PRIVATE))
+        HomeStore.load(getSharedPreferences("notwin", MODE_PRIVATE))
         setContent {
             LaunchedEffect(Unit) {
                 while (true) {
@@ -183,6 +184,7 @@ class MainActivity : ComponentActivity() {
                 Alignment.BottomCenter,
             ) {
                 // notifikasi menunggu animasi masuk start menu selesai
+                if (!open) HomeGrid(apps, ::launch)
                 var menuSettled by remember { mutableStateOf(false) }
                 WithNotifs(open, menuSettled) {
                   MenuAnimator(open, MenuAnim.selected, { menuSettled = it }) {
@@ -265,6 +267,7 @@ class MainActivity : ComponentActivity() {
         Page(location) { WeatherLocationScreen(prefs, { version++ }) { location = false } }
         Page(personalize) { PersonalizeScreen(prefs, toWallpaper) { personalize = false } }
         if (PlayerPanel.open) PlayerSheet()
+        HomeEditor(apps)
         Page(picker) { ActivityPicker(apps, prefs, { version++ }) { picker = false } }
     }
 }

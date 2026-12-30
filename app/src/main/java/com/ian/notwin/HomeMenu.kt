@@ -124,6 +124,7 @@ private fun MenuSurface(anchor: Offset, prefs: SharedPreferences, actions: HomeM
                     Item("Musik", Ic.Music, MusicStyles[MusicStyle.selected]) { go(actions.music) }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     Item("Tombol shortcut", Ic.Bolt) { go(actions.shortcut) }
+                    Item("Widget layar utama", Ic.Grid) { go { HomeStore.editor = true } }
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {

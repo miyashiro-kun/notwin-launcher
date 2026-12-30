@@ -85,8 +85,9 @@ internal class TrackReader(private val ctx: Context) {
     @Volatile private var queueStale = true
 
     private val callback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) { metaStale = true }
-        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) { queueStale = true }
+        override fun onMetadataChanged(metadata: MediaMetadata?) { metaStale = true; MusicHub.poke() }
+        override fun onPlaybackStateChanged(state: PlaybackState?) { MusicHub.poke() }
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) { queueStale = true; MusicHub.poke() }
     }
 
     private fun follow(found: MediaController?) {
@@ -155,16 +156,7 @@ internal fun rememberTrack(): Track {
     val ctx = LocalContext.current
     val live = isLive()
     val track by produceState(lastTrack, live) {
-        if (!live) return@produceState
-        val reader = TrackReader(ctx.applicationContext)
-        try {
-            while (true) {
-                io { runCatching { reader.read() }.getOrNull() }?.let { value = it; lastTrack = it }
-                delay(500)
-            }
-        } finally {
-            reader.close()
-        }
+        if (live) MusicHub.tracks(ctx).collect { value = it }
     }
     return track
 }
