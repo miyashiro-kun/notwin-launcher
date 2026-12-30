@@ -6,6 +6,14 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.compose.foundation.Image
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.core.graphics.drawable.toBitmap
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -96,27 +104,57 @@ fun SystemWidgetPicker() {
     if (!SystemWidgets.picking) return
     val activity = LocalContext.current as Activity
     val pm = activity.packageManager
-    val list = remember {
-        AppWidgetManager.getInstance(activity).installedProviders.map { info ->
-            val app = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString() }
-                .getOrDefault(info.provider.packageName)
-            Triple(app, info.loadLabel(pm), info)
-        }.sortedWith(compareBy({ it.first.lowercase() }, { it.second.lowercase() }))
+    // dikelompokkan per aplikasi, urut nama
+    val groups = remember {
+        AppWidgetManager.getInstance(activity).installedProviders.groupBy { it.provider.packageName }
+            .map { (pkg, list) ->
+                val name = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+                name to list
+            }.sortedBy { it.first.lowercase() }
     }
-    AlertDialog(
-        onDismissRequest = { SystemWidgets.picking = false },
-        title = { Text("Widget aplikasi") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(list) { (app, label, info) ->
-                    ListItem(
-                        headlineContent = { Text(label) },
-                        supportingContent = { Text(app) },
-                        modifier = Modifier.clickable { SystemWidgets.pick(activity, info) },
-                    )
+    FullDialog({ SystemWidgets.picking = false }) {
+        Surface(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.safeDrawingPadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { TopBar({ SystemWidgets.picking = false }) }
+                item { Text("Widget aplikasi", style = MaterialTheme.typography.headlineSmall) }
+                groups.forEach { (app, list) ->
+                    item { Text(app, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium) }
+                    items(list) { info ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Box {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Preview(info)
+                                    Text(info.loadLabel(pm), Modifier.padding(top = 8.dp))
+                                }
+                                // lapisan di atas preview, supaya ketukan selalu memilih
+                                Box(Modifier.matchParentSize().clickable { SystemWidgets.pick(activity, info) })
+                            }
+                        }
+                    }
                 }
             }
-        },
-        confirmButton = { TextButton({ SystemWidgets.picking = false }) { Text("Batal") } },
-    )
+        }
+    }
+}
+
+/** Preview dari pembuat widget: layout (Android 12+), lalu gambar, terakhir ikon. */
+@Composable
+private fun Preview(info: AppWidgetProviderInfo) {
+    val context = LocalContext.current
+    val size = Modifier.fillMaxWidth().height(160.dp)
+    val live = remember(info.provider) {
+        if (Build.VERSION.SDK_INT >= 31 && info.previewLayout != 0) runCatching {
+            RemoteViews(info.provider.packageName, info.previewLayout).apply(context.applicationContext, FrameLayout(context))
+        }.getOrNull() else null
+    }
+    if (live != null) AndroidView({ FrameLayout(it).apply { addView(live) } }, size)
+    else {
+        val image = remember(info.provider) {
+            runCatching {
+                val dpi = context.resources.displayMetrics.densityDpi
+                (info.loadPreviewImage(context, dpi) ?: info.loadIcon(context, dpi))?.toBitmap()?.asImageBitmap()
+            }.getOrNull()
+        }
+        if (image != null) Image(image, null, size, contentScale = ContentScale.Fit)
+    }
 }
