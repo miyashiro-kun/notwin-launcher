@@ -57,7 +57,7 @@ fun Date.fmt(pattern: String) = SimpleDateFormat(pattern, Locale("id")).format(t
 
 @Composable
 fun CardBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.clip(Big).background(Tile).padding(12.dp), content = content)
+    Column(modifier.slab(Big, Tile).padding(12.dp), content = content)
 
 @Composable
 fun MenuLabel(text: String, size: Int = 13, color: Color = Dark, modifier: Modifier = Modifier, bold: Boolean = false, font: FontFamily? = null) =
@@ -66,7 +66,7 @@ fun MenuLabel(text: String, size: Int = 13, color: Color = Dark, modifier: Modif
 
 @Composable
 fun CircleBtn(icon: ImageVector, label: String, size: Int = 44, onClick: () -> Unit) =
-    Box(Modifier.size(size.dp).clip(Round).background(Tile).clickable(onClick = onClick), Alignment.Center) {
+    Box(Modifier.size(size.dp).slab(Round, Tile).clickable(onClick = onClick), Alignment.Center) {
         Icon(icon, label, Modifier.size((size / 2).dp), Dark)
     }
 
@@ -121,13 +121,13 @@ private fun PinTile(app: App, s: MenuState, modifier: Modifier, card: Boolean = 
     var menu by remember { mutableStateOf(false) }
     Box(modifier.rise(2 + s.pins.indexOf(app).coerceAtLeast(0), From.Pop)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (card) Tile else Color.Transparent)
+            Modifier.fillMaxWidth().slab(RoundedCornerShape(18.dp), if (card) Tile else Color.Transparent)
                 .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true })
                 .padding(vertical = if (card) 12.dp else 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (card) Image(app.icon, null, Modifier.size(36.dp).appIcon())
-            else Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Picked), Alignment.Center) {
+            else Box(Modifier.size(56.dp).slab(RoundedCornerShape(18.dp), Picked), Alignment.Center) {
                 Image(app.icon, null, Modifier.size(40.dp).appIcon())
             }
             MenuLabel(app.label, 11, modifier = Modifier.padding(top = 5.dp, start = 4.dp, end = 4.dp))
@@ -173,7 +173,7 @@ fun PinEditor(s: MenuState, close: () -> Unit) = AlertDialog(
 fun AllAppsButton(text: String, modifier: Modifier, filled: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ink = if (filled) colors.onPrimary else Dark
-    Row(modifier.height(44.dp).clip(Round).background(if (filled) colors.primary else Tile).clickable(onClick = onClick).padding(horizontal = 16.dp),
+    Row(modifier.height(44.dp).slab(Round, if (filled) colors.primary else Tile).clickable(onClick = onClick).padding(horizontal = 16.dp),
         Arrangement.Center, Alignment.CenterVertically) {
         Icon(Ic.Grid, null, Modifier.size(18.dp), ink)
         MenuLabel(text, 13, ink, Modifier.padding(start = 8.dp), bold = true)
@@ -199,7 +199,7 @@ fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) 
                         Key(Ic.Settings, "Pengaturan", Modifier.size(48.dp), CircleShape, Tile, Dark, s.openSettings)
                         AllAppsButton("Semua", Modifier, filled, openAll)
                     }
-                    Box(Modifier.size(58.dp).graphicsLayer { rotationZ = turn }.clip(RoundedCornerShape(20.dp)).background(Purple)
+                    Box(Modifier.size(58.dp).graphicsLayer { rotationZ = turn }.slab(RoundedCornerShape(20.dp), Purple)
                         .clickable { open = !open }, Alignment.Center) { Text("+", color = OnAccent, fontSize = 30.sp) }
                 }
             }
@@ -207,12 +207,12 @@ fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) 
             1 -> PowerButton { showPower ->
                 val x = remember { Animatable(0f) }
                 val scope = rememberCoroutineScope()
-                Box(Modifier.fillMaxWidth().height(56.dp).clip(Round).background(Tile), Alignment.Center) {
+                Box(Modifier.fillMaxWidth().height(56.dp).slab(Round, Tile), Alignment.Center) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween) {
                         Icon(Ic.Settings, null, Modifier.size(20.dp), Purple)
                         Icon(Ic.Power, null, Modifier.size(20.dp), Purple)
                     }
-                    Box(Modifier.graphicsLayer { translationX = x.value }.size(180.dp, 48.dp).clip(Round).background(Purple)
+                    Box(Modifier.graphicsLayer { translationX = x.value }.size(180.dp, 48.dp).slab(Round, Purple)
                         .clickable(onClick = openAll).pointerInput(Unit) {
                             detectHorizontalDragGestures(
                                 onDragCancel = { scope.launch { x.animateTo(0f) } },
@@ -226,7 +226,7 @@ fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) 
             }
             // blok asimetris
             2 -> Row(Modifier.fillMaxWidth().height(96.dp), Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(40.dp, 12.dp, 40.dp, 12.dp)).background(Purple)
+                Column(Modifier.weight(1f).fillMaxHeight().slab(RoundedCornerShape(40.dp, 12.dp, 40.dp, 12.dp), Purple)
                     .clickable(onClick = openAll), Arrangement.Center, Alignment.CenterHorizontally) {
                     Text("${s.apps.size}", color = OnAccent, fontSize = 32.sp, fontWeight = FontWeight.Black)
                     Text("aplikasi", color = OnAccent, fontSize = 12.sp)
@@ -241,7 +241,7 @@ fun BottomBar(s: MenuState, text: String, filled: Boolean, openAll: () -> Unit) 
                 Column(Modifier.weight(1f).clip(Big).combinedClickable(onClick = openAll, onLongClick = s.openSettings)
                     .pointerInput(Unit) { detectVerticalDragGestures { c, d -> if (d < -12f) { c.consume(); openAll() } } }
                     .padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(72.dp, 6.dp).clip(Round).background(Purple))
+                    Box(Modifier.size(72.dp, 6.dp).slab(Round, Purple))
                     Text("Tarik · tahan untuk atur", Modifier.padding(top = 8.dp), Dark, 12.sp)
                 }
                 power(Modifier.size(40.dp))
@@ -264,7 +264,7 @@ fun MenuState.featured(n: Int) =
 @OptIn(ExperimentalFoundationApi::class)
 fun LiveIcon(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(30)) {
     var menu by remember { mutableStateOf(false) }
-    Box(modifier.rise(2 + s.apps.indexOf(app) % 8, From.Pop).size(size.dp).clip(shape).background(Picked)
+    Box(modifier.rise(2 + s.apps.indexOf(app) % 8, From.Pop).size(size.dp).slab(shape, Picked)
         .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }), Alignment.Center) {
         Image(app.icon, app.label, Modifier.size((size * .68f).dp).then(if (shape == CircleShape) Modifier.clip(CircleShape) else Modifier.appIcon()))
         AppMenu(app, menu, app in s.pins, { s.togglePin(app) }) { menu = false }
@@ -325,8 +325,7 @@ fun MorphButton(
     val colors = MaterialTheme.colorScheme
     val ink = if (filled) colors.onPrimary else colors.onSecondaryContainer
     Row(
-        modifier.clip(RoundedCornerShape(corner.coerceAtLeast(0.dp)))
-            .background(if (filled) colors.primary else colors.secondaryContainer)
+        modifier.slab(RoundedCornerShape(corner.coerceAtLeast(0.dp)), if (filled) colors.primary else colors.secondaryContainer)
             .clickable(source, LocalIndication.current, onClick = onClick),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
@@ -341,7 +340,7 @@ fun AppDot(app: App, s: MenuState, size: Int, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
     Box(modifier, Alignment.Center) {
         Box(
-            Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp)).background(Tile)
+            Modifier.size(size.dp).slab(RoundedCornerShape((size / 3).dp), Tile)
                 .combinedClickable(onClick = { s.launch(app.pkg) }, onLongClick = { menu = true }),
             Alignment.Center,
         ) { Image(app.icon, app.label, Modifier.size((size * .68f).dp).appIcon()) }
@@ -355,7 +354,7 @@ fun MenuState.top(n: Int) = (pins + recent + apps).distinctBy { it.pkg }.take(n)
 
 @Composable
 fun DockRow(s: MenuState) =
-    Row(Modifier.fillMaxWidth().rise(5).clip(Round).background(Picked).padding(8.dp), Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().rise(5).slab(Round, Picked).padding(8.dp), Arrangement.SpaceEvenly) {
         s.top(5).forEach { AppDot(it, s, 46) }
     }
 

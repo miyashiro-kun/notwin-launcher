@@ -272,7 +272,7 @@ private fun NotifCard(item: Notif, expanded: Boolean, shape: RoundedCornerShape,
         modifier.fillMaxWidth().graphicsLayer {
             translationX = x.value
             alpha = (1f - abs(x.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        }.clip(shape).background(Tile)
+        }.slab(shape, Tile)
             .pointerInput(item.key, item.clearable) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
@@ -293,7 +293,7 @@ private fun NotifCard(item: Notif, expanded: Boolean, shape: RoundedCornerShape,
             .padding(14.dp),
     ) {
         Row {
-            Box(Modifier.size(40.dp).clip(Round).background(Picked), Alignment.Center) {
+            Box(Modifier.size(40.dp).slab(Round, Picked), Alignment.Center) {
                 icon?.let { Image(it, null, Modifier.size(28.dp).appIcon()) }
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -307,7 +307,7 @@ private fun NotifCard(item: Notif, expanded: Boolean, shape: RoundedCornerShape,
                 Image(it, null, Modifier.padding(end = 8.dp).size(40.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
             }
             // tombol buka/tutup terpisah dari ketukan kartu yang membuka aplikasi
-            Box(Modifier.size(32.dp).clip(Round).background(Picked).clickable(onClickLabel = if (expanded) "Tutup" else "Buka", onClick = toggle), Alignment.Center) {
+            Box(Modifier.size(32.dp).slab(Round, Picked).clickable(onClickLabel = if (expanded) "Tutup" else "Buka", onClick = toggle), Alignment.Center) {
                 Icon(Ic.Next, if (expanded) "Tutup" else "Buka", Modifier.size(18.dp).graphicsLayer { rotationZ = if (expanded) -90f else 90f }, Dark)
             }
         }

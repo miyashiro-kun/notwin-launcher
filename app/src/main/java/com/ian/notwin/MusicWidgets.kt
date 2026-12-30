@@ -312,7 +312,7 @@ private fun MusicFace(style: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(300f / 198f)) {
         CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / 300f, 1f)) {
             val shape = if (style == 16) TicketShape else RoundedCornerShape(24.dp)
-            Box(Modifier.fillMaxSize().clip(shape).background(p.bg)) {
+            Box(Modifier.fillMaxSize().slab(shape, p.bg)) {
                 when (style) {
                     1 -> QueueStrip(track, a, p)
                     2 -> FullArt(track, a, p)
@@ -661,7 +661,7 @@ private fun Compact(t: Track, a: Actions, p: Pal) = Column(Modifier.fillMaxSize(
 @Composable
 private fun ClassicPlayer(t: Track) {
     val a = Actions(LocalContext.current, t)
-    Row(Modifier.fillMaxWidth().height(140.dp).clip(Soft).background(Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(140.dp).slab(Soft, Tile).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(90.dp).clip(Soft).background(Brush.linearGradient(listOf(Color(0xFF4FD1FF), Color(0xFF4B3FD1))))
             .clickable(onClick = a::openPlayerAccess), Alignment.Center) {
             if (t.art != null) Image(t.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -674,7 +674,7 @@ private fun ClassicPlayer(t: Track) {
             Row(Modifier.padding(top = 4.dp), Arrangement.spacedBy(10.dp)) {
                 @Composable
                 fun Control(icon: Int, click: () -> Unit) = Box(
-                    Modifier.size(44.dp, 36.dp).clip(Round).background(Purple).clickable(onClick = click), Alignment.Center,
+                    Modifier.size(44.dp, 36.dp).slab(Round, Purple).clickable(onClick = click), Alignment.Center,
                 ) { Icon(painterResource(icon), null, Modifier.size(20.dp), OnAccent) }
                 Control(R.drawable.ic_prev, a::prev)
                 Control(if (t.playing) R.drawable.ic_pause else R.drawable.ic_play, a::play)
@@ -702,7 +702,7 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                 Column {
                     TopBar(close)
                     PageTitle("Widget musik", "Ketuk gaya yang ingin dipakai")
-                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { show(!MusicStyle.enabled) }.padding(18.dp),
+                    Row(Modifier.fillMaxWidth().slab(Big, Tile).clickable { show(!MusicStyle.enabled) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Tampilkan widget musik")
@@ -711,7 +711,7 @@ fun MusicStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
                         Switch(MusicStyle.enabled, ::show)
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(Modifier.fillMaxWidth().clip(Big).background(Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
+                    Row(Modifier.fillMaxWidth().slab(Big, Tile).clickable { follow(!MusicStyle.followAccent) }.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Ikuti warna aksen")
@@ -753,7 +753,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
     val ink = if (Theme.dark) Color(0xFFE9E6EF) else Color(0xFF1C1B20)
     val p = Pal(Tile, Picked, ink, Theme.accent)
     if (variant == 0) {
-        Row(modifier.clip(Big).background(Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier.slab(Big, Tile).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Art(t.art, Modifier.size(62.dp).rise(3, From.Pop), 14, a::openPlayerAccess)
             Column(Modifier.weight(1f).padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Line(t.title, 13, p.ink, Modifier.basicMarquee(), bold = true)
@@ -767,7 +767,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
         return
     }
     val compact = variant == 4
-    Box(modifier.height(if (compact) 116.dp else 140.dp).clip(Big).background(Tile)) {
+    Box(modifier.height(if (compact) 116.dp else 140.dp).slab(Big, Tile)) {
         // layout tab: sampul juga menjadi latar samar
         if (variant == 3 && t.art != null) {
             val blur = remember(t.art) {
@@ -784,8 +784,7 @@ private fun LayoutFace(variant: Int, modifier: Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     @Composable
                     fun Control(painter: Painter, label: String, filled: Boolean, click: () -> Unit) = Box(
-                        Modifier.size(if (compact) 32.dp else 50.dp, if (compact) 30.dp else 40.dp).clip(Round)
-                            .background(if (filled) p.accent else if (compact) Picked else Color.Transparent)
+                        Modifier.size(if (compact) 32.dp else 50.dp, if (compact) 30.dp else 40.dp).slab(Round, if (filled) p.accent else if (compact) Picked else Color.Transparent)
                             .clickable(onClick = click),
                         Alignment.Center,
                     ) { Icon(painter, label, Modifier.size(if (compact) 14.dp else 20.dp), if (filled) p.onAccent else p.ink) }
@@ -920,7 +919,7 @@ private fun Vinyl(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
 private fun Cassette(t: Track, a: Actions, p: Pal) = Box(Modifier.fillMaxSize()) {
     val spin = rememberSpin(t.playing, 140f)
     val shell = lerp(p.accent, Color.Black, .6f)
-    Box(Modifier.offset(14.dp, 10.dp).size(272.dp, 138.dp).clip(RoundedCornerShape(14.dp)).background(shell))
+    Box(Modifier.offset(14.dp, 10.dp).size(272.dp, 138.dp).slab(RoundedCornerShape(14.dp), shell))
     Row(
         Modifier.offset(28.dp, 18.dp).size(244.dp, 48.dp).clip(RoundedCornerShape(8.dp)).background(p.strip).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,

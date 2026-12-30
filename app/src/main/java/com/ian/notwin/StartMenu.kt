@@ -40,7 +40,7 @@ import java.util.Calendar
 import kotlin.math.*
 
 val Round = RoundedCornerShape(50)
-val Soft = RoundedCornerShape(24.dp)
+val Soft get() = RoundedCornerShape(if (Theme.neo) 8.dp else 24.dp)
 
 suspend fun <T> io(block: () -> T) = withContext(Dispatchers.IO) { block() }
 fun Modifier.tap(onTap: () -> Unit) = pointerInput(Unit) { detectTapGestures { onTap() } }
@@ -88,7 +88,7 @@ fun StartMenu(
     }
     // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
     val wx = rememberWx(prefs, version)
-    val sheet = if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val sheet = if (Theme.neo) lerp(Paper, Theme.accent, if (Theme.dark) .18f else .3f) else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val state = MenuState(apps, recent, prefs, query, onQuery, pins, launch, ::togglePin, wx, openSettings, openDetail, openLayouts)
     when (layout) {
         4 -> { TabLayout(state, sheet, focusSearch); return }
@@ -147,7 +147,7 @@ fun StartMenu(
                 leadingIcon = { Icon(Ic.Search, null, Modifier.size(22.dp), colors.onSurfaceVariant) },
                 trailingIcon = {
                     Box(
-                        Modifier.padding(end = 8.dp).size(40.dp).clip(Round).background(colors.primaryContainer)
+                        Modifier.padding(end = 8.dp).size(40.dp).slab(Round, colors.primaryContainer)
                             .clickable { if (closable) closeSearch() else openSettings() },
                         Alignment.Center,
                     ) {
@@ -184,7 +184,7 @@ fun StartMenu(
                 }
                 item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Tile)
+                        Modifier.fillMaxWidth().slab(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), Tile)
                             .padding(start = 18.dp, end = 10.dp, top = 8.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -237,7 +237,7 @@ fun StartMenu(
                     }
                 }
                 item(key = "end", span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)).background(Tile))
+                    Box(Modifier.fillMaxWidth().height(20.dp).slab(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp), Tile))
                 }
             }
         }
@@ -299,7 +299,7 @@ private fun Widgets(wx: Wx, openDetail: () -> Unit) {
 /** Aplikasi yang dipin, empat per baris. */
 @Composable
 private fun Favorites(pins: List<App>, launch: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 88.dp).clip(Soft).background(Tile), Alignment.Center) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 88.dp).slab(Soft, Tile), Alignment.Center) {
         if (pins.isEmpty()) Text("Tahan aplikasi untuk pin ke favorit", color = Dark, fontSize = 13.sp)
         else Column(Modifier.padding(vertical = 4.dp)) {
             pins.chunked(4).forEach { row ->
@@ -331,7 +331,7 @@ private fun ShortcutButton(prefs: SharedPreferences, version: Int, openPicker: (
     }
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clip(Round).background(colors.primary)
+        Modifier.fillMaxWidth().height(56.dp).slab(Round, colors.primary)
             .clickable { if (cn == null) openPicker() else startShortcut(ctx, cn) }.padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

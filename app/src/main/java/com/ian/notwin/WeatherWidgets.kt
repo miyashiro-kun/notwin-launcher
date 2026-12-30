@@ -21,7 +21,7 @@ import kotlin.math.*
 /** Delapan widget cuaca. Urutannya dipakai halaman detail dan pemilih widget. */
 val WeatherTileNames = listOf("Curah hujan", "Angin", "Matahari", "Indeks UV", "Kualitas udara", "Jarak pandang", "Kelembapan", "Tekanan")
 
-val TileBg get() = if (Theme.gradient) lerp(gradientMid(), Color.White, .14f) else if (Theme.glass) glassTint(.25f, .55f) else if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
+val TileBg get() = if (Theme.neo) lerp(Tile, Theme.accent, .12f) else if (Theme.gradient) lerp(gradientMid(), Color.White, .14f) else if (Theme.glass) glassTint(.25f, .55f) else if (Theme.dark) lerp(Color(0xFF2A2833), Theme.accent, .1f) else lerp(Color.White, Theme.accent, .09f)
 val TileFill get() = lerp(TileBg, Theme.accent, if (Theme.dark) .3f else .2f)
 
 private val Squircle = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
@@ -58,7 +58,7 @@ fun WeatherTile(index: Int, w: Wx, modifier: Modifier) = when (index) {
 private fun Frame(shape: Shape, modifier: Modifier, content: @Composable BoxScope.() -> Unit) =
     Square(170f, modifier) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxSize().clip(shape).background(TileBg), content = content)
+            Box(Modifier.fillMaxSize().slab(shape, TileBg), content = content)
         }
     }
 
@@ -233,7 +233,7 @@ private fun HumidityTile(w: Wx, modifier: Modifier) = Frame(Squircle, modifier) 
     Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp, top = 12.dp)) { Value("${w.humidity}%") }
     Row(Modifier.align(Alignment.BottomStart).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         val on = MaterialTheme.colorScheme.onSurface
-        Box(Modifier.size(34.dp).clip(CircleShape).background(lerp(TileBg, on, .8f)), Alignment.Center) {
+        Box(Modifier.size(34.dp).slab(CircleShape, lerp(TileBg, on, .8f)), Alignment.Center) {
             Text("${w.dew}°", color = TileBg.copy(alpha = 1f), fontSize = 14.sp, lineHeight = 18.sp)
         }
         Label("Titik embun", 13, Modifier.padding(start = 8.dp))

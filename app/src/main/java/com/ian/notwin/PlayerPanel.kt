@@ -172,7 +172,7 @@ private fun SheetProgress(s: PanelState) {
 
 @Composable
 fun PlayerListButton(modifier: Modifier = Modifier) =
-    Box(modifier.size(32.dp).clip(Round).background(Picked).clickable { PlayerPanel.open = true }, Alignment.Center) {
+    Box(modifier.size(32.dp).slab(Round, Picked).clickable { PlayerPanel.open = true }, Alignment.Center) {
         Icon(Ic.ListView, "Player dan playlist", Modifier.size(18.dp), Dark)
     }
 
@@ -341,7 +341,7 @@ fun PlayerSheet() {
                 Text("Sedang diputar", Modifier.weight(1f).padding(start = 8.dp), Dark, style = MaterialTheme.typography.titleMedium)
                 RoundControl(PlayerIcons.Down, "Tutup", 40, Tile, Dark) { PlayerPanel.open = false }
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Tile).padding(16.dp),
+            Column(Modifier.fillMaxWidth().slab(RoundedCornerShape(30.dp), Tile).padding(16.dp),
                 Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val spin = remember { Animatable(0f) }
@@ -360,7 +360,7 @@ fun PlayerSheet() {
                     RoundControl(PlayerIcons.Shuffle, "Acak", 44, Color.Transparent, Dark) { custom("namida_widget_shuffle") }
                     RoundControl(PlayerIcons.Previous, "Sebelumnya", 54, Picked, Dark) { controls?.skipToPrevious() }
                     val playCorner by animateDpAsState(if (playing) 24.dp else 36.dp, spring(.6f, 300f), label = "putar")
-                    Box(Modifier.size(84.dp, 68.dp).clip(RoundedCornerShape(playCorner.coerceAtLeast(0.dp))).background(accent.primary)
+                    Box(Modifier.size(84.dp, 68.dp).slab(RoundedCornerShape(playCorner.coerceAtLeast(0.dp)), accent.primary)
                         .clickable { if (playing) controls?.pause() else controls?.play() }, Alignment.Center) {
                         Icon(if (playing) PlayerIcons.Pause else PlayerIcons.Play, "Putar atau jeda", Modifier.size(34.dp), accent.onPrimary)
                     }
@@ -423,8 +423,7 @@ private fun QueueList(s: PanelState, queue: List<QueueRow>, service: ComponentNa
             val ink = if (on) accent.onPrimary else Dark
             Row(
                 Modifier.fillMaxWidth().padding(vertical = if (on) 5.dp else 0.dp)
-                    .clip(RoundedCornerShape(top.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp)))
-                    .background(if (on) accent.primary else Tile)
+                    .slab(RoundedCornerShape(top.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp), bottom.coerceAtLeast(0.dp)), if (on) accent.primary else Tile)
                     .clickable { s.skip(q.id) }
                     .padding(horizontal = 16.dp, vertical = if (on) 18.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -471,7 +470,7 @@ internal object PlayerIcons {
 
 @Composable
 fun PlayerListPill(modifier: Modifier = Modifier, onClick: () -> Unit = { PlayerPanel.open = true }) =
-    Row(modifier.clip(Round).background(Picked).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 7.dp),
+    Row(modifier.slab(Round, Picked).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Queue, null, Modifier.size(16.dp), Dark)
         Text("Antrean", Modifier.padding(start = 8.dp), Dark, fontSize = 12.sp)

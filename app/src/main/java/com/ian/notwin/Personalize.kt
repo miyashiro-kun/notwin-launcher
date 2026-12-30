@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 object Theme {
-    var style by mutableIntStateOf(0) // 0 polos, 1 glass, 2 gradient
+    var style by mutableIntStateOf(0) // 0 polos, 1 glass, 2 gradient, 3 neo brutalism
     var base by mutableIntStateOf(0) // 0 terang, 1 gelap, 2 adaptif
     var blur by mutableIntStateOf(60) // radius blur tema Glass
     var accent by mutableStateOf(Color(0xFF6A4C9C))
@@ -36,6 +36,7 @@ object Theme {
     var hour by mutableIntStateOf(Calendar.getInstance()[Calendar.HOUR_OF_DAY])
     val glass get() = style == 1
     val gradient get() = style == 2
+    val neo get() = style == 3
     val dark get() = base == 1 || (base == 2 && hour !in 6..17)
     fun load(p: SharedPreferences) {
         // versi lama menyimpan satu "mode": 3 = glass gelap, 4 = gradient gelap
@@ -53,7 +54,7 @@ object Theme {
     }
 }
 
-val StyleNames = listOf("Polos", "Glass", "Gradient")
+val StyleNames = listOf("Polos", "Glass", "Gradient", "Neo")
 val BaseNames = listOf("Terang", "Gelap", "Auto")
 
 @Composable
@@ -89,6 +90,13 @@ private fun StyleCard(i: Int, on: Boolean, modifier: Modifier, pick: () -> Unit)
                     drawRoundRect(base.copy(alpha = .4f), at, card, round)
                     drawRoundRect(Brush.linearGradient(listOf(Color.White, Color.Transparent, Color.White)), at, card, round, style = Stroke(2.dp.toPx()))
                 }
+                3 -> {
+                    drawRect(lerp(base, Theme.accent, .3f))
+                    val box = androidx.compose.ui.geometry.Size(size.width * .66f, size.height * .54f)
+                    drawRect(Ink, at + Offset(5.dp.toPx(), 5.dp.toPx()), box)
+                    drawRect(base, at, box)
+                    drawRect(Ink, at, box, style = Stroke(3.dp.toPx()))
+                }
                 else -> drawRect(Brush.linearGradient(listOf(lerp(Theme.accent, tone, .4f), lerp(Theme.accent2, tone, .4f))))
             }
         }
@@ -97,9 +105,10 @@ private fun StyleCard(i: Int, on: Boolean, modifier: Modifier, pick: () -> Unit)
 
 val Purple get() = Theme.accent
 val OnAccent get() = if (Theme.accent.luminance() > .45f) Color.Black else Color.White
-val Dark get() = if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
+val Dark get() = if (Theme.neo) Ink else if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
 val Strong get() = lerp(Theme.accent, Color.Black, .4f)
-val Menu get() = if (Theme.gradient) gradientMid().copy(alpha = .97f)
+val Menu get() = if (Theme.neo) Paper
+    else if (Theme.gradient) gradientMid().copy(alpha = .97f)
     else if (Theme.glass) glassTint(.15f, .7f)
     else if (Theme.dark) lerp(Color(0xFF17151D), Theme.accent, .1f).copy(alpha = .95f)
     else lerp(Color.White, Theme.accent, .25f).copy(alpha = .95f)
@@ -117,7 +126,7 @@ private fun Modifier.pick(onPick: (Float, Float) -> Unit) = pointerInput(Unit) {
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().slab(Big, Tile).padding(18.dp), Arrangement.spacedBy(12.dp)) {
         Text(title, color = Purple, style = MaterialTheme.typography.titleMedium)
         content()
     }
@@ -126,7 +135,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 private fun ShapeCell(shape: Int, on: Boolean, modifier: Modifier, pick: () -> Unit) {
     val color = if (on) Theme.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .35f)
     Column(
-        modifier.clip(Big).background(if (on) Picked else Color.Transparent).border(2.dp, if (on) Theme.accent else Picked, Big)
+        modifier.slab(Big, if (on) Picked else Color.Transparent).border(2.dp, if (on) Theme.accent else Picked, Big)
             .clickable(onClick = pick).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -243,7 +252,7 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                 val packs by produceState(emptyList<Pair<String, String>>(), focused) { value = io { IconPack.installed(ctx) } }
                 (listOf("" to "Bawaan") + packs).forEach { (pkg, name) ->
                     Row(
-                        Modifier.fillMaxWidth().clip(Soft).background(if (IconPack.selected == pkg) Picked else Color.Transparent)
+                        Modifier.fillMaxWidth().slab(Soft, if (IconPack.selected == pkg) Picked else Color.Transparent)
                             .clickable { IconPack.selected = pkg; prefs.edit().putString("iconPack", pkg).apply() }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

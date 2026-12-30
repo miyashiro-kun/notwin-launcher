@@ -57,7 +57,7 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
         Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap)
             // layout melayang menggambar permukaannya sendiri supaya bisa keluar dari kartu
             .then(if (style in FloatingLayouts) Modifier.verticalScroll(rememberScrollState())
-                else Modifier.clip(RoundedCornerShape(32.dp)).themeBg(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}
+                else Modifier.clip(neoShape(RoundedCornerShape(32.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(32.dp))).tap {}
                     .verticalScroll(rememberScrollState()).padding(Gap)),
       ) {
         when (style) {
@@ -142,7 +142,7 @@ fun StartLayoutScreen(prefs: SharedPreferences, close: () -> Unit) {
                 }) { Skeleton(200f, 300f, layoutBones(i), background = Picked) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().slab(Big, Tile).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(56) { photo.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                     TextField(
                         StartLayout.userName,
@@ -160,7 +160,7 @@ fun StartLayoutScreen(prefs: SharedPreferences, close: () -> Unit) {
 @Composable
 fun StyleCard(name: String, on: Boolean, pick: () -> Unit, preview: @Composable () -> Unit) =
     Column(
-        Modifier.fillMaxWidth().clip(Big).background(if (on) Picked else Tile)
+        Modifier.fillMaxWidth().slab(Big, if (on) Picked else Tile)
             .border(2.dp, if (on) Theme.accent else Color.Transparent, Big).clickable(onClick = pick).padding(10.dp),
     ) {
         preview()

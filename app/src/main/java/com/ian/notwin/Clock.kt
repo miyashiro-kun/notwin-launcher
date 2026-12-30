@@ -184,7 +184,7 @@ fun ClockStyleScreen(prefs: SharedPreferences, close: () -> Unit) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
             TopBar(close)
             PageTitle("Widget jam", "Ketuk gaya yang ingin dipakai")
-            Column(Modifier.fillMaxWidth().clip(Big).background(Tile).padding(18.dp), Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().slab(Big, Tile).padding(18.dp), Arrangement.spacedBy(8.dp)) {
                 Text("Font jam", color = Purple, style = MaterialTheme.typography.titleMedium)
                 Text(ClockFont.name.ifEmpty { "Bawaan" }, style = MaterialTheme.typography.bodySmall)
                 Text("12:45", fontSize = 40.sp, fontFamily = ClockFont.family)

@@ -147,8 +147,7 @@ fun TimelineQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip
                 })
                 Row(
                     Modifier.weight(1f).padding(vertical = 3.dp)
-                        .alpha(if (passed) .5f else 1f).clip(RoundedCornerShape(if (on) 24.dp else 14.dp))
-                        .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                        .alpha(if (passed) .5f else 1f).slab(RoundedCornerShape(if (on) 24.dp else 14.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                         .padding(horizontal = 16.dp, vertical = if (on) 20.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -184,8 +183,7 @@ fun TicketQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
             val on = i == activeAt
             val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
             Row(
-                Modifier.fillMaxWidth().height(if (on) 84.dp else 64.dp).clip(TicketShape)
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                Modifier.fillMaxWidth().height(if (on) 84.dp else 64.dp).slab(TicketShape, if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) }
                     .drawWithContent {
                         drawContent()
@@ -221,8 +219,7 @@ fun MosaicQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
             val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
             Box(
                 Modifier.fillMaxWidth().height(if (on) 128.dp else 104.dp)
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 28.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .slab(RoundedCornerShape(topStart = 28.dp, topEnd = 10.dp, bottomStart = 10.dp, bottomEnd = 28.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) },
             ) {
                 Text("${i + 1}", Modifier.align(Alignment.TopEnd).padding(end = 10.dp),
@@ -244,8 +241,7 @@ fun CassetteQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip
             val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
             Row(
                 Modifier.fillMaxWidth().height(if (on) 68.dp else 54.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .slab(RoundedCornerShape(8.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -267,8 +263,7 @@ fun CompactQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip:
             val on = i == activeAt
             val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                Modifier.fillMaxWidth().slab(RoundedCornerShape(10.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -295,8 +290,7 @@ fun VinylQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (
             val on = i == activeAt
             val ink = if (on) MaterialTheme.colorScheme.onPrimary else Dark
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(40.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                Modifier.fillMaxWidth().slab(RoundedCornerShape(40.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -362,8 +356,7 @@ fun ZigzagQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: 
             Box(Modifier.fillMaxWidth(), if (left) Alignment.CenterStart else Alignment.CenterEnd) {
                 Row(
                     Modifier.fillMaxWidth(if (on) .94f else .84f)
-                        .clip(shape)
-                        .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                        .slab(shape, if (on) MaterialTheme.colorScheme.primary else Tile)
                         .clickable { skip(q.id) }
                         .padding(horizontal = 16.dp, vertical = if (on) 16.dp else 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -401,8 +394,7 @@ fun StaircaseQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, ski
             Row(
                 Modifier.fillMaxWidth().padding(start = (step * 18).dp)
                     .alpha(if (passed) .55f else 1f)
-                    .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp))
-                    .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                    .slab(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 6.dp, bottomEnd = 6.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                     .clickable { skip(q.id) }
                     .padding(horizontal = 16.dp, vertical = if (on) 18.dp else 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -488,8 +480,7 @@ fun WaveQueue(queue: List<QueueRow>, activeAt: Int, modifier: Modifier, skip: (L
                 Row(
                     Modifier.weight(1f).padding(vertical = 4.dp)
                         .alpha(if (passed) .55f else 1f)
-                        .clip(RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 28.dp))
-                        .background(if (on) MaterialTheme.colorScheme.primary else Tile)
+                        .slab(RoundedCornerShape(topStart = 28.dp, bottomStart = 8.dp, topEnd = 8.dp, bottomEnd = 28.dp), if (on) MaterialTheme.colorScheme.primary else Tile)
                         .padding(horizontal = 16.dp, vertical = if (on) 18.dp else 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
