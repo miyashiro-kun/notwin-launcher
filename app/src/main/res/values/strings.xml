@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="sleep_label">Notwin: ketuk 2x untuk tidur</string>
-    <string name="sleep_desc">Mengunci layar saat kamu mengetuk dua kali di home Notwin. Tidak membaca isi layar.</string>
-</resources>
