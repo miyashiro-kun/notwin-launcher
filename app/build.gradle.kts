@@ -12,7 +12,9 @@ android {
         targetSdk = 35
         val build = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionCode = build
-        versionName = "1.$build"
+        val beta = System.getenv("BETA")?.toIntOrNull() ?: 0
+        versionName = "${build / 10 + 1}.${build % 10}" + (if (beta > 0) "-beta.$beta" else "") // 9 -> 1.9, 10 -> 2.0
+        buildConfigField("int", "BETA", "$beta")
         buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: ""}\"")
     }
     signingConfigs {
