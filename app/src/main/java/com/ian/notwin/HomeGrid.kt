@@ -1,14 +1,26 @@
 package com.ian.notwin
 
+import android.content.Context
 import android.content.SharedPreferences
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.PopupProperties
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import androidx.compose.foundation.*
@@ -29,9 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 
-private const val COLS = 5
-private const val ROWS = 6
-private val Kinds = mapOf("clock" to "Jam", "weather" to "Cuaca", "music" to "Musik", "app" to "Aplikasi")
+private val COL_RANGE = 4..8
+private val ROW_RANGE = 4..10
 
 data class HomeItem(val kind: String, val pkg: String, val x: Int, val y: Int, val w: Int, val h: Int) {
     fun hits(o: HomeItem) = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
@@ -44,11 +55,22 @@ object HomeStore {
     var locked by mutableStateOf(false)
         private set
     var editor by mutableStateOf(false)
+    var appPicking by mutableStateOf(false)
+    /** Ukuran kisi layar utama. */
+    var cols by mutableIntStateOf(5)
+        private set
+    var rows by mutableIntStateOf(6)
+        private set
+    /** Kisi tidak boleh diperkecil sampai memotong widget yang sudah terpasang. */
+    val minCols get() = maxOf(COL_RANGE.first, items.maxOfOrNull { it.x + it.w } ?: 0)
+    val minRows get() = maxOf(ROW_RANGE.first, items.maxOfOrNull { it.y + it.h } ?: 0)
     private lateinit var prefs: SharedPreferences
 
     fun load(p: SharedPreferences) {
         prefs = p
         locked = p.getBoolean("homeLocked", false)
+        cols = p.getInt("homeCols", 5).coerceIn(COL_RANGE)
+        rows = p.getInt("homeRows", 6).coerceIn(ROW_RANGE)
         items = p.getString("homeItems", "")!!.split(';').mapNotNull {
             runCatching {
                 val s = it.split(',')
@@ -61,15 +83,19 @@ object HomeStore {
         prefs.edit().putString("homeItems", list.joinToString(";") { "${it.kind},${it.pkg},${it.x},${it.y},${it.w},${it.h}" }).apply()
     }
     fun lock(on: Boolean) { locked = on; prefs.edit().putBoolean("homeLocked", on).apply() }
+    fun resize(w: Int, h: Int) {
+        cols = w.coerceIn(minCols, COL_RANGE.last)
+        rows = h.coerceIn(minRows, ROW_RANGE.last)
+        prefs.edit().putInt("homeCols", cols).putInt("homeRows", rows).apply()
+    }
     fun fits(item: HomeItem, ignore: HomeItem? = null) =
-        item.w in 1..COLS && item.h in 1..ROWS && item.x >= 0 && item.y >= 0 && item.x + item.w <= COLS && item.y + item.h <= ROWS &&
+        item.w in 1..cols && item.h in 1..rows && item.x >= 0 && item.y >= 0 && item.x + item.w <= cols && item.y + item.h <= rows &&
             items.none { it != ignore && it.hits(item) }
     fun spot(kind: String, pkg: String, w: Int, h: Int): HomeItem? =
-        (0 until ROWS).flatMap { y -> (0 until COLS).map { x -> HomeItem(kind, pkg, x, y, w, h) } }.firstOrNull { fits(it) }
+        (0 until rows).flatMap { y -> (0 until cols).map { x -> HomeItem(kind, pkg, x, y, w, h) } }.firstOrNull { fits(it) }
     fun add(item: HomeItem) = save(items + item)
     fun replace(old: HomeItem, new: HomeItem) = save(items.map { if (it == old) new else it })
     fun remove(item: HomeItem) { release(item); save(items - item) }
-    fun clear() { items.forEach(::release); save(emptyList()) }
     private fun release(item: HomeItem) { if (item.kind == "sys") item.pkg.toIntOrNull()?.let(SystemWidgets::delete) }
 }
 
@@ -82,16 +108,19 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
     var preview by remember { mutableStateOf<HomeItem?>(null) }
     var dragged by remember { mutableStateOf<HomeItem?>(null) }
     var delta by remember { mutableStateOf(Offset.Zero) }
-    val haptic = LocalHapticFeedback.current
+    // widget yang sedang ditahan jari
+    var held by remember { mutableStateOf<HomeItem?>(null) }
+    val cols = HomeStore.cols
+    val rows = HomeStore.rows
     BackHandler(sizing != null) { sizing = null }
     BoxWithConstraints(Modifier.fillMaxSize().padding(8.dp)) {
-        val cw = maxWidth / COLS
-        val ch = maxHeight / ROWS
+        val cw = maxWidth / cols
+        val ch = maxHeight / rows
         val cwPx = with(LocalDensity.current) { cw.toPx() }
         val chPx = with(LocalDensity.current) { ch.toPx() }
         fun moved(item: HomeItem) = item.copy(
-            x = (item.x + (delta.x / cwPx).roundToInt()).coerceIn(0, COLS - item.w),
-            y = (item.y + (delta.y / chPx).roundToInt()).coerceIn(0, ROWS - item.h),
+            x = (item.x + (delta.x / cwPx).roundToInt()).coerceIn(0, cols - item.w),
+            y = (item.y + (delta.y / chPx).roundToInt()).coerceIn(0, rows - item.h),
         )
         @Composable
         fun Outline(at: HomeItem, old: HomeItem) = Box(
@@ -107,8 +136,8 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                 if (item.kind != "app" || app != null) Box(
                     Modifier.zIndex(if (dragged == item) 1f else 0f)
                         .offset(cw * item.x, ch * item.y).size(cw * item.w, ch * item.h).padding(4.dp)
-                        // tahan lalu geser: pindah. Tahan lalu lepas: menu.
-                        .pointerInput(Unit) {
+                        // tahan: getar, mengecil, menu langsung muncul. Lanjut geser: menu ditutup, widget pindah.
+                        .pointerInput(cw, ch) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(false, PointerEventPass.Initial)
                                 val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -117,22 +146,30 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                                     } while (c.pressed && (c.position - down.position).getDistance() < viewConfiguration.touchSlop)
                                 }
                                 if (ended == null) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    do {
-                                        val e = awaitPointerEvent(PointerEventPass.Initial)
-                                        val total = e.changes.first().position - down.position
-                                        if (!HomeStore.locked && (dragged == item || total.getDistance() > viewConfiguration.touchSlop)) {
-                                            dragged = item
-                                            delta = total
+                                    vibrate(ctx)
+                                    held = item
+                                    menu = item
+                                    try {
+                                        do {
+                                            val e = awaitPointerEvent(PointerEventPass.Initial)
+                                            val total = e.changes.first().position - down.position
+                                            if (!HomeStore.locked && (dragged == item || total.getDistance() > viewConfiguration.touchSlop)) {
+                                                menu = null
+                                                sizing = null
+                                                dragged = item
+                                                delta = total
+                                            }
+                                            e.changes.forEach { it.consume() }
+                                        } while (e.changes.any { it.pressed })
+                                        // lepas: posisi baru langsung diterapkan
+                                        if (dragged == item) {
+                                            val to = moved(item)
+                                            if (to != item && HomeStore.fits(to, item)) HomeStore.replace(item, to)
                                         }
-                                        e.changes.forEach { it.consume() }
-                                    } while (e.changes.any { it.pressed })
-                                    if (dragged == item) {
-                                        val to = moved(item)
+                                    } finally {
+                                        held = null
                                         dragged = null
-                                        sizing = null
-                                        if (to != item && HomeStore.fits(to, item)) HomeStore.replace(item, to)
-                                    } else menu = item
+                                    }
                                 }
                             }
                         }
@@ -140,8 +177,12 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false).consume() } },
                     Alignment.Center,
                 ) {
+                    val press by animateFloatAsState(
+                        if (held == item || menu == item || sizing == item) .9f else 1f, spring(.5f, 600f), label = "tahan",
+                    )
                     // yang bergeser hanya isinya, supaya koordinat sentuhan tetap stabil
                     Box(Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = press; scaleY = press
                         if (dragged == item) { translationX = delta.x; translationY = delta.y; alpha = .85f }
                     }, Alignment.Center) {
                         if (app != null) Column(
@@ -153,13 +194,22 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                         } else if (item.kind == "sys") SystemWidgetBody(item.pkg.toInt())
                         else WidgetBody(item.kind, prefs)
                     }
-                    DropdownMenu(menu == item, { menu = null }) {
+                    // selama jari masih menempel menu tidak mengambil fokus, supaya geseran tidak terputus
+                    DropdownMenu(
+                        menu == item, { menu = null }, shape = RoundedCornerShape(20.dp),
+                        properties = PopupProperties(focusable = held != item),
+                    ) {
+                        @Composable
+                        fun Entry(label: String, icon: ImageVector, action: () -> Unit) = DropdownMenuItem(
+                            text = { Text(label) }, leadingIcon = { Icon(icon, null, Modifier.size(20.dp), Purple) },
+                            onClick = { menu = null; action() },
+                        )
                         if (!HomeStore.locked) {
-                            DropdownMenuItem({ Text("Ubah ukuran") }, { menu = null; sizing = item; preview = item })
-                            DropdownMenuItem({ Text(if (app != null) "Hapus ikon" else "Hapus widget") }, { menu = null; HomeStore.remove(item) })
+                            Entry("Ubah ukuran", Ic.Edit) { sizing = item; preview = item }
+                            Entry(if (app != null) "Hapus ikon" else "Hapus widget", Ic.Trash) { HomeStore.remove(item) }
                         }
-                        if (app != null) DropdownMenuItem({ Text("Info aplikasi") }, { menu = null; appInfo(ctx, app.pkg) })
-                        DropdownMenuItem({ Text("Pengaturan layar utama") }, { menu = null; HomeStore.editor = true })
+                        if (app != null) Entry("Info aplikasi", Ic.Info) { appInfo(ctx, app.pkg) }
+                        Entry("Layar utama", Ic.Grid) { HomeStore.editor = true }
                     }
                 }
             }
@@ -167,6 +217,8 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
         // mode ubah ukuran: pegangan diam di sudut lama, bingkai menunjukkan ukuran baru
         sizing?.takeIf { it in HomeStore.items }?.let { old ->
             Outline(preview ?: old, old)
+            // ketuk di mana saja untuk selesai; perubahan sudah tersimpan saat pegangan dilepas
+            Box(Modifier.fillMaxSize().zIndex(1.5f).pointerInput(Unit) { detectTapGestures { sizing = null } })
             listOf(false, true).forEach { end ->
                 var total by remember(old) { mutableStateOf(Offset.Zero) }
                 Box(
@@ -187,7 +239,7 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                                 total += amount
                                 val dx = (total.x / cwPx).roundToInt()
                                 val dy = (total.y / chPx).roundToInt()
-                                preview = if (end) old.copy(w = (old.w + dx).coerceIn(1, COLS - old.x), h = (old.h + dy).coerceIn(1, ROWS - old.y))
+                                preview = if (end) old.copy(w = (old.w + dx).coerceIn(1, cols - old.x), h = (old.h + dy).coerceIn(1, rows - old.y))
                                 else {
                                     val x = (old.x + dx).coerceIn(0, old.x + old.w - 1)
                                     val y = (old.y + dy).coerceIn(0, old.y + old.h - 1)
@@ -197,7 +249,6 @@ fun HomeGrid(apps: List<App>, launch: (String) -> Unit) {
                         },
                 )
             }
-            Button({ sizing = null }, Modifier.align(Alignment.BottomCenter).zIndex(2f)) { Text("Selesai") }
         }
     }
 }
@@ -222,53 +273,81 @@ private fun WidgetBody(kind: String, prefs: SharedPreferences) = BoxWithConstrai
     }
 }
 
-@Composable
-private fun Stepper(label: String, value: Int, range: IntRange, set: (Int) -> Unit) =
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        TextButton({ set(value - 1) }, enabled = value > range.first) { Text("−") }
-        Text("$value")
-        TextButton({ set(value + 1) }, enabled = value < range.last) { Text("+") }
-    }
+/** Getar pendek sebagai tanda widget sudah tertahan. */
+private fun vibrate(ctx: Context) {
+    ctx.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(35, VibrationEffect.DEFAULT_AMPLITUDE))
+}
 
 @Composable
+private fun Stepper(label: String, note: String, value: Int, range: IntRange, set: (Int) -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FilledTonalIconButton({ set(value - 1) }, enabled = value > range.first) { Text("−", fontSize = 22.sp) }
+        Text("$value", Modifier.width(44.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+        FilledTonalIconButton({ set(value + 1) }, enabled = value < range.last) { Text("+", fontSize = 22.sp) }
+    }
+
+/** Lembar bawah: ukuran kisi dan kunci tata letak (langsung diterapkan), serta pemilih ikon aplikasi. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun HomeEditor(apps: List<App>) {
-    if (!HomeStore.editor) return
-    var kind by remember { mutableStateOf("clock") }
-    var w by remember { mutableIntStateOf(2) }
-    var h by remember { mutableIntStateOf(2) }
-    var app by remember { mutableStateOf<App?>(null) }
-    var picking by remember { mutableStateOf(false) }
-    var sure by remember { mutableStateOf(false) }
-    val spot = if (kind == "app" && app == null) null else HomeStore.spot(kind, if (kind == "app") app!!.pkg else "", w, h)
-    AlertDialog(
-        onDismissRequest = { HomeStore.editor = false },
-        title = { Text("Layar utama") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
-                    Kinds.forEach { (id, name) ->
-                        FilterChip(kind == id, { kind = id; w = if (id == "app") 1 else if (id == "music") 4 else 2; h = if (id == "app") 1 else 2 }, { Text(name) })
-                    }
+    val ctx = LocalContext.current
+    if (HomeStore.editor) ModalBottomSheet(
+        { HomeStore.editor = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        // latar tidak digelapkan pekat supaya perubahan kisi tetap terlihat
+        scrimColor = Color.Black.copy(alpha = .2f),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+            Text("Layar utama", Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.headlineSmall)
+            val free = !HomeStore.locked
+            Card(shape = Big, colors = CardDefaults.cardColors(containerColor = Tile)) {
+                val minW = HomeStore.minCols
+                val minH = HomeStore.minRows
+                Stepper("Lebar", "Jumlah kolom", HomeStore.cols, if (free) minW..COL_RANGE.last else HomeStore.cols..HomeStore.cols) {
+                    HomeStore.resize(it, HomeStore.rows)
                 }
-                if (kind == "app") Box {
-                    OutlinedButton({ picking = true }) { Text(app?.label ?: "Pilih aplikasi") }
-                    DropdownMenu(picking, { picking = false }) {
-                        apps.sortedBy { it.label.lowercase() }.forEach { DropdownMenuItem({ Text(it.label) }, { app = it; picking = false }) }
-                    }
-                }
-                Stepper("Lebar", w, 1..COLS) { w = it }
-                Stepper("Tinggi", h, 1..ROWS) { h = it }
-                Button({ spot?.let(HomeStore::add) }, Modifier.fillMaxWidth(), spot != null && !HomeStore.locked) { Text("Tambahkan") }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Kunci tata letak", Modifier.weight(1f))
-                    Switch(HomeStore.locked, HomeStore::lock)
-                }
-                TextButton({ if (sure) HomeStore.clear(); sure = !sure }, enabled = !HomeStore.locked) {
-                    Text(if (sure) "Ketuk lagi untuk menghapus semua" else "Hapus semua")
+                HorizontalDivider(color = PageBg, thickness = 2.dp)
+                Stepper("Tinggi", "Jumlah baris", HomeStore.rows, if (free) minH..ROW_RANGE.last else HomeStore.rows..HomeStore.rows) {
+                    HomeStore.resize(HomeStore.cols, it)
                 }
             }
-        },
-        confirmButton = { TextButton({ HomeStore.editor = false }) { Text("Selesai") } },
-    )
+            Spacer(Modifier.height(10.dp))
+            Card(shape = Big, colors = CardDefaults.cardColors(containerColor = Tile)) {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(HomeStore.locked, role = Role.Switch, onValueChange = HomeStore::lock).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Kunci tata letak", style = MaterialTheme.typography.titleMedium)
+                        Text("Widget tidak bisa digeser atau diubah", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(HomeStore.locked, null)
+                }
+            }
+        }
+    }
+    if (HomeStore.appPicking) ModalBottomSheet(
+        { HomeStore.appPicking = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        val sorted = remember(apps) { apps.sortedBy { it.label.lowercase() } }
+        LazyColumn {
+            items(sorted, key = { it.pkg }) { app ->
+                ListItem(
+                    headlineContent = { Text(app.label) },
+                    leadingContent = { Image(app.icon, null, Modifier.size(40.dp).appIcon()) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable {
+                        val spot = HomeStore.spot("app", app.pkg, 1, 1)
+                        if (spot != null) HomeStore.add(spot)
+                        else Toast.makeText(ctx, tr("Layar utama penuh"), Toast.LENGTH_SHORT).show()
+                        HomeStore.appPicking = false
+                    },
+                )
+            }
+        }
+    }
 }

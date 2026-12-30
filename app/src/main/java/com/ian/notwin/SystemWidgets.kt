@@ -63,7 +63,7 @@ object SystemWidgets {
         val density = a.resources.displayMetrics.density
         fun cells(px: Int, max: Int) = ceil(px / density / 72f).toInt().coerceIn(1, max)
         val id = pending.toString()
-        val item = HomeStore.spot("sys", id, cells(info.minWidth, 5), cells(info.minHeight, 6))
+        val item = HomeStore.spot("sys", id, cells(info.minWidth, HomeStore.cols), cells(info.minHeight, HomeStore.rows))
             ?: HomeStore.spot("sys", id, 2, 2) ?: HomeStore.spot("sys", id, 1, 1)
             ?: return cancel(a, "Layar utama penuh")
         HomeStore.add(item)

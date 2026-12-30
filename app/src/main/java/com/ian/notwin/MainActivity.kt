@@ -50,8 +50,8 @@ class MainActivity : ComponentActivity() {
         override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { packages++ }
         override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) { packages++ }
     }
-    /** Titik sentuh context menu layar utama; null berarti tertutup. */
-    private var homeMenu by mutableStateOf<Offset?>(null)
+    /** Menu layar utama (tahan di area kosong) sedang terbuka. */
+    private var homeMenu by mutableStateOf(false)
 
     /** Halaman yang diminta start menu melayang. */
     private var request by mutableStateOf<String?>(null)
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
     override fun onResume() { super.onResume(); refresh++; FloatStart.sync(this); Updater.check(auto = true) }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = null; request = intent.getStringExtra("page") }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); open = false; homeMenu = false; request = intent.getStringExtra("page") }
 
     private fun launch(pkg: String) {
         packageManager.getLaunchIntentForPackage(pkg)?.let { open = false; startActivity(it) }
@@ -168,25 +168,28 @@ class MainActivity : ComponentActivity() {
                 } else window.clearFlags(flag)
             }
         }
-        LaunchedEffect(open) { if (open) homeMenu = null else { query = ""; focusSearch = 0 } }
+        LaunchedEffect(open) { if (open) homeMenu = false else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
             location || startIcon || queueStyle || detail || (PlayerPanel.open && PlayerPanel.hero == null)
         CompositionLocalProvider(LocalCovered provides covered) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            val showHomeMenu = { at: Offset ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                homeMenu = at
-            }
             Box(
                 Modifier.weight(1f).fillMaxWidth().pointerInput(open, DoubleTapSleep.enabled) {
                     detectTapGestures(
                         onTap = { open = false },
                         // hanya dipasang saat aktif, supaya ketukan tunggal tidak ikut tertunda
                         onDoubleTap = { _: Offset -> DoubleTapSleep.sleep(this@MainActivity) }.takeIf { DoubleTapSleep.enabled && !open },
-                        onLongPress = { if (!open) showHomeMenu(it) },
+                        onLongPress = {
+                            if (!open) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                homeMenu = true
+                            }
+                        },
                     )
-                },
+                }
+                    // geser ke bawah di home membuka panel notifikasi
+                    .swipeDown(!open && !homeMenu) { Shade.open(this@MainActivity) },
                 Alignment.BottomCenter,
             ) {
                 // notifikasi menunggu animasi masuk start menu selesai
@@ -197,14 +200,10 @@ class MainActivity : ComponentActivity() {
                     StartMenu(apps, recent.mapNotNull { byPkg[it] }, prefs, version, query, { query = it }, focusSearch, ::launch, { picker = true }, { settings = true }, { version++ }, { detail = true }, { layouts = true })
                   }
                 }
-                HomeMenu(homeMenu, prefs, HomeMenuActions(
+                HomeMenu(homeMenu, HomeMenuActions(
                     settings = { settings = true },
-                    theme = { toWallpaper = false; personalize = true },
                     wallpaper = { toWallpaper = true; personalize = true },
-                    layouts = { layouts = true }, animations = { animations = true }, startIcon = { startIcon = true },
-                    weather = { weather = true }, clock = { clock = true }, music = { music = true },
-                    shortcut = { picker = true },
-                ), showHomeMenu) { homeMenu = null }
+                )) { homeMenu = false }
             }
             Row(
                 Modifier.padding(Gap).fillMaxWidth().clip(neoShape(RoundedCornerShape(26.dp)))

@@ -125,6 +125,12 @@ private val Jawa = mapOf(
     "Tutup" to "Tutup",
     "Salin" to "Salin",
     "Shortcut disimpan" to "Trabasan disimpen",
+    "Panel notifikasi tidak bisa dibuka" to "Panel notifikasi ora bisa dibukak",
+    "Ikon aplikasi" to "Ikon aplikasi",
+    "Widget lain" to "Widget liyané",
+    "Lebar" to "Amba",
+    "Jumlah kolom" to "Cacahé kolom",
+    "Jumlah baris" to "Cacahé larik",
 )
 
 private val Days = mapOf(
