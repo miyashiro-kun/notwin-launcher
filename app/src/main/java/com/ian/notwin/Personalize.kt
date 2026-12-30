@@ -93,9 +93,9 @@ private fun StyleCard(i: Int, on: Boolean, modifier: Modifier, pick: () -> Unit)
                 3 -> {
                     drawRect(lerp(base, Theme.accent, .3f))
                     val box = androidx.compose.ui.geometry.Size(size.width * .66f, size.height * .54f)
-                    drawRect(Ink, at + Offset(5.dp.toPx(), 5.dp.toPx()), box)
+                    drawRect(NeoInk, at + Offset(5.dp.toPx(), 5.dp.toPx()), box)
                     drawRect(base, at, box)
-                    drawRect(Ink, at, box, style = Stroke(3.dp.toPx()))
+                    drawRect(NeoInk, at, box, style = Stroke(3.dp.toPx()))
                 }
                 else -> drawRect(Brush.linearGradient(listOf(lerp(Theme.accent, tone, .4f), lerp(Theme.accent2, tone, .4f))))
             }
@@ -105,9 +105,9 @@ private fun StyleCard(i: Int, on: Boolean, modifier: Modifier, pick: () -> Unit)
 
 val Purple get() = Theme.accent
 val OnAccent get() = if (Theme.accent.luminance() > .45f) Color.Black else Color.White
-val Dark get() = if (Theme.neo) Ink else if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
+val Dark get() = if (Theme.neo) NeoInk else if (Theme.dark) Color(0xFFE8E3F0) else Color(0xFF514A5E)
 val Strong get() = lerp(Theme.accent, Color.Black, .4f)
-val Menu get() = if (Theme.neo) Paper
+val Menu get() = if (Theme.neo) NeoPaper
     else if (Theme.gradient) gradientMid().copy(alpha = .97f)
     else if (Theme.glass) glassTint(.15f, .7f)
     else if (Theme.dark) lerp(Color(0xFF17151D), Theme.accent, .1f).copy(alpha = .95f)

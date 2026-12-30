@@ -24,7 +24,7 @@ fun gradientMid() = deep(lerp(Theme.accent, Theme.accent2, .5f))
 fun Modifier.themeBg(color: Color) = if (Theme.gradient) background(gradientBrush()) else background(color)
 
 // halaman penuh dibuat lebih pekat supaya teks tetap terbaca
-val PageBg get() = if (Theme.neo) Paper else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
+val PageBg get() = if (Theme.neo) NeoPaper else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.1f, .86f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .06f)
 val Tile get() = if (Theme.neo) (if (Theme.dark) Color(0xFF29272E) else Color.White) else if (Theme.gradient) lerp(gradientMid(), Color.White, if (Theme.dark) .1f else .5f) else if (Theme.glass) glassTint(.22f, .5f) else if (Theme.dark) lerp(Color(0xFF201E27), Theme.accent, .1f) else Color.White
 val Picked get() = lerp(Tile, Theme.accent, if (Theme.neo) .45f else .18f)
 val Big get() = RoundedCornerShape(if (Theme.neo) 8.dp else 24.dp)
@@ -32,7 +32,7 @@ val Big get() = RoundedCornerShape(if (Theme.neo) 8.dp else 24.dp)
 val Gap = 10.dp
 
 /** Garis tepi kaca: terang di atas, memudar ke bawah. Hanya aktif di tema Glass. */
-fun Modifier.glassEdge(shape: Shape) = if (Theme.neo) border(3.dp, Ink, shape) else if (!Theme.glass) this else border(
+fun Modifier.glassEdge(shape: Shape) = if (Theme.neo) border(3.dp, NeoInk, shape) else if (!Theme.glass) this else border(
     1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), shape,
 )
 

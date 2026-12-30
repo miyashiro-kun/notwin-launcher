@@ -88,7 +88,7 @@ fun StartMenu(
     }
     // di luar daftar supaya cuaca tidak diambil ulang setiap kali digulir
     val wx = rememberWx(prefs, version)
-    val sheet = if (Theme.neo) lerp(Paper, Theme.accent, if (Theme.dark) .18f else .3f) else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
+    val sheet = if (Theme.neo) lerp(NeoPaper, Theme.accent, if (Theme.dark) .18f else .3f) else if (Theme.gradient) gradientMid() else if (Theme.glass) glassTint(.16f, .45f) else if (Theme.dark) lerp(Color(0xFF121117), Theme.accent, .06f) else lerp(Color.White, Theme.accent, .18f)
     val state = MenuState(apps, recent, prefs, query, onQuery, pins, launch, ::togglePin, wx, openSettings, openDetail, openLayouts)
     when (layout) {
         4 -> { TabLayout(state, sheet, focusSearch); return }

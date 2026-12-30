@@ -88,7 +88,7 @@ fun AboutScreen(close: () -> Unit) {
         }
         val icon = remember { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }
         val colors = MaterialTheme.colorScheme
-        Column(Modifier.fillMaxWidth().slab(Big, Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
+        Column(Modifier.fillMaxWidth().clip(Big).background(Brush.linearGradient(listOf(colors.primary, colors.tertiary)))
             .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(icon, null, Modifier.size(84.dp))
             Text("Notwin Launcher", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)

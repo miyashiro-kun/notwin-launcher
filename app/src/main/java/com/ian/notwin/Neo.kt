@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 // Tema Neo Brutalism: warna rata, garis tepi tebal, bayangan keras, sudut tegas.
 
 /** Warna garis, bayangan, dan teks. */
-val Ink get() = if (Theme.dark) Color(0xFFF4EFE3) else Color(0xFF111111)
+val NeoInk get() = if (Theme.dark) Color(0xFFF4EFE3) else Color(0xFF111111)
 /** Kertas dasar halaman. */
-val Paper get() = if (Theme.dark) Color(0xFF17161A) else Color(0xFFFFF6E3)
+val NeoPaper get() = if (Theme.dark) Color(0xFF17161A) else Color(0xFFFFF6E3)
 
 /** Sudut dibuat tegas di tema Neo; lingkaran, pil, dan bentuk khusus dibiarkan. */
 fun neoShape(shape: Shape): Shape =
@@ -28,7 +28,7 @@ fun neoShape(shape: Shape): Shape =
 fun Modifier.slab(shape: Shape, color: Color): Modifier {
     if (!Theme.neo) return clip(shape).background(color)
     val cut = neoShape(shape)
-    val ink = Ink
+    val ink = NeoInk
     // elemen kecil (titik, garis progres) dibiarkan polos supaya tidak jadi gumpalan hitam
     val least = 28.dp
     return drawBehind {
