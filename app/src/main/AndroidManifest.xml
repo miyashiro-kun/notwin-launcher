@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- geser ke bawah di home membuka panel notifikasi -->
@@ -55,7 +56,9 @@
         <activity android:name=".FloatMenuActivity" android:exported="false" android:launchMode="singleInstance"
             android:taskAffinity=".float" android:excludeFromRecents="true" android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <service android:name=".FloatService" android:exported="false" android:foregroundServiceType="specialUse">
+        <activity android:name=".LiveBlurPermission" android:exported="false" android:taskAffinity=".liveblur"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service android:name=".FloatService" android:exported="false" android:foregroundServiceType="specialUse|mediaProjection">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Tombol Start melayang yang diaktifkan pengguna" />
         </service>
