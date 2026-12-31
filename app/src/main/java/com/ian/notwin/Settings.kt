@@ -122,6 +122,14 @@ fun SettingsScreen(prefs: SharedPreferences, apps: List<App>, changed: () -> Uni
             Entry("Floating Start", if (floating) "Aktif" else "Tombol Start di atas aplikasi lain", Ic.Grid, checked = floating) {
                 FloatStart.toggle(ctx)
             },
+            Entry(
+                "Live blur di app lain",
+                if (FloatStart.liveBlur) "Aktif saat tema Glass" else "Nonaktif, hanya pakai cadangan blur",
+                Ic.Drop,
+                checked = FloatStart.liveBlur,
+            ) {
+                FloatStart.toggleLiveBlur(ctx)
+            },
         ),
         "Gestur" to listOf(
             Entry("Ketuk 2x untuk tidur", if (DoubleTapSleep.enabled) "Aktif" else "Nonaktif", Ic.Power, checked = DoubleTapSleep.enabled) {

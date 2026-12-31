@@ -64,12 +64,16 @@ private fun loadStyles(c: Context) {
 object FloatStart {
     var enabled by mutableStateOf(false)
         private set
+    var liveBlur by mutableStateOf(true)
+        private set
 
     private fun prefs(c: Context) = c.getSharedPreferences("notwin", Context.MODE_PRIVATE)
 
     /** Jalankan atau hentikan layanan sesuai pilihan dan izin saat ini. */
     fun sync(c: Context) {
-        enabled = prefs(c).getBoolean("floatStart", false)
+        val p = prefs(c)
+        enabled = p.getBoolean("floatStart", false)
+        liveBlur = p.getBoolean("floatLiveBlur", true)
         val service = Intent(c, FloatService::class.java)
         if (enabled && Settings.canDrawOverlays(c)) runCatching { c.startForegroundService(service) }
         else c.stopService(service)
@@ -86,6 +90,13 @@ object FloatStart {
                 c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}")))
             }
         } else if (on) Toast.makeText(c, tr("Tombol Start muncul saat kamu membuka aplikasi lain"), Toast.LENGTH_LONG).show()
+    }
+
+    fun toggleLiveBlur(c: Context) {
+        val on = !liveBlur
+        liveBlur = on
+        prefs(c).edit().putBoolean("floatLiveBlur", on).apply()
+        FloatService.refresh()
     }
 }
 
@@ -290,7 +301,7 @@ class FloatService : Service() {
         opening = true
         scope.launch {
             GlassBlur.screen = null
-            val wanted = Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this@FloatService)
+            val wanted = FloatStart.liveBlur && Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this@FloatService)
             if (wanted && LiveBlur.active) {
                 // frame sudah siap: tanpa jeda dan tanpa screenshot
                 GlassBlur.screen = LiveBlur.snapshot(bubbleBounds())
@@ -305,7 +316,7 @@ class FloatService : Service() {
         val root = bubble ?: return
         val icon = face ?: return
         val show = !Screen.shown
-        LiveBlur.run(show && Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this))
+        LiveBlur.run(show && FloatStart.liveBlur && Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this))
         if (show == appeared) return
         appeared = show
         // dibatalkan dulu agar buka-tutup cepat berlanjut mulus dari posisi terakhir
@@ -354,7 +365,7 @@ class FloatMenuActivity : ComponentActivity() {
         // animasi jendela bawaan dimatikan, geraknya diatur sendiri di bawah
         window.setWindowAnimations(0)
         // blur oleh sistem bila didukung: realtime, tanpa tangkapan layar
-        GlassBlur.system = Theme.glass && Theme.blur > 0 && GlassBlur.systemBlur(this)
+        GlassBlur.system = FloatStart.liveBlur && Theme.glass && Theme.blur > 0 && GlassBlur.systemBlur(this)
         if (GlassBlur.system && Build.VERSION.SDK_INT >= 31) {
             window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             window.attributes = window.attributes.apply { blurBehindRadius = Theme.blur }
