@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import android.view.ViewTreeObserver
 import java.io.File
 
 /** Blur buatan sendiri untuk perangkat tanpa blur antar-jendela. */
@@ -86,6 +88,17 @@ object GlassBlur {
 
     /** Isi layar (app lain) di belakang start menu melayang; null kalau kosong atau tidak bisa ditangkap. */
     var screen by mutableStateOf<ImageBitmap?>(null)
+
+    /** true selama menu melayang memakai blur bawaan Android (realtime penuh). */
+    var system by mutableStateOf(false)
+
+    fun systemBlur(c: Context) = Build.VERSION.SDK_INT >= 31 &&
+        c.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
+
+    fun blurred(bitmap: Bitmap) = bitmap.also {
+        val radius = Theme.blur / SCALE
+        if (radius > 0) blur(it, radius)
+    }
 
     fun canCapture(c: Context) = Adb.paired || (Build.VERSION.SDK_INT >= 30 && DoubleTapSleep.allowed(c))
 
@@ -200,15 +213,19 @@ fun Modifier.glassSheet(color: Color): Modifier = composed {
     if (!Theme.glass) return@composed themeBg(color)
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var position by remember { mutableStateOf(Offset.Zero) }
-    // ikuti posisi selama animasi buka (transformasi layer tidak memicu onGloballyPositioned)
-    LaunchedEffect(Unit) {
-        val start = withFrameMillis { it }
-        while (withFrameMillis { it } - start < 1200) {
+    // cek posisi tiap frame yang digambar (animasi, geser, scroll); diam = tanpa beban
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnPreDrawListener {
             coords?.takeIf { it.isAttached }?.let { position = it.positionInRoot() }
+            true
         }
+        view.viewTreeObserver.addOnPreDrawListener(listener)
+        onDispose { view.viewTreeObserver.removeOnPreDrawListener(listener) }
     }
     onGloballyPositioned { coords = it; position = it.positionInRoot() }
         .drawBehind {
+            if (GlassBlur.system) return@drawBehind
             val image = GlassBlur.screen ?: GlassBlur.image ?: return@drawBehind
             val root = coords?.takeIf { it.isAttached }?.findRootCoordinates()?.size ?: return@drawBehind
             val scale = maxOf(root.width.toFloat() / image.width, root.height.toFloat() / image.height)

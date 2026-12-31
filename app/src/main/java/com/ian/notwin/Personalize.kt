@@ -246,9 +246,18 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                     ) { Text("Izinkan baca wallpaper") }
                     else if (android.os.Build.VERSION.SDK_INT > 32)
                         Text("Pasang wallpaper lewat menu di bawah agar bisa diburamkan", style = MaterialTheme.typography.bodySmall)
-                    if (!GlassBlur.canCapture(ctx) && android.os.Build.VERSION.SDK_INT >= 30) OutlinedButton(
-                        { DoubleTapSleep.openPermission(ctx) }, Modifier.fillMaxWidth(),
-                    ) { Text("Izinkan blur di atas aplikasi lain") }
+                    if (GlassBlur.systemBlur(ctx))
+                        Text("Di atas aplikasi lain: blur sistem, realtime", style = MaterialTheme.typography.bodySmall)
+                    else if (LiveBlur.active)
+                        Text("Di atas aplikasi lain: blur live aktif", style = MaterialTheme.typography.bodySmall)
+                    else OutlinedButton(
+                        {
+                            if (FloatStart.enabled && android.provider.Settings.canDrawOverlays(ctx))
+                                ctx.startActivity(android.content.Intent(ctx, LiveBlurPermission::class.java))
+                            else android.widget.Toast.makeText(ctx, "Aktifkan Floating Start dulu", android.widget.Toast.LENGTH_LONG).show()
+                        },
+                        Modifier.fillMaxWidth(),
+                    ) { Text("Aktifkan blur live di atas aplikasi lain") }
                 }
                 // bidang saturasi x kecerahan, lalu bilah hue
                 Canvas(Modifier.fillMaxWidth().height(200.dp).pick { x, y -> s = x; v = 1f - y; apply() }) {

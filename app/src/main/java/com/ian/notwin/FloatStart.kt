@@ -115,20 +115,48 @@ class FloatService : Service() {
         loadStyles(this)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("float", "Floating Start", NotificationManager.IMPORTANCE_MIN))
-        val note = Notification.Builder(this, "float")
-            .setSmallIcon(R.drawable.ic_fg)
-            .setContentTitle("Floating Start aktif")
-            .setOngoing(true)
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) startForeground(7, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(7, note)
+        foreground(false)
         instance = this
         if (Settings.canDrawOverlays(this)) addBubble() else stopSelf()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == LIVE) startLive(intent)
         update()
         return START_STICKY
+    }
+
+    private fun foreground(live: Boolean, lost: Boolean = false) {
+        val note = Notification.Builder(this, "float")
+            .setSmallIcon(R.drawable.ic_fg)
+            .setContentTitle(if (lost) "Blur live berhenti, ketuk untuk aktifkan" else "Floating Start aktif")
+            .setOngoing(true)
+        if (lost) note.setContentIntent(PendingIntent.getActivity(this, 1,
+            Intent(this, LiveBlurPermission::class.java), PendingIntent.FLAG_IMMUTABLE))
+        if (Build.VERSION.SDK_INT >= 34) startForeground(7, note.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or
+            (if (live) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0))
+        else startForeground(7, note.build())
+    }
+
+    private fun startLive(intent: Intent) {
+        @Suppress("DEPRECATION")
+        val data = intent.getParcelableExtra<Intent>("data") ?: return
+        runCatching {
+            foreground(true)
+            LiveBlur.start(this, intent.getIntExtra("code", 0), data) { foreground(false, lost = true) }
+        }.onFailure { Toast.makeText(this, "Blur live gagal dimulai", Toast.LENGTH_LONG).show() }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        LiveBlur.resize(this)
+    }
+
+    /** Posisi tombol di layar, untuk dihapus dari frame. */
+    private fun bubbleBounds() = bubble?.takeIf { it.isShown }?.let {
+        val at = IntArray(2)
+        it.getLocationOnScreen(at)
+        android.graphics.Rect(at[0], at[1], at[0] + it.width, at[1] + it.height)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -251,7 +279,11 @@ class FloatService : Service() {
         opening = true
         scope.launch {
             GlassBlur.screen = null
-            if (Theme.glass && Theme.blur > 0) {
+            val wanted = Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this@FloatService)
+            if (wanted && LiveBlur.active) {
+                // frame sudah siap: tanpa jeda dan tanpa screenshot
+                GlassBlur.screen = LiveBlur.snapshot(bubbleBounds())
+            } else if (wanted && GlassBlur.canCapture(this@FloatService)) {
                 face?.alpha = 0f // tombol tidak ikut tertangkap
                 delay(60)
                 GlassBlur.screen = kotlinx.coroutines.withTimeoutOrNull(1500) { GlassBlur.capture(this@FloatService) }
@@ -267,6 +299,7 @@ class FloatService : Service() {
         val root = bubble ?: return
         val icon = face ?: return
         val show = !Screen.shown
+        LiveBlur.run(show && Theme.glass && Theme.blur > 0 && !GlassBlur.systemBlur(this))
         if (show == appeared) return
         appeared = show
         // dibatalkan dulu agar buka-tutup cepat berlanjut mulus dari posisi terakhir
@@ -291,12 +324,14 @@ class FloatService : Service() {
         face = null
         appeared = false
         owner.destroy()
+        LiveBlur.release()
         scope.cancel()
         instance = null
         super.onDestroy()
     }
 
     companion object {
+        const val LIVE = "com.ian.notwin.LIVE_BLUR"
         private const val HIDDEN_SCALE = .3f
         private const val HIDDEN_TURN = -60f
         private var instance: FloatService? = null
@@ -312,6 +347,12 @@ class FloatMenuActivity : ComponentActivity() {
         enableEdgeToEdge()
         // animasi jendela bawaan dimatikan, geraknya diatur sendiri di bawah
         window.setWindowAnimations(0)
+        // blur oleh sistem bila didukung: realtime, tanpa tangkapan layar
+        GlassBlur.system = Theme.glass && Theme.blur > 0 && GlassBlur.systemBlur(this)
+        if (GlassBlur.system && Build.VERSION.SDK_INT >= 31) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply { blurBehindRadius = Theme.blur }
+        }
         setContent { MaterialTheme(colorScheme = appColors()) { Content() } }
     }
 
@@ -322,7 +363,7 @@ class FloatMenuActivity : ComponentActivity() {
         super.onStop()
         PlayerPanel.open = false
         Screen.leave()
-        if (!isChangingConfigurations) { GlassBlur.screen = null; finish() }
+        if (!isChangingConfigurations) { GlassBlur.screen = null; GlassBlur.system = false; finish() }
     }
 
     private fun launch(pkg: String) {
