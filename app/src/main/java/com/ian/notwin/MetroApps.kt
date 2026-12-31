@@ -57,7 +57,7 @@ fun MetroPanel(
     val shape = neoShape(RoundedCornerShape(32.dp))
     AnimatedContent(
         showList,
-        Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap).clip(shape).themeBg(sheet).glassEdge(shape).tap {},
+        Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap).clip(shape).glassSheet(sheet).glassEdge(shape).tap {},
         transitionSpec = {
             val dir = if (targetState) 1 else -1
             slideInHorizontally(tween(320)) { it * dir }.togetherWith(slideOutHorizontally(tween(320)) { -it * dir })

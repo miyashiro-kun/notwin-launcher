@@ -158,22 +158,12 @@ class MainActivity : ComponentActivity() {
             }
             request = null
         }
-        // tema Glass: buramkan wallpaper saat start menu terbuka (blur sistem; kalau tidak ada, dipakai GlassBackdrop)
-        LaunchedEffect(open, Theme.glass, Theme.blur) {
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                val flag = android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-                if (open && Theme.glass && Theme.blur > 0) {
-                    window.addFlags(flag)
-                    window.attributes = window.attributes.apply { blurBehindRadius = Theme.blur }
-                } else window.clearFlags(flag)
-            }
-        }
         LaunchedEffect(open) { if (open) homeMenu = false else { query = ""; focusSearch = 0 } }
 
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
             location || startIcon || queueStyle || detail || (PlayerPanel.open && PlayerPanel.hero == null)
         CompositionLocalProvider(LocalCovered provides covered) {
-        GlassBackdrop(open)
+        GlassLoader(open, refresh)
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(
                 Modifier.weight(1f).fillMaxWidth().pointerInput(open, DoubleTapSleep.enabled) {
@@ -208,7 +198,7 @@ class MainActivity : ComponentActivity() {
             }
             Row(
                 Modifier.padding(Gap).fillMaxWidth().clip(neoShape(RoundedCornerShape(26.dp)))
-                    .themeBg(Tile).glassEdge(neoShape(RoundedCornerShape(26.dp))).padding(8.dp),
+                    .glassSheet(Tile).glassEdge(neoShape(RoundedCornerShape(26.dp))).padding(8.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
             ) {
                 val corner by animateDpAsState(if (open) 24.dp else 16.dp, spring(.4f, 400f), label = "start")

@@ -57,7 +57,7 @@ fun HomeLayout(style: Int, s: MenuState, sheet: Color, openAll: () -> Unit) {
         Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap)
             // layout melayang menggambar permukaannya sendiri supaya bisa keluar dari kartu
             .then(if (style in FloatingLayouts) Modifier.verticalScroll(rememberScrollState())
-                else Modifier.clip(neoShape(RoundedCornerShape(32.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(32.dp))).tap {}
+                else Modifier.clip(neoShape(RoundedCornerShape(32.dp))).glassSheet(sheet).glassEdge(neoShape(RoundedCornerShape(32.dp))).tap {}
                     .verticalScroll(rememberScrollState()).padding(Gap)),
       ) {
         when (style) {

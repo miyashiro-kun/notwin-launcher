@@ -12,7 +12,7 @@ import android.widget.Toast
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
 
-/** Hanya dipakai untuk mengunci layar; tidak membaca apa pun dari layar. */
+/** Dipakai untuk mengunci layar dan menangkap layar untuk blur tema Glass (tidak disimpan). */
 class SleepService : AccessibilityService() {
     override fun onServiceConnected() { instance = this }
     override fun onUnbind(intent: Intent?): Boolean { instance = null; return super.onUnbind(intent) }

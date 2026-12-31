@@ -307,7 +307,7 @@ fun PianoHome(s: MenuState, openAll: () -> Unit) {
 fun PopHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     Box(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(top = 76.dp).clip(neoShape(RoundedCornerShape(40.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(40.dp))).tap {}.padding(Gap),
+            Modifier.fillMaxWidth().padding(top = 76.dp).clip(neoShape(RoundedCornerShape(40.dp))).glassSheet(sheet).glassEdge(neoShape(RoundedCornerShape(40.dp))).tap {}.padding(Gap),
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             // ruang untuk bagian widget yang menimpa kartu
@@ -461,7 +461,7 @@ fun InboxHome(s: MenuState, openAll: () -> Unit) {
 fun TicketHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     var cut by remember { mutableIntStateOf(0) }
     val ink = Dark
-    Column(Modifier.fillMaxWidth().rise(0).clip(neoShape(TicketShape(cut.toFloat()))).themeBg(sheet).glassEdge(neoShape(TicketShape(cut.toFloat()))).tap {}) {
+    Column(Modifier.fillMaxWidth().rise(0).clip(neoShape(TicketShape(cut.toFloat()))).glassSheet(sheet).glassEdge(neoShape(TicketShape(cut.toFloat()))).tap {}) {
         // bagian atas: jam berangkat menuju cuaca
         Column(Modifier.fillMaxWidth().onSizeChanged { cut = it.height }.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -536,7 +536,7 @@ fun DomeHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     val picked = apps.getOrNull(Math.floorMod((-rot.value / 45f).roundToInt(), 8))
     Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
         Column(Modifier.fillMaxWidth().padding(top = 56.dp)
-            .clip(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).tap {}.padding(Gap),
+            .clip(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).glassSheet(sheet).glassEdge(neoShape(RoundedCornerShape(180.dp, 180.dp, 32.dp, 32.dp))).tap {}.padding(Gap),
             verticalArrangement = Arrangement.spacedBy(Gap)) {
             Spacer(Modifier.height(52.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().height(184.dp).pointerInput(Unit) {
@@ -583,7 +583,7 @@ fun StringHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(top = 48.dp).height(132.dp)
-                .clip(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).tap {}
+                .clip(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).glassSheet(sheet).glassEdge(neoShape(RoundedCornerShape(48.dp, 48.dp, 20.dp, 20.dp))).tap {}
                 .padding(start = 24.dp, end = 128.dp), Arrangement.Center) {
                 Text(rememberTime("HH:mm"), color = Purple, fontSize = 40.sp, lineHeight = 44.sp, fontFamily = ClockFont.family, fontWeight = FontWeight.Black)
                 Text("Tarik tali untuk membuka", color = Dark, fontSize = 12.sp, maxLines = 2)
@@ -721,7 +721,7 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
     val scope = rememberCoroutineScope()
     var prize by remember { mutableStateOf<App?>(null) }
     Box(Modifier.fillMaxWidth().height(346.dp), Alignment.TopCenter) {
-        Box(Modifier.size(240.dp).clip(neoShape(CircleShape)).themeBg(sheet).glassEdge(neoShape(CircleShape)).tap {}) {
+        Box(Modifier.size(240.dp).clip(neoShape(CircleShape)).glassSheet(sheet).glassEdge(neoShape(CircleShape)).tap {}) {
             apps.forEachIndexed { i, app ->
                 val t = i * 2.4f
                 val r = 22f * sqrt(i.toFloat())
@@ -760,7 +760,7 @@ fun CapsuleHome(s: MenuState, sheet: Color, openAll: () -> Unit) {
 /** Tali tarik: musik di atas, lalu footer ala start menu Windows (akun, semua aplikasi, pengaturan). */
 @Composable
 private fun StartFooter(s: MenuState, sheet: Color, openAll: () -> Unit) =
-    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(Big)).themeBg(sheet).glassEdge(neoShape(Big)).tap {}.padding(Gap), Arrangement.spacedBy(Gap)) {
+    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(Big)).glassSheet(sheet).glassEdge(neoShape(Big)).tap {}.padding(Gap), Arrangement.spacedBy(Gap)) {
         MiniMusic(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().slab(RoundedCornerShape(18.dp), Tile).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -847,7 +847,7 @@ private fun ListCard(s: MenuState, openAll: () -> Unit) =
 /** Mesin kapsul: satu panel, musik lalu bilah terbelah dua di bawahnya. */
 @Composable
 private fun SplitCard(s: MenuState, sheet: Color, openAll: () -> Unit) =
-    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(RoundedCornerShape(20.dp))).themeBg(sheet).glassEdge(neoShape(RoundedCornerShape(20.dp))).tap {}) {
+    Column(Modifier.fillMaxWidth().rise(3).clip(neoShape(RoundedCornerShape(20.dp))).glassSheet(sheet).glassEdge(neoShape(RoundedCornerShape(20.dp))).tap {}) {
         if (MusicStyle.enabled) MiniMusic(Modifier.fillMaxWidth().padding(start = Gap, end = Gap, top = Gap))
         Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf(

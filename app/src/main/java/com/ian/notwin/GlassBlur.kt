@@ -1,6 +1,11 @@
 package com.ian.notwin
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityService
+import android.util.Base64
+import android.view.Display
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -12,17 +17,23 @@ import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
-import android.view.WindowManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
 
@@ -31,8 +42,8 @@ object GlassBlur {
     const val SCALE = 8 // wallpaper diperkecil dulu supaya blur ringan
     private const val COPY = "glass_wall"
 
-    fun systemBlur(ctx: Context) = Build.VERSION.SDK_INT >= 31 &&
-        ctx.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+    /** Wallpaper buram yang dipakai bersama oleh card Start dan taskbar. */
+    var image by mutableStateOf<ImageBitmap?>(null)
 
     /** Izin baca wallpaper hanya bisa dipakai sampai Android 12L. */
     fun needsPermission(ctx: Context) = Build.VERSION.SDK_INT <= 32 &&
@@ -51,11 +62,16 @@ object GlassBlur {
     fun load(ctx: Context, radius: Int): Bitmap? = runCatching {
         val wm = WallpaperManager.getInstance(ctx)
         if (wm.wallpaperInfo != null) return@runCatching null // live wallpaper tidak bisa dibaca
-        val metrics = ctx.resources.displayMetrics
-        val w = (metrics.widthPixels / SCALE).coerceAtLeast(1)
-        val h = (metrics.heightPixels / SCALE).coerceAtLeast(1)
+        val (w, h) = small(ctx)
         val source = source(ctx, wm, w, h) ?: return@runCatching null
+        shrink(source, w, h, radius)
+    }.getOrNull()
 
+    private fun small(ctx: Context) = ctx.resources.displayMetrics.let {
+        (it.widthPixels / SCALE).coerceAtLeast(1) to (it.heightPixels / SCALE).coerceAtLeast(1)
+    }
+
+    private fun shrink(source: Bitmap, w: Int, h: Int, radius: Int): Bitmap {
         // potong tengah mengikuti rasio layar, sekaligus perkecil
         val scale = maxOf(w.toFloat() / source.width, h.toFloat() / source.height)
         val cw = (w / scale).toInt().coerceIn(1, source.width)
@@ -65,7 +81,53 @@ object GlassBlur {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(source, Rect(left, top, left + cw, top + ch), Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
         blur(out, radius)
-        out
+        return out
+    }
+
+    /** Isi layar (app lain) di belakang start menu melayang; null kalau kosong atau tidak bisa ditangkap. */
+    var screen by mutableStateOf<ImageBitmap?>(null)
+
+    fun canCapture(c: Context) = Adb.paired || (Build.VERSION.SDK_INT >= 30 && DoubleTapSleep.allowed(c))
+
+    /** Aksesibilitas (Android 11+) didahulukan, lalu screencap lewat ADB/root. */
+    suspend fun capture(ctx: Context): ImageBitmap? {
+        val shot = (if (Build.VERSION.SDK_INT >= 30) accessibilityShot() else null) ?: io { shellShot() }
+        return shot?.let {
+            io {
+                val (w, h) = small(ctx)
+                shrink(it, w, h, (Theme.blur / SCALE).coerceAtLeast(1)).asImageBitmap()
+            }
+        }
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    private suspend fun accessibilityShot(): Bitmap? {
+        val service = SleepService.instance ?: return null
+        return suspendCoroutine { done ->
+            runCatching {
+                service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor,
+                    object : AccessibilityService.TakeScreenshotCallback {
+                        override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                            val bitmap = runCatching {
+                                result.hardwareBuffer.use { buffer ->
+                                    Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)?.copy(Bitmap.Config.ARGB_8888, false)
+                                }
+                            }.getOrNull()
+                            done.resume(bitmap)
+                        }
+                        override fun onFailure(errorCode: Int) = done.resume(null)
+                    })
+            }.onFailure { done.resume(null) }
+        }
+    }
+
+    private fun shellShot(): Bitmap? = runCatching {
+        // base64 supaya data PNG tidak rusak saat lewat shell
+        val process = Adb.shell("screencap -p | base64") ?: return@runCatching null
+        val text = process.inputStream.readBytes()
+        process.destroy()
+        val png = Base64.decode(text, Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(png, 0, png.size)
     }.getOrNull()
 
     @android.annotation.SuppressLint("MissingPermission")
@@ -121,17 +183,46 @@ object GlassBlur {
     }
 }
 
-/** Latar buram di belakang start menu, hanya kalau blur sistem tidak tersedia. */
+/** Memuat wallpaper buram; dimuat ulang saat menu dibuka atau pengaturan berubah. */
 @Composable
-fun GlassBackdrop(open: Boolean) {
+fun GlassLoader(open: Boolean, refresh: Int) {
     val ctx = LocalContext.current
-    val system = remember(open) { GlassBlur.systemBlur(ctx) }
-    val active = Theme.glass && Theme.blur > 0 && !system
-    val image by produceState<Bitmap?>(null, active, open, Theme.blur) {
-        if (!active) value = null
-        else if (open) value = io { GlassBlur.load(ctx, (Theme.blur / GlassBlur.SCALE).coerceAtLeast(1)) }
+    val config = LocalConfiguration.current
+    LaunchedEffect(open, refresh, config, Theme.glass, Theme.blur) {
+        GlassBlur.image = if (Theme.glass && Theme.blur > 0)
+            io { GlassBlur.load(ctx, (Theme.blur / GlassBlur.SCALE).coerceAtLeast(1))?.asImageBitmap() }
+        else null
     }
-    AnimatedVisibility(open && active, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
-        image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+}
+
+/** Latar card: potongan wallpaper buram persis di belakang card, lalu warna kaca di atasnya. */
+fun Modifier.glassSheet(color: Color): Modifier = composed {
+    if (!Theme.glass) return@composed themeBg(color)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var position by remember { mutableStateOf(Offset.Zero) }
+    // ikuti posisi selama animasi buka (transformasi layer tidak memicu onGloballyPositioned)
+    LaunchedEffect(Unit) {
+        val start = withFrameMillis { it }
+        while (withFrameMillis { it } - start < 1200) {
+            coords?.takeIf { it.isAttached }?.let { position = it.positionInRoot() }
+        }
     }
+    onGloballyPositioned { coords = it; position = it.positionInRoot() }
+        .drawBehind {
+            val image = GlassBlur.screen ?: GlassBlur.image ?: return@drawBehind
+            val root = coords?.takeIf { it.isAttached }?.findRootCoordinates()?.size ?: return@drawBehind
+            val scale = maxOf(root.width.toFloat() / image.width, root.height.toFloat() / image.height)
+            val w = (image.width * scale).roundToInt()
+            val h = (image.height * scale).roundToInt()
+            drawImage(
+                image,
+                dstOffset = IntOffset(
+                    ((root.width - w) / 2 - position.x).roundToInt(),
+                    ((root.height - h) / 2 - position.y).roundToInt(),
+                ),
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.Low,
+            )
+        }
+        .themeBg(color)
 }

@@ -133,7 +133,7 @@ fun StartMenu(
         val closable = inSearch || showAll
         Column(
             Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-                .themeBg(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
+                .glassSheet(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
         ) {
             // search bar Material 3, tombol pengaturan ada di ujung kanan
             TextField(

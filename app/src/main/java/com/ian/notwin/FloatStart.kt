@@ -46,6 +46,8 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -240,8 +242,24 @@ class FloatService : Service() {
         update()
     }
 
+    private val scope = MainScope()
+    private var opening = false
+
+    /** Tema Glass: layar ditangkap dulu, sebelum menu menutupi app yang sedang dibuka. */
     private fun openMenu() {
-        startActivity(Intent(this, FloatMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (opening) return
+        opening = true
+        scope.launch {
+            GlassBlur.screen = null
+            if (Theme.glass && Theme.blur > 0) {
+                face?.alpha = 0f // tombol tidak ikut tertangkap
+                delay(60)
+                GlassBlur.screen = kotlinx.coroutines.withTimeoutOrNull(1500) { GlassBlur.capture(this@FloatService) }
+                face?.alpha = 1f
+            }
+            startActivity(Intent(this@FloatService, FloatMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            opening = false
+        }
     }
 
     /** Tombol disembunyikan selama launcher atau start menu melayang sedang tampil. */
@@ -273,6 +291,7 @@ class FloatService : Service() {
         face = null
         appeared = false
         owner.destroy()
+        scope.cancel()
         instance = null
         super.onDestroy()
     }
@@ -303,7 +322,7 @@ class FloatMenuActivity : ComponentActivity() {
         super.onStop()
         PlayerPanel.open = false
         Screen.leave()
-        if (!isChangingConfigurations) finish()
+        if (!isChangingConfigurations) { GlassBlur.screen = null; finish() }
     }
 
     private fun launch(pkg: String) {
@@ -342,6 +361,7 @@ class FloatMenuActivity : ComponentActivity() {
             }
         }
         BackHandler { close() }
+        GlassLoader(open, 0) // cadangan wallpaper buram kalau layar tidak bisa ditangkap
 
         CompositionLocalProvider(LocalCovered provides (PlayerPanel.open && PlayerPanel.hero == null)) {
             Column(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = .3f * rise)) }.safeDrawingPadding()) {
@@ -362,7 +382,11 @@ class FloatMenuActivity : ComponentActivity() {
                 Row(
                     // jarak ekstra supaya mulai benar-benar di luar layar, melewati bilah navigasi
                     Modifier.graphicsLayer { translationY = (1f - rise) * (size.height + 80.dp.toPx()) }
-                        .padding(Gap).fillMaxWidth().slab(RoundedCornerShape(26.dp), Tile).padding(8.dp),
+                        .padding(Gap).fillMaxWidth()
+                        .then(
+                            if (Theme.glass) Modifier.clip(RoundedCornerShape(26.dp)).glassSheet(Tile).glassEdge(RoundedCornerShape(26.dp))
+                            else Modifier.slab(RoundedCornerShape(26.dp), Tile),
+                        ).padding(8.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(48.dp).slab(RoundedCornerShape(24.dp), Purple).clickable { close() }, Alignment.Center) {

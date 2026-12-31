@@ -220,24 +220,6 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                 Segments(BaseNames, Theme.base) { Theme.set(prefs, newBase = it) }
                 if (Theme.base == 2) Text("Terang 06.00–18.00, gelap di luar itu", style = MaterialTheme.typography.bodySmall)
             }
-            if (Theme.glass) Section("Blur kaca") {
-                Slider(
-                    Theme.blur.toFloat(), { Theme.blur = it.toInt() }, valueRange = 0f..150f,
-                    onValueChangeFinished = { prefs.edit().putInt("blur", Theme.blur).apply() },
-                )
-                var denied by remember { mutableStateOf(GlassBlur.needsPermission(ctx)) }
-                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-                    denied = GlassBlur.needsPermission(ctx)
-                }
-                Text("${Theme.blur} · terlihat saat start menu dibuka", style = MaterialTheme.typography.bodySmall)
-                if (!GlassBlur.systemBlur(ctx)) {
-                    if (denied) OutlinedButton(
-                        { ask.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE) }, Modifier.fillMaxWidth(),
-                    ) { Text("Izinkan baca wallpaper") }
-                    else if (android.os.Build.VERSION.SDK_INT > 32)
-                        Text("Pasang wallpaper lewat menu di bawah agar bisa diburamkan", style = MaterialTheme.typography.bodySmall)
-                }
-            }
             Section(if (Theme.gradient) "Warna gradient" else "Warna aksen") {
                 if (Theme.gradient) {
                     Box(Modifier.fillMaxWidth().height(56.dp).clip(Soft).background(gradientBrush()))
@@ -247,6 +229,26 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                                 leadingIcon = { Box(Modifier.size(18.dp).clip(Round).background(c)) })
                         }
                     }
+                }
+                if (Theme.glass) {
+                    Text("Blur kaca", style = MaterialTheme.typography.titleSmall)
+                    Slider(
+                        Theme.blur.toFloat(), { Theme.blur = it.toInt() }, valueRange = 0f..150f,
+                        onValueChangeFinished = { prefs.edit().putInt("blur", Theme.blur).apply() },
+                    )
+                    var denied by remember { mutableStateOf(GlassBlur.needsPermission(ctx)) }
+                    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                        denied = GlassBlur.needsPermission(ctx)
+                    }
+                    Text("${Theme.blur} · di belakang Start dan taskbar", style = MaterialTheme.typography.bodySmall)
+                    if (denied) OutlinedButton(
+                        { ask.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE) }, Modifier.fillMaxWidth(),
+                    ) { Text("Izinkan baca wallpaper") }
+                    else if (android.os.Build.VERSION.SDK_INT > 32)
+                        Text("Pasang wallpaper lewat menu di bawah agar bisa diburamkan", style = MaterialTheme.typography.bodySmall)
+                    if (!GlassBlur.canCapture(ctx) && android.os.Build.VERSION.SDK_INT >= 30) OutlinedButton(
+                        { DoubleTapSleep.openPermission(ctx) }, Modifier.fillMaxWidth(),
+                    ) { Text("Izinkan blur di atas aplikasi lain") }
                 }
                 // bidang saturasi x kecerahan, lalu bilah hue
                 Canvas(Modifier.fillMaxWidth().height(200.dp).pick { x, y -> s = x; v = 1f - y; apply() }) {

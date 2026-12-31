@@ -322,7 +322,7 @@ fun TabLayout(s: MenuState, sheet: Color, focusSearch: Int) {
     }
     MenuScene { Column(
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-            .themeBg(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
+            .glassSheet(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
         Arrangement.spacedBy(Gap),
     ) {
         if (!searching) {
@@ -378,7 +378,7 @@ fun SidebarLayout(s: MenuState, sheet: Color, focusSearch: Int) {
     val searching = s.query.isNotEmpty()
     MenuScene { Row(
         Modifier.fillMaxSize().padding(start = Gap, end = Gap, top = Gap).clip(RoundedCornerShape(32.dp))
-            .themeBg(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
+            .glassSheet(sheet).glassEdge(RoundedCornerShape(32.dp)).tap {}.padding(Gap),
     ) {
         Column(Modifier.width(78.dp).fillMaxHeight().rise(0, From.Left), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Gap)) {
