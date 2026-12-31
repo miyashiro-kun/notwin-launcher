@@ -89,6 +89,12 @@ object FloatStart {
     }
 }
 
+/** Hasil muat terakhir, supaya menu melayang langsung terisi. */
+private object AppCache {
+    var apps: List<App> = emptyList()
+    var recent: List<String> = emptyList()
+}
+
 /** ComposeView di luar Activity butuh pemilik lifecycle sendiri. */
 private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
@@ -118,6 +124,11 @@ class FloatService : Service() {
         foreground(false)
         instance = this
         if (Settings.canDrawOverlays(this)) addBubble() else stopSelf()
+        // siapkan daftar app dan ikon sebelum tombol pertama kali ditekan
+        scope.launch {
+            AppCache.apps = io { loadApps(this@FloatService) }
+            AppCache.recent = io { recentPackages(this@FloatService) }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -283,11 +294,6 @@ class FloatService : Service() {
             if (wanted && LiveBlur.active) {
                 // frame sudah siap: tanpa jeda dan tanpa screenshot
                 GlassBlur.screen = LiveBlur.snapshot(bubbleBounds())
-            } else if (wanted && GlassBlur.canCapture(this@FloatService)) {
-                face?.alpha = 0f // tombol tidak ikut tertangkap
-                delay(60)
-                GlassBlur.screen = kotlinx.coroutines.withTimeoutOrNull(1500) { GlassBlur.capture(this@FloatService) }
-                face?.alpha = 1f
             }
             startActivity(Intent(this@FloatService, FloatMenuActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             opening = false
@@ -384,8 +390,8 @@ class FloatMenuActivity : ComponentActivity() {
         var focusSearch by remember { mutableIntStateOf(0) }
         var version by remember { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
-        val apps by produceState(emptyList<App>()) { value = io { loadApps(this@FloatMenuActivity) } }
-        val recent by produceState(emptyList<String>()) { value = io { recentPackages(this@FloatMenuActivity) } }
+        val apps by produceState(AppCache.apps) { value = io { loadApps(this@FloatMenuActivity) }.also { AppCache.apps = it } }
+        val recent by produceState(AppCache.recent) { value = io { recentPackages(this@FloatMenuActivity) }.also { AppCache.recent = it } }
         val byPkg = apps.associateBy { it.pkg }
         LaunchedEffect(Unit) { open = true }
         // 0 = taskbar di bawah layar, 1 = di tempatnya
