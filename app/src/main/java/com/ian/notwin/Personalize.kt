@@ -225,11 +225,18 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                     Theme.blur.toFloat(), { Theme.blur = it.toInt() }, valueRange = 0f..150f,
                     onValueChangeFinished = { prefs.edit().putInt("blur", Theme.blur).apply() },
                 )
-                val supported = android.os.Build.VERSION.SDK_INT >= 31 &&
-                    ctx.getSystemService(android.view.WindowManager::class.java).isCrossWindowBlurEnabled
-                Text(if (supported) "${Theme.blur} · terlihat saat start menu dibuka"
-                    else "Blur antar-jendela dimatikan oleh sistem di perangkat ini",
-                    style = MaterialTheme.typography.bodySmall)
+                var denied by remember { mutableStateOf(GlassBlur.needsPermission(ctx)) }
+                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                    denied = GlassBlur.needsPermission(ctx)
+                }
+                Text("${Theme.blur} · terlihat saat start menu dibuka", style = MaterialTheme.typography.bodySmall)
+                if (!GlassBlur.systemBlur(ctx)) {
+                    if (denied) OutlinedButton(
+                        { ask.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE) }, Modifier.fillMaxWidth(),
+                    ) { Text("Izinkan baca wallpaper") }
+                    else if (android.os.Build.VERSION.SDK_INT > 32)
+                        Text("Pasang wallpaper lewat menu di bawah agar bisa diburamkan", style = MaterialTheme.typography.bodySmall)
+                }
             }
             Section(if (Theme.gradient) "Warna gradient" else "Warna aksen") {
                 if (Theme.gradient) {
@@ -334,9 +341,10 @@ fun PersonalizeScreen(prefs: SharedPreferences, toWallpaper: Boolean = false, cl
                         scope.launch {
                             val ok = io {
                                 runCatching {
-                                    ctx.contentResolver.openInputStream(uri)!!.use {
+                                    val id = ctx.contentResolver.openInputStream(uri)!!.use {
                                         WallpaperManager.getInstance(ctx).setStream(it, null, true, flags)
                                     }
+                                    if (flags and WallpaperManager.FLAG_SYSTEM != 0) GlassBlur.keepCopy(ctx, uri, id)
                                 }.isSuccess
                             }
                             busy = false

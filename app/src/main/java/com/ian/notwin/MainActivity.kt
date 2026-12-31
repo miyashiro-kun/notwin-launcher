@@ -158,7 +158,7 @@ class MainActivity : ComponentActivity() {
             }
             request = null
         }
-        // tema Glass: buramkan wallpaper saat start menu terbuka (Android 12+, jika perangkat mendukung)
+        // tema Glass: buramkan wallpaper saat start menu terbuka (blur sistem; kalau tidak ada, dipakai GlassBackdrop)
         LaunchedEffect(open, Theme.glass, Theme.blur) {
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 val flag = android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND
@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
         val covered = settings || personalize || picker || weather || clock || music || layouts || animations ||
             location || startIcon || queueStyle || detail || (PlayerPanel.open && PlayerPanel.hero == null)
         CompositionLocalProvider(LocalCovered provides covered) {
+        GlassBackdrop(open)
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(
                 Modifier.weight(1f).fillMaxWidth().pointerInput(open, DoubleTapSleep.enabled) {
